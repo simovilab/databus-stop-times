@@ -1,6 +1,6 @@
 # databus integration: TripUpdate predictions from stoptimes
 
-Status: **design, direction agreed (O3)**. Refreshed 2026-11-09 against databus `main` @
+Status: **O3 built, shadow-ready (G2b), not deployed** (2026-11-10, §8). Design direction agreed (O3). Refreshed 2026-11-09 against databus `main` @
 `1be2da1` and `feat/ops-dashboard` @ `39a479d`, and this repo @ `a988f73`. Audience: whoever
 wires databus to serve the bUCR live model. The cutover steps are PLAN.md §8 **G2**.
 
@@ -174,7 +174,8 @@ image, because databus's versions no longer matter.
 
 ## 4. What databus needs to change
 
-- [ ] A `prediction-engine` compose service (dev and prod):
+- [x] A `prediction-engine` compose service (dev and prod) — databus `feat/prediction-engine`, opt-in
+  `prediction` profile, `:shadow` suffix (§8):
   - on the network with `state`;
   - environment `REDIS_HOST=state`, `REDIS_PASSWORD`, `STOPTIMES_MLFLOW`, a **read-only**
     MLflow credential, and the key suffix (`:shadow` at G2b, empty at G2c);
@@ -184,27 +185,29 @@ image, because databus's versions no longer matter.
 - [ ] At G2c: remove the `produce_stop_times` call (`realtime_engine/tasks.py:293` on
   `main`) in the same deploy. Delete `stop_times.py`, `backend/eta_models/` and the
   `gtfs-eta` clone in `docker-entrypoint.sh` once G2c has been stable.
-- [ ] ARCHITECTURE.md: add a "Prediction engine" role.
+- [x] ARCHITECTURE.md: add a "Prediction engine" role (databus `feat/prediction-engine`).
   - It reads the state snapshot on an interval.
   - It writes only the derived `run:<id>:stop_time_updates` (+ `:meta`) with a TTL, plus a
     heartbeat.
   - It does not modify operational state, build feeds or serve APIs.
   - The State section's rule becomes: operational state is written by `realtime-engine` and
     the lifecycle actions; derived prediction projections are written by `prediction-engine`.
-- [ ] Tests: the builder is unchanged. Optionally add a test that skips predictions whose
+- [x] Tests: the builder is unchanged. Added a builder test that `:shadow` keys never reach
+  TripUpdates. Not done (optional, needs builder code): skipping predictions whose
   `:meta.source_ts` is too old.
 
 ## 5. What stoptimes needs to build
 
-- [ ] A databus sink/ingest for `stoptimes serve`:
+- [x] A databus sink/ingest for `stoptimes serve` (`stoptimes.serve.databus`, input (b); §8):
   - a `--pipeline` file that does input (a) or (b) above;
   - publishing per run to Redis in the five-field format, with `:meta` and heartbeat;
   - keeping the last good value when a run has no predictions;
   - no Django imports.
   - The pipeline file owns databus's key names. Keep it in sync with `keys.py`, or vendor
     `keys.py` and `stop_time_updates.py` (stdlib-only).
-- [ ] A `serve` Docker image, with MLflow alias re-check and static-GTFS reload.
-- [ ] Loop safety: bUCR stops on loop sections. Feed `vehicle_stop_status` /
+- [x] A `serve` Docker image (`packages/serve/Dockerfile`), with MLflow alias re-check and
+  static-GTFS reload.
+- [x] Loop safety: bUCR stops on loop sections. Feed `vehicle_stop_status` /
   `current_stop_sequence` into matching so passed stops are never predicted.
 
 ## 6. What tomorrow's live test does and doesn't tell us
@@ -252,3 +255,63 @@ local databus, and `val` with `mlflow:stoptimes-bucr@staging`.
    whether the two helper modules are vendored.
 6. **Credentials.** Who owns the read-only MLflow credential for the VPS, and how is it
    delivered (env file vs. Docker secret)?
+
+   **Answers (2026-11-10, lead + overnight build):** 1 → (b) Redis directly. 2 → 10 s
+   (`STOPTIMES_ENGINE_INTERVAL_S`). 3 → stops predicted ≤ 20 min ahead
+   (`STOPTIMES_ENGINE_MAX_HORIZON_S`). 5 → stoptimes (`stoptimes.serve.databus`), both helper
+   modules vendored. 6 → env file (`.env.prediction-engine`, gitignored; who owns the account is
+   still open). 4 is still open.
+
+## 8. What was built (2026-11-10)
+
+stoptimes `feat/databus-sink`, databus `feat/prediction-engine`. Nothing is deployed and
+`produce_stop_times` is untouched.
+
+**The engine** — `packages/serve/src/stoptimes/serve/databus/`, run as
+`python -m stoptimes.serve.databus` (the image's entry point) or `stoptimes serve --databus`.
+
+| Piece | What it does |
+|---|---|
+| `ingest.py` | `runs:in_progress` → `run:<id>` (`vehicle`) → `run:<id>:trip` (falls back to the run hash, like databus's builder) → `vehicle:<id>:position`, `vehicle:<id>:metadata`, `run:<id>:vehicle_stop_status`. Each run becomes the same `VehiclePositionRecord` that `parse_vp_feed` makes from databus's published feed. A position without `timestamp` is skipped (`no_timestamp`) instead of stamped with "now" |
+| `engine.py` | one run-scoped `LiveSession`, fed with `observe_records` (the val feeding order), one batched `predict` per cycle; heartbeat; fixed-rate loop |
+| `publish.py` | drops passed stops (stop status: `< current_stop_sequence`, and `== current` when `STOPPED_AT`), clamps past arrivals to now, makes times non-decreasing along the trip, caps at 20 min; `uncertainty` = artifact `scores_by_horizon` MAE for the horizon bucket, else 120 s; writes the list and `:meta` with `EX 60`; an empty run is not written (last value kept until TTL) |
+| `sources.py` | model `mlflow:<name>@<alias>` (or `stoptimes:<id>` / local registry) resolved and loaded once, alias re-checked every 5 min (swap keeps trip state, D8); static feed fetched every 5 min, reloaded only when its sha256 changes |
+| `resp.py` | stdlib Redis client (no new dependency); tolerates `AUTH` against databus dev's password-less Redis |
+| `vendored/` | databus `keys.py` and `stop_time_updates.py` verbatim @ `1be2da1` |
+
+Keys written: `run:<id>:stop_time_updates:shadow`, `…:shadow:meta` =
+`{source_ts, computed_at, model: "stoptimes-bucr/<v>"}`, `prediction-engine:heartbeat`
+(`EX 3×interval`; `runs`, `published`, `skipped{reason}`, `adjusted`, `errors`, `error_kinds`,
+`last_error`, `model`, `static_sha256`, `key_suffix`). An empty suffix (the real key, G2c) is
+refused unless `STOPTIMES_ENGINE_ALLOW_PRIMARY_KEY=1`.
+
+**Is `val` still a valid preview?** Yes, up to two publish rules. `tests/test_databus_replay.py`
+replays two vehicles' pings through both inputs and asserts identical records, session keys,
+prediction frames and published entries. The engine then differs from what `val` scores only
+by (a) the non-decreasing-times lift and (b) the horizon cap and passed-stop filter, which drop
+stops rather than change them.
+
+**Image.** `docker build -f packages/serve/Dockerfile -t stoptimes-serve:<sha> .` from the repo
+root: Python 3.12, deps exported from `uv.lock` (serve[xgboost] + core[mlflow,pb]), non-root,
+no databus code. Config: `packages/serve/prediction-engine.env.example`.
+
+**databus side.** `prediction-engine` service in `compose.dev.yml` / `compose.prod.yml`, profile
+`prediction`, image `${PREDICTION_ENGINE_IMAGE:-stoptimes-serve:latest}`, `REDIS_HOST=state`,
+`REDIS_PASSWORD`, `STOPTIMES_MLFLOW`, suffix `:shadow`, MLflow credential from
+`.env.prediction-engine`, no ports. One deviation from decision 8: the static feed is the
+`gtfs.zip` file `/feed/schedule/feed.zip` serves, mounted read-only, not fetched over HTTP;
+in prod `http://orchestrator:8000` would hit Django's `ALLOWED_HOSTS`. The URL form still works
+(`STOPTIMES_ENGINE_STATIC=http://…`). Docs: databus `docs/prediction-engine.md`, ARCHITECTURE.md.
+
+**Verified.** Unit, engine and replay tests (serve). A smoke run against a throwaway Redis with a
+seeded bUCR run, using `mlflow:stoptimes-bucr@staging` (v1). It ran both in-process and in the
+built image (env-file credential, read-only feed mount, named cache volume). It wrote
+`:shadow` + `:meta` + heartbeat and left the real key alone. The pings were synthetic, so this
+proves plumbing, not accuracy: on the seeded 06:20 trip the model ran 3–5 min ahead of the
+timetable.
+
+**Not done / next.** G2b deployment (needs the user's go): build and tag the image where the
+VPS can pull it, create the read-only MLflow account and `.env.prediction-engine`, then
+`--profile prediction up -d prediction-engine`. Compare `:shadow` with `val` live. Also not done:
+ops-dashboard heartbeat / `:meta` age, a builder-side stale-`source_ts` guard, and quantile
+uncertainty (v1 has no `scores_by_horizon`, so it is the 120 s constant).
