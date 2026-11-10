@@ -56,6 +56,22 @@ def _build_live_session(meta, registry, static_loader, src):
         raise typer.Exit(1) from exc
 
 
+def _serve_databus(*, model: str | None, static: Path | None, interval: float | None, once: bool) -> None:
+    """`--databus`: the prediction engine (`stoptimes.serve.databus`), env-configured like its container."""
+    import logging
+
+    from stoptimes.cli._util import require
+
+    require("stoptimes.serve", "serve")
+    from stoptimes.serve.databus.__main__ import run
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    overrides = {"model_ref": model, "static_location": str(static) if static else None, "interval_s": interval}
+    code = run(once=once, overrides=overrides)
+    if code:
+        raise typer.Exit(code)
+
+
 def serve(
     source: str = typer.Option(None, "--source", help="Agency id, e.g. 'mbta' (examples/agencies/<id>.yaml)."),
     sources_dir: Path = typer.Option(
@@ -79,12 +95,26 @@ def serve(
     once: bool = typer.Option(False, "--once", help="Produce one feed and exit (the Phase 2 e2e gate uses this)."),
     interval: float = typer.Option(None, "--interval", help="Seconds between runs; loops until interrupted."),
     json_output: bool = typer.Option(False, "--json", help="Print a machine-readable run summary."),
+    databus: bool = typer.Option(
+        False,
+        "--databus",
+        help="Run the databus prediction engine instead: read runs from databus's Redis, write "
+        "run:<id>:stop_time_updates:shadow (configured by REDIS_* and STOPTIMES_ENGINE_* env vars; "
+        "--model/--static/--interval/--once override them). See docs/DATABUS_INTEGRATION.md.",
+    ),
 ) -> None:
     """Run the serving pipeline and publish GTFS-RT TripUpdates (file, HTTP, MQTT).
 
     `--json`: one line per run (repeated if `--interval` loops):
     ``{"source", "artifact_id", "generated_at", "trip_update_count", "errors", "published"}``.
     """
+    if databus:
+        if once and interval is not None:
+            typer.secho("✗ pass --once or --interval, not both", fg="red", err=True)
+            raise typer.Exit(2)
+        _serve_databus(model=artifact or model, static=static, interval=interval, once=once)
+        return
+
     if source is None:
         typer.secho(
             "✗ `stoptimes serve` needs --source <id>; see examples/agencies/ for the agency files.",

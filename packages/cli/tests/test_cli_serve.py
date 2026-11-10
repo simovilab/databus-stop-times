@@ -153,3 +153,33 @@ def test_serve_once_human_readable_output(tmp_path):
     assert "1 trip update(s)" in result.output
     assert out_file.exists()
     assert out_file.read_bytes() != b""
+
+
+def test_serve_databus_runs_the_engine_with_cli_overrides(monkeypatch):
+    calls = {}
+
+    def fake_run(*, once=False, cycles=None, overrides=None):
+        calls.update(once=once, overrides=overrides)
+        return 0
+
+    import stoptimes.serve.databus.__main__ as engine_main
+
+    monkeypatch.setattr(engine_main, "run", fake_run)
+    result = runner.invoke(app, ["serve", "--databus", "--once", "--model", "stoptimes:xgb-live-bucr-final", "--static", "/tmp/feed.zip"])
+    assert result.exit_code == 0, result.output
+    assert calls == {
+        "once": True,
+        "overrides": {"model_ref": "stoptimes:xgb-live-bucr-final", "static_location": "/tmp/feed.zip", "interval_s": None},
+    }
+
+
+def test_serve_databus_refuses_once_with_interval():
+    result = runner.invoke(app, ["serve", "--databus", "--once", "--interval", "5"])
+    assert result.exit_code == 2
+
+
+def test_serve_databus_bad_env_is_a_configuration_error(monkeypatch):
+    monkeypatch.setenv("STOPTIMES_ENGINE_KEY_SUFFIX", "")
+    monkeypatch.delenv("STOPTIMES_ENGINE_ALLOW_PRIMARY_KEY", raising=False)
+    result = runner.invoke(app, ["serve", "--databus", "--once"])
+    assert result.exit_code == 2
