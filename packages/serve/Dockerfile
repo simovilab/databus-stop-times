@@ -32,7 +32,8 @@ FROM python:${PY}-slim
 RUN apt-get update \
  && apt-get install -y --no-install-recommends libgomp1 \
  && rm -rf /var/lib/apt/lists/* \
- && useradd --create-home --uid 10001 engine
+ && useradd --create-home --uid 10001 engine \
+ && install -d -o engine -g engine /home/engine/.cache  # named volumes inherit this ownership
 COPY --from=build /opt/venv /opt/venv
 ENV PATH=/opt/venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \
