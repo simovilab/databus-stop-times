@@ -29,3 +29,14 @@ def kit():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+@pytest.fixture(scope="session")
+def dbkit():
+    """databus Redis fakes and builders (`databuskit.py`), loaded by path like `kit`."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("serve_databuskit", Path(__file__).parent / "databuskit.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
