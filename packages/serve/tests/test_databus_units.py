@@ -93,9 +93,18 @@ def test_horizon_cap_past_clamp_and_five_field_shape():
         {"stop_sequence": 1, "stop_id": "s1", "arrival_time": 1000, "departure_time": 1000, "uncertainty": 120},
         {"stop_sequence": 2, "stop_id": "s2", "arrival_time": 1600, "departure_time": 1600, "uncertainty": 120},
     ]
-    assert dropped == {"passed": 0, "beyond_horizon": 1, "invalid": 1}
+    assert dropped == {"passed": 0, "beyond_horizon": 1, "invalid": 1, "monotone_adjusted": 0}
     # the vendored databus contract round-trips it unchanged
     assert stop_time_updates.from_redis(stop_time_updates.to_redis(entries)) == entries
+
+
+def test_arrival_times_never_decrease_along_the_trip():
+    rows = _rows((1, 100.0), (2, 221.0), (3, 214.0), (4, 400.0), (5, 390.0), (6, 1300.0))
+    entries, dropped = publish.build_entries(
+        rows, 0.0, current_stop_sequence=None, current_status=None, max_horizon_s=1200, uncertainty=publish.HorizonUncertainty()
+    )
+    assert [e["arrival_time"] for e in entries] == [100, 221, 221, 400, 400]
+    assert (dropped["monotone_adjusted"], dropped["beyond_horizon"]) == (2, 1)
 
 
 def test_uncertainty_comes_from_horizon_buckets_when_the_artifact_has_them():

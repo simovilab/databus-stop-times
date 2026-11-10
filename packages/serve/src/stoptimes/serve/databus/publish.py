@@ -8,6 +8,10 @@ Rules (DATABUS_INTEGRATION §3/§5, decided 2026-11-10):
   sections safe: the live matcher may sit on the wrong lap, databus's stop status may not.
 * **Horizon cap.** Only stops predicted at most ``max_horizon_s`` (default 20 min) ahead.
 * **No past arrivals.** A negative horizon is published as "now".
+* **Non-decreasing times.** Along the trip a stop's arrival is lifted to the previous kept stop's
+  (GTFS-RT validators reject decreasing times); counted as ``monotone_adjusted``. ``val`` scores
+  the raw model output, so this is the one place the engine may differ from a ``val`` preview,
+  and only by making a later stop no earlier than the one before it.
 * **Uncertainty.** The artifact's ``scores_by_horizon`` MAE for the prediction's horizon bucket;
   without one, :data:`DEFAULT_UNCERTAINTY_S` (databus's ``ETA_DEFAULT_UNCERTAINTY_S``).
 * **Last good value.** A run with no entries is *not* written: the previous value stays until
@@ -86,8 +90,8 @@ def build_entries(
     uncertainty: HorizonUncertainty,
 ) -> tuple[list[dict], dict[str, int]]:
     """The five-field entries (sorted, one per stop_sequence) and counts of what was dropped."""
-    dropped = {"passed": 0, "beyond_horizon": 0, "invalid": 0}
-    by_seq: dict[int, dict] = {}
+    dropped = {"passed": 0, "beyond_horizon": 0, "invalid": 0, "monotone_adjusted": 0}
+    horizons: dict[int, tuple[str, float]] = {}
     for row in rows:
         if not math.isfinite(row.horizon_s):
             dropped["invalid"] += 1
@@ -95,19 +99,29 @@ def build_entries(
         if is_passed(row.stop_sequence, current_stop_sequence, current_status):
             dropped["passed"] += 1
             continue
-        horizon = max(0.0, float(row.horizon_s))
+        horizons[int(row.stop_sequence)] = (str(row.stop_id), max(0.0, float(row.horizon_s)))
+    entries: list[dict] = []
+    floor = 0.0
+    for seq in sorted(horizons):
+        stop_id, horizon = horizons[seq]
+        if horizon < floor:  # GTFS-RT: times must not decrease along the trip
+            dropped["monotone_adjusted"] += 1
+            horizon = floor
+        floor = horizon
         if horizon > max_horizon_s:
             dropped["beyond_horizon"] += 1
             continue
         arrival = int(round(t + horizon))
-        by_seq[int(row.stop_sequence)] = {
-            stop_time_updates.STOP_SEQUENCE: int(row.stop_sequence),
-            stop_time_updates.STOP_ID: str(row.stop_id),
-            stop_time_updates.ARRIVAL_TIME: arrival,
-            stop_time_updates.DEPARTURE_TIME: arrival,
-            stop_time_updates.UNCERTAINTY: uncertainty(horizon),
-        }
-    return [by_seq[s] for s in sorted(by_seq)], dropped
+        entries.append(
+            {
+                stop_time_updates.STOP_SEQUENCE: seq,
+                stop_time_updates.STOP_ID: stop_id,
+                stop_time_updates.ARRIVAL_TIME: arrival,
+                stop_time_updates.DEPARTURE_TIME: arrival,
+                stop_time_updates.UNCERTAINTY: uncertainty(horizon),
+            }
+        )
+    return entries, dropped
 
 
 def output_key(run_id: str, suffix: str) -> str:
