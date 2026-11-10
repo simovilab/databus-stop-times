@@ -67,7 +67,7 @@ function isActiveHorizon(preset: [number, number] | null) {
         >
           <span
             class="w-2 h-2 shrink-0"
-            :style="{ backgroundColor: colorMap[p] ?? '#999' }"
+            :style="{ backgroundColor: colorMap[p] ?? BASELINE_COLOR }"
           />
           {{ p }}
         </button>

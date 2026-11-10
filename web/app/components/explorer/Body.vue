@@ -123,7 +123,7 @@ function isActiveHorizon(preset: [number, number] | null): boolean {
               :class="{ on: selectedPredictors.includes(p) }"
               @click="togglePredictor(p)"
             >
-              <span class="w-2 h-2 shrink-0" :style="{ backgroundColor: colorMap[p] ?? '#999' }" />
+              <span class="w-2 h-2 shrink-0" :style="{ backgroundColor: colorMap[p] ?? BASELINE_COLOR }" />
               {{ p }}
             </button>
           </div>

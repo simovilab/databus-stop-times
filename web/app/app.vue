@@ -51,6 +51,8 @@ const healthLabel = computed(() => {
             <NuxtLink to="/telemetry" class="nav-link" active-class="active"> Telemetry </NuxtLink>
           </nav>
           <div class="ml-auto flex items-center gap-2 text-[11px] text-dim shrink-0">
+            <PalettePicker />
+            <span class="w-px h-4 bg-line mx-1" aria-hidden="true" />
             <span class="micro-label">api</span>
             <span :class="healthLedClass" />
             <span>{{ healthLabel }}</span>

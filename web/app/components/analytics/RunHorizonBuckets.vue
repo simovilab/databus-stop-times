@@ -39,8 +39,8 @@ const maxMae = computed(() => Math.max(1, ...props.buckets.map((b) => (Number.is
 // Single-hue magnitude ramp on the panel: transparent at 0, strongest at the run's worst cell.
 function tint(mae: number | undefined): string {
   if (mae === undefined || !Number.isFinite(mae)) return 'transparent'
-  const a = 0.06 + 0.5 * (mae / maxMae.value)
-  return `rgba(217, 89, 38, ${a.toFixed(3)})`
+  const pct = Math.round(6 + 50 * (mae / maxMae.value))
+  return `color-mix(in oklab, var(--s-incumbent) ${pct}%, transparent)`
 }
 
 // Best predictor per bucket, for the bold marker.
@@ -98,7 +98,7 @@ const showTable = ref(false)
           </tr>
         </thead>
         <tbody>
-          <tr v-for="p in predictors" :key="p" class="border-t border-[#141f1a]">
+          <tr v-for="p in predictors" :key="p" class="border-t border-hair">
             <td class="py-1.5 px-2 whitespace-nowrap">
               <span class="inline-flex items-center gap-2">
                 <span class="size-2 flex-none" :style="{ background: colorMap[p] }" />

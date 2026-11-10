@@ -3,24 +3,27 @@
 // Colour follows the predictor, never its rank: a filter that hides one series
 // must not repaint the others. Baselines (timetable, constant speed) are a
 // recessive grey — they are the floor, not a contender. The live feed (gtfsrt)
-// is the incumbent to beat and always gets orange. Models take the remaining
+// is the incumbent to beat and always gets garnet. Models take the remaining
 // hues in a fixed order.
 //
-// The hue order was validated for this dark surface (#0d1512) with the dataviz
-// palette checker: lightness band, chroma floor, adjacent-pair CVD ΔE ≥ 9.4,
-// normal-vision ΔE ≥ 19.7, contrast ≥ 3:1. With more than ~4 series on one
-// scatter, some pairs get close for colour-blind readers; legends and tooltips
-// always carry the name, so colour is never the only cue.
+// Every colour is a CSS variable (`--s-*`, defined per palette in main.css),
+// so switching palettes recolours tables and charts without re-rendering and
+// the server render never disagrees with the client. There is one validated
+// set for dark palettes and one for light (see main.css). The incumbent and
+// the first three models stay >= 10 ΔE apart for colour-blind readers in
+// every pairing. Past four series some pairs get closer, so legends and
+// tooltips always carry the name and colour is never the only cue.
 
-export const BASELINE_COLOR = '#7c8a83'
-export const INCUMBENT_COLOR = '#d95926'
+export const BASELINE_COLOR = 'var(--s-base-1)'
+export const INCUMBENT_COLOR = 'var(--s-incumbent)'
 export const MODEL_COLORS: readonly string[] = [
-  '#199e70', // aqua-green
-  '#3987e5', // blue
-  '#d55181', // magenta
-  '#9085e9', // violet
-  '#c98500', // ochre
+  'var(--s-m1)', // steel blue
+  'var(--s-m2)', // jade
+  'var(--s-m3)', // lavender
+  'var(--s-m4)', // sea glass
+  'var(--s-m5)', // plum
 ]
+const BASELINE_SHADES: readonly string[] = ['var(--s-base-1)', 'var(--s-base-2)', 'var(--s-base-3)']
 
 export function isBaseline(id: string): boolean {
   return id.startsWith('baseline:')
@@ -34,11 +37,10 @@ export function isIncumbent(id: string): boolean {
 export function buildColorMap(predictorIds: readonly string[]): Record<string, string> {
   const map: Record<string, string> = {}
   let modelIdx = 0
-  const baselineShades = ['#7c8a83', '#5f6c66', '#9aa59f']
   let baselineIdx = 0
   for (const id of [...predictorIds].sort()) {
     if (isBaseline(id)) {
-      map[id] = baselineShades[baselineIdx++ % baselineShades.length] as string
+      map[id] = BASELINE_SHADES[baselineIdx++ % BASELINE_SHADES.length] as string
     } else if (isIncumbent(id)) {
       map[id] = INCUMBENT_COLOR
     } else {

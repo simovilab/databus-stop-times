@@ -40,7 +40,7 @@ function fmtNum(n: number | undefined): string {
           <tr
             v-for="(r, i) in rows"
             :key="`${r.trip_key}-${r.stop_id}-${r.predictor_id}-${i}`"
-            class="border-b border-[#141f1a]"
+            class="border-b border-hair"
           >
             <td class="py-1 px-3 text-bright">{{ r.predictor_id }}</td>
             <td class="py-1 px-3 text-dim">{{ r.stop_id }}</td>

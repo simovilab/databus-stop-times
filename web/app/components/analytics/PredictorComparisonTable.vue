@@ -84,7 +84,7 @@ function ariaSort(key: SortKey): 'ascending' | 'descending' | 'none' {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="row in sorted" :key="row.predictor_id" class="border-t border-[#141f1a] hover:bg-[#101a16]">
+          <tr v-for="row in sorted" :key="row.predictor_id" class="border-t border-hair hover:bg-raise">
             <td class="py-2 px-2 whitespace-nowrap">
               <span class="inline-flex items-center gap-2">
                 <span class="size-2 flex-none" :style="{ backgroundColor: colorMap[row.predictor_id] ?? BASELINE_COLOR }" />
@@ -108,11 +108,11 @@ function ariaSort(key: SortKey): 'ascending' | 'descending' | 'none' {
               <div class="flex items-center gap-2">
                 <span class="tabular-nums w-12 text-right text-main">{{ row.bias > 0 ? '+' : '' }}{{ fmtNum(row.bias) }}s</span>
                 <div class="mbar flex-1 min-w-[48px]" :title="row.bias > 0 ? 'predicts late' : 'predicts early'">
-                  <i class="absolute -top-0.5 -bottom-0.5 left-1/2 w-px bg-[#3a4a43]" aria-hidden="true" />
+                  <i class="absolute -top-0.5 -bottom-0.5 left-1/2 w-px bg-ref" aria-hidden="true" />
                   <span
                     :style="row.bias >= 0
-                      ? { left: '50%', width: `${(row.bias / maxAbsBias) * 50}%`, background: 'var(--color-warn)' }
-                      : { left: `${50 - (-row.bias / maxAbsBias) * 50}%`, width: `${(-row.bias / maxAbsBias) * 50}%`, background: '#3987e5' }"
+                      ? { left: '50%', width: `${(row.bias / maxAbsBias) * 50}%`, background: 'var(--color-dim)' }
+                      : { left: `${50 - (-row.bias / maxAbsBias) * 50}%`, width: `${(-row.bias / maxAbsBias) * 50}%`, background: 'var(--color-dim)' }"
                   />
                 </div>
               </div>

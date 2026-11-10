@@ -77,8 +77,8 @@ const separated = computed(() => {
         <div
           v-for="m in ranked"
           :key="m.predictor_id"
-          class="grid grid-cols-[minmax(150px,1.1fr)_minmax(240px,3fr)_repeat(4,minmax(64px,0.6fr))] gap-x-4 items-center px-2 py-2 border-t border-[#141f1a] text-[11px]"
-          :class="m.predictor_id === best?.predictor_id ? 'bg-[#0f1a15]' : ''"
+          class="grid grid-cols-[minmax(150px,1.1fr)_minmax(240px,3fr)_repeat(4,minmax(64px,0.6fr))] gap-x-4 items-center px-2 py-2 border-t border-hair text-[11px]"
+          :class="m.predictor_id === best?.predictor_id ? 'bg-raise' : ''"
         >
           <span class="flex items-center gap-2 min-w-0">
             <span class="size-2 flex-none" :style="{ background: colorMap[m.predictor_id] }" />
@@ -89,7 +89,7 @@ const separated = computed(() => {
 
           <span class="relative h-5" :title="m.mae_ci ? `MAE ${fmt1(m.mae)}s · 95% CI ${fmt1(m.mae_ci.lo)}–${fmt1(m.mae_ci.hi)}s` : `MAE ${fmt1(m.mae)}s`">
             <!-- gridlines -->
-            <span v-for="t in ticks" :key="t" class="absolute inset-y-0 w-px bg-[#16221d]" :style="{ left: pct(t) }" />
+            <span v-for="t in ticks" :key="t" class="absolute inset-y-0 w-px bg-grid" :style="{ left: pct(t) }" />
             <!-- CI bar -->
             <span
               v-if="m.mae_ci"

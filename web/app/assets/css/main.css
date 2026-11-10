@@ -4,22 +4,243 @@
 @theme {
   --font-mono: "SF Mono", "JetBrains Mono", Menlo, monospace;
 
+  /* Signal values; every palette below redefines these. */
   --color-void: #0a0f0d;
   --color-panel: #0d1512;
+  --color-raise: #111c17;
   --color-line: #1c2a24;
+  --color-hair: #141f1a;
+  --color-grid: #16221d;
+  --color-track: #121c18;
+  --color-ref: #3a4a43;
   --color-main: #c7d4cd;
-  --color-dim: #5b6b64;
+  --color-dim: #74857c;
   --color-bright: #e8f2ec;
   --color-accent: #2fd67b;
   --color-accent-dim: rgba(47, 214, 123, 0.14);
+  --color-ok: #2fd67b;
   --color-warn: #e0b040;
   --color-err: #e06060;
+  --color-cool: #3987e5;
 
   --radius-none: 0px;
 }
 
-:root {
+/* ── Palettes ──────────────────────────────────────────────────────────── */
+/* One block per palette, selected by data-palette on <html> (set before
+   first paint by the head script in nuxt.config) or on any element, so the
+   picker can preview a palette inside its own swatch. Each block defines
+   the chrome (surfaces, ink, accent, status) and the data colours
+   (--s-*). The data colours are one fixed set for dark palettes and one
+   for light: garnet, steel blue, jade, lavender, sea glass, plum. Red and
+   blue sit dark, green and purple light, so the four that usually share a
+   chart stay >= 10 ΔE apart for colour-blind readers in every pairing
+   (not only neighbours), >= 19 ΔE in normal vision, >= 3:1 on every panel.
+   Colour follows the predictor in every palette; only the shade changes. */
+
+:root,
+[data-palette="signal"],
+[data-palette="graphite"],
+[data-palette="nocturne"] {
+  --s-incumbent: #ad4a51; /* garnet */
+  --s-m1: #186a99;        /* deep steel blue */
+  --s-m2: #44a781;        /* jade */
+  --s-m3: #a57cd2;        /* lavender */
+  --s-m4: #06999a;        /* sea glass */
+  --s-m5: #8f4478;        /* plum */
+  --shadow-pop: 0 14px 36px -10px rgba(0, 0, 0, 0.72);
+  --led-glow: 6px;
   color-scheme: dark;
+}
+
+[data-palette="sage"],
+[data-palette="paper"],
+[data-palette="porcelain"] {
+  --s-incumbent: #9d333f; /* garnet */
+  --s-m1: #00588d;        /* deep cobalt */
+  --s-m2: #3ca17b;        /* jade */
+  --s-m3: #a074d0;        /* lavender */
+  --s-m4: #009394;        /* sea glass */
+  --s-m5: #883f73;        /* plum */
+  --shadow-pop: 0 14px 36px -12px rgba(24, 28, 22, 0.22), 0 2px 6px -2px rgba(24, 28, 22, 0.08);
+  --led-glow: 0px;
+  color-scheme: light;
+}
+
+/* Signal — phosphor green on green-black. The default console. */
+:root,
+[data-palette="signal"] {
+  --color-void: #0a0f0d;
+  --color-panel: #0d1512;
+  --color-raise: #111c17;
+  --color-line: #1c2a24;
+  --color-hair: #141f1a;
+  --color-grid: #16221d;
+  --color-track: #121c18;
+  --color-ref: #3a4a43;
+  --color-main: #c7d4cd;
+  --color-dim: #74857c;
+  --color-bright: #e8f2ec;
+  --color-accent: #2fd67b;
+  --color-ok: #2fd67b;
+  --color-warn: #e0b040;
+  --color-err: #e06060;
+  --color-cool: #3987e5;
+  --s-base-1: #7c8a83;
+  --s-base-2: #5f6c66;
+  --s-base-3: #9aa59f;
+}
+
+/* Graphite — neutral carbon with bone highlights. */
+[data-palette="graphite"] {
+  --color-void: #0b0b0c;
+  --color-panel: #111113;
+  --color-raise: #17171a;
+  --color-line: #242428;
+  --color-hair: #1a1a1d;
+  --color-grid: #1c1c20;
+  --color-track: #19191c;
+  --color-ref: #46464d;
+  --color-main: #cfcfd3;
+  --color-dim: #808088;
+  --color-bright: #f4f4f5;
+  --color-accent: #e6dfcc;
+  --color-ok: #7fd49b;
+  --color-warn: #e2b45a;
+  --color-err: #e5707a;
+  --color-cool: #6aa2f0;
+  --s-base-1: #86868d;
+  --s-base-2: #67676e;
+  --s-base-3: #a3a3a9;
+}
+
+/* Nocturne — ink-blue night shift, ice highlights. */
+[data-palette="nocturne"] {
+  --color-void: #070a12;
+  --color-panel: #0b101c;
+  --color-raise: #101727;
+  --color-line: #1b2437;
+  --color-hair: #131b2b;
+  --color-grid: #151e30;
+  --color-track: #121a2a;
+  --color-ref: #3b4864;
+  --color-main: #c4ccdd;
+  --color-dim: #7582a0;
+  --color-bright: #eef2fb;
+  --color-accent: #8ab4ff;
+  --color-ok: #5fd3a0;
+  --color-warn: #e5b65c;
+  --color-err: #ef7b7b;
+  --color-cool: #6f9cf5;
+  --s-base-1: #7b879f;
+  --s-base-2: #5e6982;
+  --s-base-3: #9ba5ba;
+}
+
+/* Sage — Signal in daylight: green ink on pale sage. */
+[data-palette="sage"] {
+  --color-void: #edf1ec;
+  --color-panel: #f8faf7;
+  --color-raise: #eef3ee;
+  --color-line: #d3dcd4;
+  --color-hair: #e2e8e2;
+  --color-grid: #e0e7e1;
+  --color-track: #e5ebe5;
+  --color-ref: #98a69c;
+  --color-main: #29342d;
+  --color-dim: #5c6b61;
+  --color-bright: #0e1611;
+  --color-accent: #0f7a4a;
+  --color-ok: #0f7a4a;
+  --color-warn: #9a6200;
+  --color-err: #bd3434;
+  --color-cool: #2f6fd0;
+  --s-base-1: #87948b;
+  --s-base-2: #6a776e;
+  --s-base-3: #505c54;
+}
+
+/* Paper — timetable stock, sepia ink. */
+[data-palette="paper"] {
+  --color-void: #f1ede4;
+  --color-panel: #fbf9f4;
+  --color-raise: #f3eee4;
+  --color-line: #dcd4c4;
+  --color-hair: #eae4d8;
+  --color-grid: #e7e0d2;
+  --color-track: #ebe5d9;
+  --color-ref: #a59b89;
+  --color-main: #2e2a24;
+  --color-dim: #6c6558;
+  --color-bright: #15120d;
+  --color-accent: #7a5230;
+  --color-ok: #3b7a49;
+  --color-warn: #9e5f00;
+  --color-err: #b42318;
+  --color-cool: #2f5fb3;
+  --s-base-1: #938b7c;
+  --s-base-2: #756d5f;
+  --s-base-3: #5b5447;
+}
+
+/* Porcelain — cool white and cobalt; crisp on a projector. */
+[data-palette="porcelain"] {
+  --color-void: #ecf0f4;
+  --color-panel: #fafbfc;
+  --color-raise: #f0f3f7;
+  --color-line: #d5dbe3;
+  --color-hair: #e5e9ef;
+  --color-grid: #e2e7ed;
+  --color-track: #e7ebf0;
+  --color-ref: #96a1b1;
+  --color-main: #26303c;
+  --color-dim: #5f6c7f;
+  --color-bright: #0a1019;
+  --color-accent: #2545c4;
+  --color-ok: #137650;
+  --color-warn: #9c6100;
+  --color-err: #bf3328;
+  --color-cool: #2f6fd0;
+  --s-base-1: #8893a3;
+  --s-base-2: #6a7585;
+  --s-base-3: #505a68;
+}
+
+/* Derived tokens, shared by every palette. */
+:root,
+[data-palette] {
+  --color-accent-dim: color-mix(in oklab, var(--color-accent) 13%, transparent);
+  --tip-bg: color-mix(in oklab, var(--color-panel) 94%, transparent);
+  --tip-border: color-mix(in oklab, var(--color-line) 60%, var(--color-ref));
+
+  /* Nuxt UI components read these; point them at the palette. */
+  --ui-bg: var(--color-void);
+  --ui-bg-muted: var(--color-panel);
+  --ui-bg-elevated: var(--color-raise);
+  --ui-bg-accented: var(--color-line);
+  --ui-bg-inverted: var(--color-bright);
+  --ui-text: var(--color-main);
+  --ui-text-toned: var(--color-main);
+  --ui-text-muted: var(--color-dim);
+  --ui-text-dimmed: var(--color-dim);
+  --ui-text-highlighted: var(--color-bright);
+  --ui-text-inverted: var(--color-void);
+  --ui-border: var(--color-line);
+  --ui-border-muted: var(--color-hair);
+  --ui-border-accented: var(--color-ref);
+  --ui-border-inverted: var(--color-bright);
+  --ui-primary: var(--color-accent);
+  --ui-success: var(--color-ok);
+  --ui-warning: var(--color-warn);
+  --ui-error: var(--color-err);
+  --ui-info: var(--color-cool);
+}
+
+/* Palette switches cross-fade (View Transitions); nothing moves. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.32s;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
 html, body, #__nuxt {
@@ -111,7 +332,7 @@ html, body, #__nuxt {
   gap: 10px;
   font-size: 11px;
   padding: 4px 0;
-  border-bottom: 1px solid #141f1a;
+  border-bottom: 1px solid var(--color-hair);
 }
 .kv-row:last-child { border-bottom: none; }
 .kv-row .k {
@@ -135,9 +356,9 @@ html, body, #__nuxt {
   background: var(--color-dim);
   flex: none;
 }
-.status-led.ok { background: var(--color-accent); box-shadow: 0 0 6px var(--color-accent); }
-.status-led.warn { background: var(--color-warn); box-shadow: 0 0 6px var(--color-warn); }
-.status-led.err { background: var(--color-err); box-shadow: 0 0 6px var(--color-err); }
+.status-led.ok { background: var(--color-ok); box-shadow: 0 0 var(--led-glow) var(--color-ok); }
+.status-led.warn { background: var(--color-warn); box-shadow: 0 0 var(--led-glow) var(--color-warn); }
+.status-led.err { background: var(--color-err); box-shadow: 0 0 var(--led-glow) var(--color-err); }
 .status-led.idle { background: var(--color-dim); }
 
 /* ── Nav ───────────────────────────────────────────────────────────────── */
@@ -201,7 +422,7 @@ html, body, #__nuxt {
 
 .vue-chrts {
   --vc-font-family: var(--font-mono);
-  --vc-grid-color: #16221d;
+  --vc-grid-color: var(--color-grid);
   --vc-grid-dash: 2 4;
   --vc-axis-line-color: var(--color-line);
   --vc-surface-bg: var(--color-panel);
@@ -213,15 +434,15 @@ html, body, #__nuxt {
   --vc-legend-color: var(--color-main);
   --vc-legend-size: 11px;
   --vc-legend-dot-size: 8px;
-  --vc-reference-line-color: #3a4a43;
-  --vc-hover-fill: rgba(199, 212, 205, 0.045);
-  --vc-tooltip-bg: rgba(10, 15, 13, 0.92);
+  --vc-reference-line-color: var(--color-ref);
+  --vc-hover-fill: color-mix(in oklab, var(--color-main) 5%, transparent);
+  --vc-tooltip-bg: var(--tip-bg);
   --vc-tooltip-fg: var(--color-bright);
   --vc-tooltip-muted: var(--color-dim);
-  --vc-tooltip-border: #26362f;
+  --vc-tooltip-border: var(--tip-border);
   --vc-tooltip-radius: 0;
   --vc-tooltip-padding: 8px 10px;
-  --vc-tooltip-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.7);
+  --vc-tooltip-shadow: var(--shadow-pop);
   font-variant-numeric: tabular-nums;
 }
 
@@ -278,14 +499,14 @@ html, body, #__nuxt {
 }
 
 /* Inline magnitude bar used in tables and ranked lists. */
-.mbar { position: relative; height: 6px; background: #121c18; }
+.mbar { position: relative; height: 6px; background: var(--color-track); }
 .mbar > span { position: absolute; inset: 0 auto 0 0; display: block; }
 
 /* Custom chart tooltip (slot content). */
 .ctip {
   min-width: 190px; font-size: 11px; padding: 8px 10px;
-  background: var(--vc-tooltip-bg, rgba(10,15,13,.92)); border: 1px solid #26362f;
-  box-shadow: 0 12px 32px -8px rgba(0,0,0,.7); backdrop-filter: blur(6px);
+  background: var(--tip-bg); border: 1px solid var(--tip-border);
+  box-shadow: var(--shadow-pop); backdrop-filter: blur(6px);
   pointer-events: none;
 }
 .ctip__title { color: var(--color-bright); margin-bottom: 6px; font-size: 11px; }

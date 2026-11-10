@@ -9,8 +9,8 @@ const props = defineProps<{
   data: CalibrationBin[]
 }>()
 
-const NOMINAL_COLOR = '#56645d'
-const EMPIRICAL_COLOR = '#199e70'
+const NOMINAL_COLOR = 'var(--s-base-2)'
+const EMPIRICAL_COLOR = 'var(--s-m1)'
 
 function fmtHorizon(b: CalibrationBin): string {
   if (b.band_label) return b.band_label
