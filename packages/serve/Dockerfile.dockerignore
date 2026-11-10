@@ -1,0 +1,11 @@
+# BuildKit reads <Dockerfile>.dockerignore for this Dockerfile (context = repository root).
+**
+!pyproject.toml
+!uv.lock
+!packages/core/
+!packages/models/
+!packages/serve/
+packages/*/tests/
+**/__pycache__/
+**/*.pyc
+**/* 2.py

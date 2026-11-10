@@ -215,6 +215,8 @@ class _MiniRedisServer:
     def _reply(self, parts: list[str]) -> bytes:
         cmd = parts[0].upper()
         if cmd == "AUTH":
+            if self.password is None:
+                return b"-ERR AUTH <password> called without any password configured for the default user.\r\n"
             return b"+OK\r\n" if parts[-1] == self.password else b"-WRONGPASS invalid password\r\n"
         if cmd == "PING":
             return b"+PONG\r\n"
@@ -243,6 +245,17 @@ def test_resp_client_round_trips_the_commands_the_engine_uses():
     with pytest.raises(RedisError, match="unknown"):
         client.execute("NOPE")
     client.close()
+
+
+def test_resp_client_tolerates_a_password_against_a_passwordless_dev_server():
+    server = _MiniRedisServer(password=None)
+    assert RespClient(RedisAddress(host="127.0.0.1", port=server.port, password="from-.env")).ping()
+
+
+def test_resp_client_raises_on_a_wrong_password():
+    server = _MiniRedisServer(password="right")
+    with pytest.raises(RedisError, match="WRONGPASS"):
+        RespClient(RedisAddress(host="127.0.0.1", port=server.port, password="wrong")).ping()
 
 
 def test_resp_client_reports_a_refused_connection():

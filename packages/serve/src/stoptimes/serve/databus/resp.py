@@ -98,15 +98,22 @@ class RespClient:
         self._sock, self._buf = sock, b""
         try:
             if self.address.password:
-                if self.address.username:
-                    self._roundtrip("AUTH", self.address.username, self.address.password)
-                else:
-                    self._roundtrip("AUTH", self.address.password)
+                self._auth()
             if self.address.db:
                 self._roundtrip("SELECT", self.address.db)
         except Exception:
             self.close()
             raise
+
+    def _auth(self) -> None:
+        args = ("AUTH", self.address.username, self.address.password) if self.address.username else ("AUTH", self.address.password)
+        try:
+            self._roundtrip(*args)
+        except RedisError as exc:
+            # databus dev runs `state` without --requirepass while .env still sets REDIS_PASSWORD:
+            # a server with no password configured is not an authentication failure.
+            if "without any password configured" not in str(exc) and "no password is set" not in str(exc):
+                raise
 
     def close(self) -> None:
         if self._sock is not None:

@@ -230,6 +230,7 @@ class PredictionEngine:
         self._next_static_check = 0.0
         self._next_evict = 0.0
         self.cycles = 0
+        self._adjusted: Counter = Counter()
         self.last_error: str | None = None
 
     # -- lifecycle -------------------------------------------------------------------
@@ -277,6 +278,7 @@ class PredictionEngine:
         started = self.clock()
         errors: Counter = Counter()
         skipped: Counter = Counter()
+        self._adjusted = Counter()
         self._refresh(started, errors)
         published = 0
         n_runs = 0
@@ -302,6 +304,7 @@ class PredictionEngine:
             "runs": n_runs,
             "published": published,
             "skipped": dict(sorted(skipped.items())),
+            "adjusted": dict(sorted(self._adjusted.items())),
             "errors": sum(errors.values()),
             "error_kinds": dict(sorted(errors.items())),
             "last_error": self.last_error,
@@ -353,7 +356,7 @@ class PredictionEngine:
             )
             for reason, n in dropped.items():
                 if n:
-                    skipped[f"stops_{reason}"] += n
+                    (self._adjusted if reason == "monotone_adjusted" else skipped)[f"stops_{reason}"] += n
             if not entries:
                 skipped["no_entries_kept_last"] += 1
                 continue
