@@ -39,10 +39,14 @@ class FakeClient:
     api_url = "http://fake"
 
     def __init__(self, jobs: list[Job] | None = None, *, down: bool = False) -> None:
-        self.jobs = jobs if jobs is not None else [
-            make_job(1, JobState.RUNNING),
-            make_job(2, JobState.FAILED, error="boom"),
-        ]
+        self.jobs = (
+            jobs
+            if jobs is not None
+            else [
+                make_job(1, JobState.RUNNING),
+                make_job(2, JobState.FAILED, error="boom"),
+            ]
+        )
         self.down = down
         self.cancelled: list[str] = []
         self.states_requested: list[JobState | None] = []

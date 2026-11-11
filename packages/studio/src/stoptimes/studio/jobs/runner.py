@@ -17,6 +17,7 @@ import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from stoptimes.core.catalog.models import DatasetEntry
 from stoptimes.studio.jobs import files, proc
@@ -291,9 +292,22 @@ class JobRunner:
             state,
             error=error,
             exit_code=exit_code,
-            result=files.read_result(job_dir),
+            result=self._collect_result(rec, job_dir),
             progress=progress,
         )
+
+    def _collect_result(self, rec: JobRecord, job_dir: Path) -> dict[str, Any] | None:
+        """The kind's collector result if it has one, else `result.json` / last JSON log line."""
+        spec = self.registry.get(rec.kind)
+        if spec is not None and spec.collector is not None:
+            try:
+                collected = spec.collector(job_dir)
+            except Exception:
+                log.exception("result collector for job %s failed", rec.id)
+                collected = None
+            if collected is not None:
+                return collected
+        return files.read_result(job_dir)
 
     def _finish(self, rec: JobRecord, state: JobState, **changes: object) -> JobRecord:
         log.info("job %s → %s", rec.id, state.value)

@@ -35,3 +35,33 @@ def studio_tui(ctx: typer.Context) -> None:
 
     sys.argv = ["stoptimes studio tui", *ctx.args]
     tui_main()
+
+
+@app.command("openapi")
+def studio_openapi() -> None:
+    """Print the studio API's OpenAPI schema as JSON (no server is started)."""
+    require("stoptimes.studio", "studio")
+    import json
+    import os
+    import tempfile
+
+    from stoptimes.core.config import reset_config
+    from stoptimes.studio.app import create_app
+
+    # The schema does not depend on state. Build the app against a throwaway home so the
+    # real job store and data directory are never created or touched.
+    with tempfile.TemporaryDirectory() as scratch:
+        saved = {k: os.environ.get(k) for k in ("STOPTIMES_HOME", "ETAVAL_DATA_DIR")}
+        os.environ["STOPTIMES_HOME"] = scratch
+        os.environ["ETAVAL_DATA_DIR"] = scratch
+        reset_config()
+        try:
+            schema = create_app().openapi()
+        finally:
+            for key, value in saved.items():
+                if value is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = value
+            reset_config()
+    sys.stdout.write(json.dumps(schema, indent=2, sort_keys=True) + "\n")

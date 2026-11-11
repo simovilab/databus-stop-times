@@ -1,0 +1,77 @@
+# Parity manifest (docs/UI_DESIGN.md section 7): every phase-1 feature, the API operations it
+# uses, its web page (under web/app/pages/, `x.vue` or `x/index.vue`) and its terminal screen.
+# `tui_pending` names a known terminal gap; it is skipped (not failed) unless STUDIO_PARITY_STRICT=1.
+features:
+  - id: overview
+    title: Overview
+    api: ["GET /api/jobs", "GET /api/capabilities", "GET /api/me"]
+    web: index.vue
+    tui: stoptimes.studio.tui.screens_misc.OverviewScreen
+  - id: jobs-list
+    title: Jobs list
+    api: ["GET /api/jobs"]
+    web: jobs/index.vue
+    tui: stoptimes.studio.tui.screens_jobs.JobsScreen
+  - id: job-detail
+    title: Job detail and live log
+    api: ["GET /api/jobs/{job_id}", "GET /api/jobs/{job_id}/log"]
+    web: jobs/[id].vue
+    tui: stoptimes.studio.tui.screens_jobs.JobDetailScreen
+  - id: job-cancel
+    title: Cancel a job
+    api: ["POST /api/jobs/{job_id}/cancel"]
+    web: jobs/[id].vue
+    tui: stoptimes.studio.tui.screens_jobs.JobDetailScreen
+  - id: job-create
+    title: Start a val.replay job
+    api: ["POST /api/jobs"]
+    web: jobs/index.vue
+    tui: stoptimes.studio.tui.screens_jobs.JobCreateScreen
+    tui_pending: no job-creation screen in the terminal UI yet
+  - id: validate-console
+    title: Validate console (start a live run)
+    api: ["GET /api/sources", "GET /api/predictors", "POST /api/runs"]
+    web: validate/index.vue
+    tui: stoptimes.val.tui.screens.ConsoleScreen
+  - id: leaderboard
+    title: Leaderboard
+    api: ["GET /api/runs", "GET /api/runs/{run_id}/metrics"]
+    web: validate/runs/index.vue
+    tui: stoptimes.val.tui.screens.LeaderboardScreen
+  - id: run-detail
+    title: Run detail
+    api: ["GET /api/runs/{run_id}", "GET /api/runs/{run_id}/metrics"]
+    web: validate/runs/[id].vue
+    tui: stoptimes.val.tui.screens.LeaderboardScreen
+  - id: explorer
+    title: Explorer
+    api: ["GET /api/runs/{run_id}/results", "GET /api/runs/{run_id}/metrics"]
+    web: validate/explorer.vue
+    tui: stoptimes.val.tui.screens.ExplorerScreen
+  - id: telemetry
+    title: Telemetry
+    api: ["GET /api/telemetry", "GET /api/telemetry/events"]
+    web: validate/telemetry.vue
+    tui: stoptimes.val.tui.screens.TelemetryScreen
+  - id: data-placeholder
+    title: Data (placeholder until phase 2)
+    api: []
+    web: data.vue
+    tui: stoptimes.studio.tui.screens_misc.DataScreen
+  - id: train-placeholder
+    title: Train (placeholder until phase 3)
+    api: []
+    web: train.vue
+    tui: stoptimes.studio.tui.screens_misc.TrainScreen
+  - id: models-placeholder
+    title: Models (placeholder until phase 3)
+    api: []
+    web: models.vue
+    tui: stoptimes.studio.tui.screens_misc.ModelsScreen
+
+# API operations no screen calls, each with the reason.
+unused_ok:
+  - op: "GET /api/health"
+    reason: liveness probe for the host, not a screen
+  - op: "DELETE /api/runs/{run_id}"
+    reason: no screen deletes a run in phase 1

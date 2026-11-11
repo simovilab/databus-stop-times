@@ -65,6 +65,8 @@ class BuiltCommand:
 
 
 Builder = Callable[[Mapping[str, Any], BuildContext], BuiltCommand]
+Collector = Callable[[Path], "dict[str, Any] | None"]
+"""Reads a finished job's folder and returns its `result`, or None when there is none."""
 
 
 @dataclass(frozen=True)
@@ -72,6 +74,8 @@ class JobSpec:
     kind: JobKind
     heavy: bool
     builder: Builder | None = None
+    collector: Collector | None = None
+    """Optional: builds `result` from files the command left in the job folder."""
     reason: str | None = None
     """Why the kind is unavailable; `None` when it has a builder."""
 
@@ -89,12 +93,17 @@ def not_available(kind: JobKind, reason: str = "not available yet") -> JobSpec:
 
 def default_registry() -> dict[JobKind, JobSpec]:
     """Every `JobKind`; only `val.replay` has a builder in phase 1."""
-    from stoptimes.studio.jobs.val_replay import build_val_replay
+    from stoptimes.studio.jobs.val_replay import build_val_replay, collect_val_replay
 
     registry = {kind: not_available(kind, "not available yet (later phase)") for kind in JobKind}
     return {
         **registry,
-        JobKind.VAL_REPLAY: JobSpec(kind=JobKind.VAL_REPLAY, heavy=True, builder=build_val_replay),
+        JobKind.VAL_REPLAY: JobSpec(
+            kind=JobKind.VAL_REPLAY,
+            heavy=True,
+            builder=build_val_replay,
+            collector=collect_val_replay,
+        ),
     }
 
 

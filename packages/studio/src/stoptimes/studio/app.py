@@ -23,6 +23,7 @@ from stoptimes.studio.config import StudioSettings, get_settings
 from stoptimes.studio.jobs.registry import Registry, default_registry
 from stoptimes.studio.jobs.runner import JobRunner
 from stoptimes.studio.jobs.store import JobStore
+from stoptimes.studio.static import mount_web, web_dir_from_env
 from stoptimes.val.api.app import create_app as create_val_app
 from stoptimes.val.api.runs import RunManager
 
@@ -91,6 +92,9 @@ def create_app(
     app.include_router(stream_api.router)
     app.include_router(meta_api.router)
     _with_runner_lifespan(app, runner)
+    web_dir = web_dir_from_env()
+    if web_dir is not None:
+        mount_web(app, web_dir)  # last: a catch-all must not shadow API routes
     return app
 
 

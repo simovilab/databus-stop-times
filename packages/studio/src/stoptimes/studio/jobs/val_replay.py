@@ -7,6 +7,8 @@ catalog, `stoptimes data add`), so a client never hands the server a path
 
 from __future__ import annotations
 
+import json
+import logging
 import re
 from collections.abc import Mapping
 from datetime import date, datetime
@@ -20,6 +22,11 @@ from stoptimes.studio.jobs.registry import CLI_PREFIX, BuildContext, BuiltComman
 NAME_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9_.:\-]{0,127}$"
 PREDICTOR_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9_.:@/\-]{0,255}$"
 SCORES_FILENAME = "scores.parquet"
+SUMMARY_FILENAME = f"{SCORES_FILENAME}.summary.json"
+MAX_RESULT_BYTES = 16 * 1024
+TRUNCATED_KEY = "_omitted"
+
+log = logging.getLogger(__name__)
 
 
 def _check_when(value: str | None) -> str | None:
@@ -130,3 +137,30 @@ def build_val_replay(config: Mapping[str, Any], ctx: BuildContext) -> BuiltComma
     if cfg.track is False:
         argv += ["--track", ""]
     return BuiltCommand(argv=argv, config=cfg.model_dump(mode="json", exclude_defaults=True))
+
+
+def collect_val_replay(job_dir: Path) -> dict[str, Any] | None:
+    """The replay's `scores.parquet.summary.json`, kept small.
+
+    A summary over `MAX_RESULT_BYTES` keeps only its small top-level fields (scalars and
+    short values, in order) and lists the dropped keys under `_omitted`.
+    """
+    path = Path(job_dir) / SUMMARY_FILENAME
+    try:
+        summary = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError) as exc:
+        log.warning("cannot read %s: %s", path, exc)
+        return None
+    if not isinstance(summary, dict):
+        log.warning("%s is not a JSON object; ignored", path)
+        return None
+    if len(json.dumps(summary)) <= MAX_RESULT_BYTES:
+        return summary
+    budget = MAX_RESULT_BYTES // 2
+    kept = {k: v for k, v in summary.items() if len(json.dumps(v)) <= budget // 8}
+    while len(json.dumps(kept)) > budget and kept:
+        kept.popitem()
+    omitted = [k for k in summary if k not in kept]
+    return {**kept, TRUNCATED_KEY: omitted}
