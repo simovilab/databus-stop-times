@@ -3,7 +3,7 @@
     python fake_command.py <json options>
 
 Options: lines (int), sleep (float, seconds between lines), exit (int),
-result (dict -> result.json in the cwd), last_json (dict printed last),
+result (dict -> result.json in $STOPTIMES_JOB_DIR), last_json (dict printed last),
 events (bool -> progress lines to $STOPTIMES_JOB_EVENTS), ignore_term (bool),
 stderr (str printed to stderr).
 """
@@ -33,7 +33,8 @@ def main() -> int:
     if opts.get("stderr"):
         print(opts["stderr"], file=sys.stderr, flush=True)
     if "result" in opts:
-        Path("result.json").write_text(json.dumps(opts["result"]), encoding="utf-8")
+        result_path = Path(os.environ["STOPTIMES_JOB_DIR"]) / "result.json"
+        result_path.write_text(json.dumps(opts["result"]), encoding="utf-8")
     if "last_json" in opts:
         print(json.dumps(opts["last_json"]), flush=True)
     return int(opts.get("exit", 0))

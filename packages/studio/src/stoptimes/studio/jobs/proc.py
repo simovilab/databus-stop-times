@@ -19,13 +19,20 @@ from pathlib import Path
 log = logging.getLogger(__name__)
 
 EVENTS_ENV = "STOPTIMES_JOB_EVENTS"
+# Where a command may leave `result.json` (it no longer runs inside the job folder).
+JOB_DIR_ENV = "STOPTIMES_JOB_DIR"
 
 
 def spawn(
     argv: Sequence[str], *, job_dir: Path, log_path: Path, events_path: Path
 ) -> subprocess.Popen[bytes]:
     """Start `argv` under the supervisor, detached, output appended to `log_path`."""
-    env: Mapping[str, str] = {**os.environ, EVENTS_ENV: str(events_path), "PYTHONUNBUFFERED": "1"}
+    env: Mapping[str, str] = {
+        **os.environ,
+        EVENTS_ENV: str(events_path),
+        JOB_DIR_ENV: str(job_dir),
+        "PYTHONUNBUFFERED": "1",
+    }
     command = [sys.executable, "-m", "stoptimes.studio.jobs.supervise", str(job_dir), "--", *argv]
     with open(log_path, "ab") as out:
         return subprocess.Popen(  # noqa: S603 - argv is built by the server, never by a client
@@ -33,7 +40,10 @@ def spawn(
             stdin=subprocess.DEVNULL,
             stdout=out,
             stderr=subprocess.STDOUT,
-            cwd=str(job_dir),
+            # Run where the API runs (the project directory), not in the job folder:
+            # the CLI's relative defaults (./examples/agencies, ./artifacts) must
+            # resolve exactly as they do for someone typing the command by hand.
+            cwd=os.getcwd(),
             env=dict(env),
             start_new_session=True,
             close_fds=True,
