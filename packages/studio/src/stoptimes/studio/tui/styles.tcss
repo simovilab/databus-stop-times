@@ -1,0 +1,37 @@
+/* Studio additions. Base widgets come from the val stylesheet; palette repeated
+   here because Textual variables are per-file. */
+
+$et-panel: #0d1512;
+$et-accent: #2fd67b;
+
+HelpScreen, ConfirmScreen {
+    align: center middle;
+}
+
+#help-box, #confirm-box {
+    width: 64;
+    height: auto;
+    background: $et-panel;
+    border: solid $et-accent;
+}
+
+#job-log {
+    height: 1fr;
+}
+
+#job-head {
+    height: auto;
+}
+
+#job-result {
+    height: auto;
+}
+
+#filter-line {
+    height: 1;
+    padding: 0 1;
+}
+
+#jobs-table {
+    height: 1fr;
+}
