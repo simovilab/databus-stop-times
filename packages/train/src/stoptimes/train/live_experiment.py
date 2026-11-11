@@ -40,6 +40,7 @@ from stoptimes.core.contracts.artifact import (
 )
 from stoptimes.core.contracts.experiment import DataSelection, Experiment
 from stoptimes.core.features.live import LIVE_FEATURES
+from stoptimes.core.jobevents import emit
 from stoptimes.train.live_frame import LIVE_ASSETS_MANIFEST, TARGET_COLUMN
 
 __all__ = ["HORIZON_EDGES_S", "locate_live_frame", "run_live_experiment"]
@@ -169,9 +170,11 @@ def run_live_experiment(
     if absent:
         raise ValueError(f"features {features} need assets {absent} missing from {assets_dir}")
 
+    emit("fit")
     model = _fit(train, val, features, params, experiment.seed)
     model.required_features = features
     scalar: dict[str, float] = {}
+    emit("score")
     scores: list = []
     if not val.empty:
         pred = np.asarray(model.predict(val[features]), dtype=float)
@@ -234,6 +237,7 @@ def run_live_experiment(
     from stoptimes.train.tracking import log_training
 
     card = render_card(meta, baseline_metrics={}, notes=notes)
+    emit("write artifact")
     _write_live_artifact(model, meta, assets, registry, card, overwrite=overwrite)
     log_training(tracker, meta, registry, card=card, experiment=experiment)
     return meta

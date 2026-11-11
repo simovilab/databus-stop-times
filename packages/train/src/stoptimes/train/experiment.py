@@ -27,6 +27,7 @@ from stoptimes.core.contracts.artifact import (
 )
 from stoptimes.core.contracts.experiment import DataSelection, Experiment, SplitStrategy
 from stoptimes.core.features import registry as feature_registry
+from stoptimes.core.jobevents import emit
 from stoptimes.core.registry import ArtifactExistsError as _RegistryArtifactExistsError
 from stoptimes.core.registry import RegistryBackend, open_registry
 
@@ -314,6 +315,7 @@ def run_experiment(
 
     from stoptimes.train.live_experiment import locate_live_frame, run_live_experiment
 
+    emit("resolve data")
     live = locate_live_frame(experiment.data, dataset_dir)
     if live is not None:  # a `data frame --live` dataset: calendar split, early stopping, sidecar assets
         return run_live_experiment(
@@ -328,9 +330,11 @@ def run_experiment(
 
     target_col = _resolve_target_column(experiment.target, dataset.df.columns)
 
+    emit("build features")
     if experiment.features:
         dataset.df = feature_registry.build(experiment.features, dataset.df)
 
+    emit("split")
     split_outcome = split_dataset(dataset, experiment.split, seed=experiment.seed)
     train_df, test_df = split_outcome.train_df, split_outcome.test_df
 
@@ -340,6 +344,7 @@ def run_experiment(
     X_train, y_train = train_df[feature_cols], train_df[target_col].to_numpy(dtype=float)
     X_test, y_test = test_df[feature_cols], test_df[target_col].to_numpy(dtype=float)
 
+    emit("fit")
     model_cls = get_model_class(experiment.model.family)
     params = {k: v for k, v in experiment.model.params.items() if isinstance(v, (int, float, str, bool))}
     model = model_cls(**params)
@@ -348,13 +353,15 @@ def run_experiment(
     metrics = compute_all_metrics(y_test, preds_test, prefix="test_")
 
     baseline_metrics: dict[str, dict[str, float]] = {}
-    for baseline_name in experiment.baselines:
+    for i, baseline_name in enumerate(experiment.baselines):
+        emit("baselines", i, len(experiment.baselines))
         baseline_cls = get_model_class(baseline_name)
         baseline = baseline_cls()
         baseline.fit(train_df, y_train)
         baseline_preds = baseline.predict(test_df)
         baseline_metrics[baseline_name] = compute_all_metrics(y_test, baseline_preds, prefix="test_")
 
+    emit("score")
     scope = ModelScope(
         level=ScopeLevel.ROUTE if experiment.data.routes else ScopeLevel.GLOBAL,
         source_id=experiment.data.sources[0] if experiment.data.sources else None,
@@ -399,6 +406,7 @@ def run_experiment(
         tags=list(experiment.outputs.tags),
     )
 
+    emit("write artifact")
     card = render_card(meta, baseline_metrics=baseline_metrics, notes=split_outcome.notes)
     _write_artifact(fitted, meta, registry, card, overwrite=overwrite)
     from stoptimes.train.tracking import log_training
