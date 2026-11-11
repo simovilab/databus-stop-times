@@ -21,6 +21,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/experiments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Experiments */
+        get: operations["list_experiments_api_experiments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/experiments/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Experiment */
+        get: operations["get_experiment_api_experiments__name__get"];
+        /** Put Experiment */
+        put: operations["put_experiment_api_experiments__name__put"];
+        post?: never;
+        /** Delete Experiment */
+        delete: operations["delete_experiment_api_experiments__name__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/experiments/{name}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Experiment Plan */
+        get: operations["experiment_plan_api_experiments__name__plan_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -397,6 +450,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/train/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Train Options */
+        get: operations["train_options_api_train_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -418,6 +488,121 @@ export interface components {
             packages: {
                 [key: string]: boolean;
             };
+        };
+        /** DatasetCheck */
+        DatasetCheck: {
+            /** Found */
+            found: boolean;
+            /** Name */
+            name: string;
+            /** Where */
+            where?: string | null;
+        };
+        /**
+         * ExperimentDoc
+         * @description `GET /api/experiments/{name}` and the answer to `PUT`.
+         */
+        ExperimentDoc: {
+            /** Experiment */
+            experiment: {
+                [key: string]: unknown;
+            };
+            /**
+             * Modified At
+             * Format: date-time
+             */
+            modified_at: string;
+            /** Name */
+            name: string;
+            /** Yaml */
+            yaml: string;
+        };
+        /**
+         * ExperimentList
+         * @description `GET /api/experiments`, newest first.
+         */
+        ExperimentList: {
+            /** Experiments */
+            experiments: components["schemas"]["ExperimentSummary"][];
+        };
+        /**
+         * ExperimentPlan
+         * @description `GET /api/experiments/{name}/plan`: what `stoptimes train run <file> --dry-run` prints,
+         *     plus what a run from Studio would touch. (GET, not POST as §4 says: it changes nothing,
+         *     and viewers may read it.)
+         */
+        ExperimentPlan: {
+            /** Artifact Exists */
+            artifact_exists: boolean;
+            /** Artifact Id */
+            artifact_id: string;
+            /** Can Run */
+            can_run: boolean;
+            /** Datasets */
+            datasets?: components["schemas"]["DatasetCheck"][];
+            /** Plan */
+            plan: {
+                [key: string]: unknown;
+            };
+            /** Reason */
+            reason?: string | null;
+            registry: components["schemas"]["RegistryInfo"];
+        };
+        /**
+         * ExperimentPut
+         * @description `PUT /api/experiments/{name}` (operator). Validated by the real `Experiment` contract and
+         *     the feature registry; problems come back as a 422 with FastAPI's `detail` list
+         *     (`loc` relative to the experiment, e.g. `["split", "n_folds"]`).
+         */
+        ExperimentPut: {
+            /** Experiment */
+            experiment: {
+                [key: string]: unknown;
+            };
+        };
+        /** ExperimentSummary */
+        ExperimentSummary: {
+            /** Datasets */
+            datasets?: string[];
+            /** Family */
+            family?: string | null;
+            /**
+             * Modified At
+             * Format: date-time
+             */
+            modified_at: string;
+            /**
+             * N Features
+             * @default 0
+             */
+            n_features: number;
+            /** Name */
+            name: string;
+            /** Problem */
+            problem?: string | null;
+            /** Sources */
+            sources?: string[];
+            /** Split Kind */
+            split_kind?: string | null;
+            /** Target */
+            target?: string | null;
+            /**
+             * Valid
+             * @default true
+             */
+            valid: boolean;
+        };
+        /** FamilyOption */
+        FamilyOption: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Name */
+            name: string;
+            /** Params */
+            params?: components["schemas"]["ParamOption"][];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -660,6 +845,40 @@ export interface components {
             /** Source Id */
             source_id?: string | null;
         };
+        /** NamedOption */
+        NamedOption: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Name */
+            name: string;
+            /** Tags */
+            tags?: string[];
+        };
+        /** ParamOption */
+        ParamOption: {
+            /** Default */
+            default?: unknown;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Name */
+            name: string;
+            /**
+             * Tunable
+             * @default false
+             */
+            tunable: boolean;
+            /**
+             * Type Hint
+             * @default
+             */
+            type_hint: string;
+        };
         /**
          * Pin
          * @description The same facts as `stoptimes models pins --json`, plus whether the artifact exists.
@@ -870,6 +1089,37 @@ export interface components {
             /** Source */
             source: string;
         };
+        /**
+         * TrainOptions
+         * @description `GET /api/train/options`: what the builder form offers. `available` is False when the
+         *     train package is not installed; the lists are then empty.
+         */
+        TrainOptions: {
+            /** Available */
+            available: boolean;
+            /** Baselines */
+            baselines?: components["schemas"]["NamedOption"][];
+            /** Can Run */
+            can_run: boolean;
+            /** Default Baselines */
+            default_baselines?: string[];
+            /** Families */
+            families?: components["schemas"]["FamilyOption"][];
+            /** Features */
+            features?: components["schemas"]["NamedOption"][];
+            /** Reason */
+            reason?: string | null;
+            registry: components["schemas"]["RegistryInfo"];
+            /** Split Kinds */
+            split_kinds?: string[];
+            /** Targets */
+            targets?: components["schemas"]["NamedOption"][];
+            /**
+             * Tracking
+             * @default false
+             */
+            tracking: boolean;
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -908,6 +1158,152 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Capabilities"];
+                };
+            };
+        };
+    };
+    list_experiments_api_experiments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExperimentList"];
+                };
+            };
+        };
+    };
+    get_experiment_api_experiments__name__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExperimentDoc"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_experiment_api_experiments__name__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExperimentPut"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExperimentDoc"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_experiment_api_experiments__name__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    experiment_plan_api_experiments__name__plan_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExperimentPlan"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -1559,6 +1955,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    train_options_api_train_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainOptions"];
                 };
             };
         };

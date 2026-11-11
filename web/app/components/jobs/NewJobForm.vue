@@ -13,8 +13,9 @@ const FIELDS = ['label', 'source', 'archive', 'gtfs', 'archive_tu', 'start', 'en
 const { data: caps, error: capsError } = useAsyncData('capabilities', () => api.getCapabilities())
 const { data: sources } = useAsyncData<Source[]>('sources', () => api.getSources(), { default: () => [] })
 
-const availableKinds = computed<KindCapability[]>(() => (caps.value?.jobs ?? []).filter((k) => k.available))
-const laterKinds = computed<KindCapability[]>(() => (caps.value?.jobs ?? []).filter((k) => !k.available))
+// Training runs start from an experiment, on the Train page.
+const availableKinds = computed<KindCapability[]>(() => (caps.value?.jobs ?? []).filter((k) => k.available && k.kind !== 'train.run'))
+const laterKinds = computed<KindCapability[]>(() => (caps.value?.jobs ?? []).filter((k) => !k.available && k.kind !== 'train.run'))
 const kind = ref<JobKind>('val.replay')
 const kindCap = computed(() => availableKinds.value.find((k) => k.kind === kind.value))
 // Form fields in the console's own type scale.
@@ -93,6 +94,7 @@ async function submit() {
         <span class="nj__kind-id">{{ k.kind }}</span>
       </label>
     </fieldset>
+    <p class="nj__later">To train a model, run a saved experiment from <NuxtLink to="/train" class="text-accent hover:underline">Train</NuxtLink>.</p>
     <p v-if="laterKinds.length" class="nj__later">
       Not available on this server yet: {{ laterKinds.map((k) => JOB_KIND_LABEL[k.kind].toLowerCase()).join(', ') }}.
     </p>

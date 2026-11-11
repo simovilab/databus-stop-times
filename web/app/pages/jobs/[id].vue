@@ -86,7 +86,7 @@ const { isViewer } = useSession()
 
           <section v-if="job.result" class="panel">
             <div class="panel-header"><span class="micro-label">Result</span></div>
-            <div class="px-3 py-1"><JobsResultView :result="job.result" /></div>
+            <div class="px-3 py-1"><JobsResultView :result="job.result" :kind="job.kind" /></div>
           </section>
 
           <JobsCommandLine :argv="job.argv" />

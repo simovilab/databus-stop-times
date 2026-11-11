@@ -76,6 +76,7 @@ const missingExtras = computed(() => Object.entries(caps.value?.extras ?? {}).fi
       </div>
 
       <div class="ov__col">
+        <LazyOverviewTrainTile />
         <LazyOverviewModelsTile />
         <LazyOverviewLatestResult v-if="lastDone" :run="lastDone" />
         <section v-else class="panel">

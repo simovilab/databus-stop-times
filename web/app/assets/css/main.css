@@ -613,3 +613,13 @@ html, body, #__nuxt {
 }
 @keyframes skel-pulse { 50% { opacity: 0.55; } }
 @media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
+
+/* ── Experiment builder (components/train) ───────────────────────────── */
+
+.bf__body { display: flex; flex-direction: column; gap: 14px; padding: 12px; }
+.bf__row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.bf__sugg { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.bf__note { font-size: 11px; line-height: 1.6; color: var(--color-dim); overflow-wrap: anywhere; }
+.bf__err { font-size: 11px; color: var(--color-err); border-left: 2px solid var(--color-err); padding: 2px 10px; }
+.bf__params { display: flex; flex-direction: column; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.bf__unset { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }

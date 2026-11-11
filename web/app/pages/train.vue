@@ -1,21 +1,36 @@
 <script setup lang="ts">
-useHead({ title: 'train – stoptimes studio' })
-const PARTS = [
-  { name: 'Experiments', does: 'Saved experiments, a form to build or edit one, and the plan a run would execute before you start it.' },
-  { name: 'Runs', does: 'Training jobs with a live log and progress. Results show error by horizon against the baselines, with a link to the run in MLflow.' }
-]
+// Train: saved experiments and the training runs, under one sub-navigation.
+// This page owns the experiment list and the builder options, so moving between the
+// children reuses them.
+const route = useRoute()
+useExperimentList()
+useTrainOptions()
+
+const onRuns = computed(() => route.path === '/train/runs')
 </script>
 
 <template>
-  <ShellSectionPlaceholder
-    title="Train"
-    :phase="3"
-    summary="Define an experiment, check what it will do, run it as a job and compare the result with the baselines."
-    :parts="PARTS"
-  >
-    <template #meanwhile>
-      The experiment builder runs in a terminal with <code>stoptimes train ui</code>. This section will use the same
-      experiments, through the API.
-    </template>
-  </ShellSectionPlaceholder>
+  <div>
+    <nav aria-label="Train" class="train-nav">
+      <NuxtLink to="/train" class="subnav-link" :class="{ active: !onRuns }" :aria-current="route.path === '/train' ? 'page' : undefined">
+        Experiments
+      </NuxtLink>
+      <NuxtLink to="/train/runs" class="subnav-link" :class="{ active: onRuns }" :aria-current="onRuns ? 'page' : undefined">
+        Runs
+      </NuxtLink>
+    </nav>
+    <NuxtPage />
+  </div>
 </template>
+
+<style scoped>
+.train-nav {
+  display: flex;
+  align-items: stretch;
+  height: 30px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--color-hair);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+</style>

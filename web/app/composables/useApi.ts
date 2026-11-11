@@ -22,7 +22,12 @@ import type {
   PromoteRequest,
   PromoteResult,
   RollbackRequest,
-  RollbackResult
+  RollbackResult,
+  ExperimentDoc,
+  ExperimentJson,
+  ExperimentList,
+  ExperimentPlan,
+  TrainOptions
 } from '~/types/api'
 
 export interface JobQuery {
@@ -142,6 +147,17 @@ export function useApi() {
     promoteModel: (artifactId: string, body: PromoteRequest) =>
       request<PromoteResult>(`/api/models/${encodeURIComponent(artifactId)}/promote`, { method: 'POST', body }),
     rollbackPin: (body: RollbackRequest) =>
-      request<RollbackResult>('/api/pins/rollback', { method: 'POST', body })
+      request<RollbackResult>('/api/pins/rollback', { method: 'POST', body }),
+
+    // ── Train (phase 3) ──
+    listExperiments: () => request<ExperimentList>('/api/experiments'),
+    getExperiment: (name: string) => request<ExperimentDoc>(`/api/experiments/${encodeURIComponent(name)}`),
+    saveExperiment: (name: string, experiment: ExperimentJson) =>
+      request<ExperimentDoc>(`/api/experiments/${encodeURIComponent(name)}`, { method: 'PUT', body: { experiment } }),
+    deleteExperiment: async (name: string): Promise<void> => {
+      await request(`/api/experiments/${encodeURIComponent(name)}`, { method: 'DELETE' })
+    },
+    getExperimentPlan: (name: string) => request<ExperimentPlan>(`/api/experiments/${encodeURIComponent(name)}/plan`),
+    getTrainOptions: () => request<TrainOptions>('/api/train/options')
   }
 }
