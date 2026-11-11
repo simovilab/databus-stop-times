@@ -19,6 +19,10 @@ import websockets
 from pydantic import TypeAdapter, ValidationError
 from stoptimes.studio.schemas import (
     TERMINAL_STATES,
+    ExperimentDoc,
+    ExperimentList,
+    ExperimentPlan,
+    ExperimentPut,
     Job,
     JobCreate,
     JobKind,
@@ -35,6 +39,7 @@ from stoptimes.studio.schemas import (
     RollbackRequest,
     RollbackResult,
     StateMessage,
+    TrainOptions,
 )
 from stoptimes.val.tui.client import ApiClient
 from websockets.exceptions import ConnectionClosed, WebSocketException
@@ -62,6 +67,41 @@ class StudioError(Exception):
     def __init__(self, message: str, status: int | None = None) -> None:
         super().__init__(message)
         self.status = status
+
+
+class ExperimentRejected(StudioError):
+    """A `PUT /api/experiments/{name}` the server refused with problems to fix.
+
+    ``problems`` is ``[(loc, message)]``; ``loc`` is relative to the experiment
+    (``("split", "n_folds")``), empty when the problem is not tied to a field.
+    """
+
+    def __init__(self, problems: list[tuple[tuple[str, ...], str]]) -> None:
+        text = "; ".join(msg for _, msg in problems) or "invalid input"
+        super().__init__(f"the server rejected the experiment: {text}", 422)
+        self.problems = problems
+
+
+def _problems(resp: httpx.Response) -> list[tuple[tuple[str, ...], str]]:
+    """FastAPI's 422 `detail` as ``(loc, message)`` pairs, `body.experiment` stripped."""
+    try:
+        detail = resp.json().get("detail")
+    except (ValueError, AttributeError):
+        detail = None
+    if isinstance(detail, str):
+        return [((), detail)]
+    out: list[tuple[tuple[str, ...], str]] = []
+    for item in detail if isinstance(detail, list) else []:
+        if not isinstance(item, dict):
+            out.append(((), str(item)))
+            continue
+        loc = [str(p) for p in item.get("loc", [])]
+        if loc[:1] == ["body"]:
+            loc = loc[1:]
+        if loc[:1] == ["experiment"]:
+            loc = loc[1:]
+        out.append((tuple(loc), str(item.get("msg", "invalid"))))
+    return out or [((), "invalid input")]
 
 
 def _detail(resp: httpx.Response) -> str | None:
@@ -280,6 +320,51 @@ class StudioClient(ApiClient):
         resp = await self._client.post("/api/pins/rollback", json=body.model_dump(mode="json"))
         _check(resp)
         return RollbackResult.model_validate(resp.json())
+
+    # ── Experiments and training ─────────────────────────────────────────────
+
+    @staticmethod
+    def _experiment_path(name: str) -> str:
+        return f"/api/experiments/{quote(name, safe='')}"
+
+    async def list_experiments(self) -> ExperimentList:
+        """GET /api/experiments."""
+        resp = await self._client.get("/api/experiments")
+        _check(resp)
+        return ExperimentList.model_validate(resp.json())
+
+    async def get_experiment(self, name: str) -> ExperimentDoc:
+        """GET /api/experiments/{name}."""
+        resp = await self._client.get(self._experiment_path(name))
+        _check(resp)
+        return ExperimentDoc.model_validate(resp.json())
+
+    async def put_experiment(self, name: str, experiment: dict[str, Any]) -> ExperimentDoc:
+        """PUT /api/experiments/{name} (operator); :class:`ExperimentRejected` on a 422."""
+        body = ExperimentPut(experiment=experiment)
+        resp = await self._client.put(
+            self._experiment_path(name), json=body.model_dump(mode="json")
+        )
+        if resp.status_code == 422:
+            raise ExperimentRejected(_problems(resp))
+        _check(resp)
+        return ExperimentDoc.model_validate(resp.json())
+
+    async def delete_experiment(self, name: str) -> None:
+        """DELETE /api/experiments/{name} (operator, 204)."""
+        _check(await self._client.delete(self._experiment_path(name)))
+
+    async def plan_experiment(self, name: str) -> ExperimentPlan:
+        """GET /api/experiments/{name}/plan."""
+        resp = await self._client.get(f"{self._experiment_path(name)}/plan")
+        _check(resp)
+        return ExperimentPlan.model_validate(resp.json())
+
+    async def train_options(self) -> TrainOptions:
+        """GET /api/train/options."""
+        resp = await self._client.get("/api/train/options")
+        _check(resp)
+        return TrainOptions.model_validate(resp.json())
 
     # ── Job stream ───────────────────────────────────────────────────────────
 

@@ -53,7 +53,7 @@ HelpScreen, ConfirmScreen {
     color: #e06060;
 }
 
-#models-table, #pins-table {
+#models-table, #pins-table, #experiments-table, #runs-table {
     height: 1fr;
 }
 
@@ -70,7 +70,7 @@ HelpScreen, ConfirmScreen {
     height: auto;
 }
 
-PromoteModal, RollbackModal {
+PromoteModal, RollbackModal, RunModal, DeleteExperimentModal {
     align: center middle;
 }
 

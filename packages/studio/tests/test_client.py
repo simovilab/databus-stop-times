@@ -9,7 +9,12 @@ import httpx
 import pytest
 import respx
 import websockets
-from stoptimes.studio.client import StudioClient, StudioError, describe_error
+from stoptimes.studio.client import (
+    ExperimentRejected,
+    StudioClient,
+    StudioError,
+    describe_error,
+)
 from stoptimes.studio.schemas import (
     Job,
     JobKind,
@@ -315,3 +320,74 @@ async def test_stream_sends_bearer_header():
         server.close()
         await server.wait_closed()
     assert seen == [f"Bearer {TOKEN}"]
+
+
+REGISTRY = {"uri": "/r", "kind": "directory", "can_promote": True}
+EXPERIMENT = {"name": "eta-1", "target": "eta_seconds", "model": {"family": "gbm", "params": {}}}
+
+
+@respx.mock
+async def test_experiment_reads(client):
+    when = "2026-11-01T00:00:00Z"
+    respx.get(f"{BASE}/api/experiments").respond(
+        json={"experiments": [{"name": "eta-1", "modified_at": when, "family": "gbm"}]}
+    )
+    respx.get(f"{BASE}/api/experiments/eta-1").respond(
+        json={"name": "eta-1", "experiment": EXPERIMENT, "yaml": "name: eta-1", "modified_at": when}
+    )
+    plan = respx.get(f"{BASE}/api/experiments/eta-1/plan").respond(
+        json={
+            "plan": {"name": "eta-1"}, "artifact_id": "eta-1", "artifact_exists": True,
+            "registry": REGISTRY, "can_run": True,
+        }
+    )  # fmt: skip
+    respx.get(f"{BASE}/api/train/options").respond(
+        json={"available": True, "registry": REGISTRY, "can_run": True, "tracking": True}
+    )
+    assert (await client.list_experiments()).experiments[0].family == "gbm"
+    assert (await client.get_experiment("eta-1")).experiment == EXPERIMENT
+    assert (await client.plan_experiment("eta-1")).artifact_exists is True
+    assert plan.called
+    options = await client.train_options()
+    assert options.tracking and options.split_kinds == ["time", "trip", "kfold"]
+
+
+@respx.mock
+async def test_put_experiment_sends_body_and_maps_422(client):
+    when = "2026-11-01T00:00:00Z"
+    route = respx.put(f"{BASE}/api/experiments/eta-1").respond(
+        json={"name": "eta-1", "experiment": EXPERIMENT, "yaml": "y", "modified_at": when}
+    )
+    out = await client.put_experiment("eta-1", EXPERIMENT)
+    assert json.loads(route.calls[0].request.content) == {"experiment": EXPERIMENT}
+    assert out.name == "eta-1"
+    route.respond(
+        422,
+        json={
+            "detail": [
+                {"loc": ["body", "experiment", "split", "n_folds"], "msg": "needed"},
+                {"loc": ["features", 0], "msg": "unknown feature"},
+                {"loc": [], "msg": "whole file"},
+            ]
+        },
+    )
+    with pytest.raises(ExperimentRejected) as err:
+        await client.put_experiment("eta-1", EXPERIMENT)
+    assert err.value.problems == [
+        (("split", "n_folds"), "needed"),
+        (("features", "0"), "unknown feature"),
+        ((), "whole file"),
+    ]
+    route.respond(403, json={"detail": "viewer"})
+    with pytest.raises(StudioError, match="viewer"):
+        await client.put_experiment("eta-1", EXPERIMENT)
+
+
+@respx.mock
+async def test_delete_experiment_and_errors(client):
+    route = respx.delete(f"{BASE}/api/experiments/eta-1").respond(204)
+    assert await client.delete_experiment("eta-1") is None
+    assert route.called
+    route.respond(404, json={"detail": "no such experiment"})
+    with pytest.raises(StudioError, match="no such experiment"):
+        await client.delete_experiment("eta-1")
