@@ -1,0 +1,84 @@
+"""Studio settings, read from the environment (docs/UI_DESIGN.md §3.4, §5).
+
+| Variable | Default |
+|---|---|
+| `STUDIO_HOST` | `127.0.0.1` (local mode) |
+| `STUDIO_PORT` | `8020` |
+| `STUDIO_CORS_ORIGINS` | `http://localhost:3000` (comma-separated) |
+| `STUDIO_MAX_HEAVY_JOBS` | `1` |
+| `STUDIO_MAX_LIGHT_JOBS` | `2` |
+
+Jobs live in `$STOPTIMES_HOME/studio/jobs`, falling back to
+`./artifacts/studio/jobs` exactly as the data catalog falls back to
+`./artifacts/catalog.json` (`stoptimes.core.catalog.store.catalog_path`).
+"""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+from stoptimes.core.config import get_config
+
+DEFAULT_HOST = "127.0.0.1"
+DEFAULT_PORT = 8020
+DEFAULT_CORS_ORIGINS = "http://localhost:3000"
+DEFAULT_MAX_HEAVY_JOBS = 1
+DEFAULT_MAX_LIGHT_JOBS = 2
+
+
+class SettingsError(ValueError):
+    """An environment variable holds a value studio cannot use."""
+
+
+@dataclass(frozen=True)
+class StudioSettings:
+    host: str
+    port: int
+    cors_origins: tuple[str, ...]
+    jobs_dir: Path
+    max_heavy_jobs: int
+    max_light_jobs: int
+
+    @property
+    def db_path(self) -> Path:
+        """The SQLite file holding job rows, next to the job folders."""
+        return self.jobs_dir / "jobs.sqlite"
+
+
+def _positive_int(name: str, default: int) -> int:
+    raw = os.environ.get(name)
+    if raw is None or raw.strip() == "":
+        return default
+    try:
+        value = int(raw)
+    except ValueError as exc:
+        raise SettingsError(f"{name} must be an integer, got {raw!r}") from exc
+    if value < 1:
+        raise SettingsError(f"{name} must be at least 1, got {value}")
+    return value
+
+
+def stoptimes_root() -> Path:
+    """`$STOPTIMES_HOME`, or `./artifacts` when it is unset (the catalog's fallback)."""
+    home = get_config().stoptimes_home
+    return home if home is not None else Path.cwd() / "artifacts"
+
+
+def default_jobs_dir() -> Path:
+    return stoptimes_root() / "studio" / "jobs"
+
+
+def get_settings() -> StudioSettings:
+    """Read settings now (not cached, so tests and the CLI can change the environment)."""
+    raw_origins = os.environ.get("STUDIO_CORS_ORIGINS", DEFAULT_CORS_ORIGINS)
+    origins = tuple(o.strip() for o in raw_origins.split(",") if o.strip())
+    return StudioSettings(
+        host=os.environ.get("STUDIO_HOST", DEFAULT_HOST),
+        port=_positive_int("STUDIO_PORT", DEFAULT_PORT),
+        cors_origins=origins,
+        jobs_dir=default_jobs_dir(),
+        max_heavy_jobs=_positive_int("STUDIO_MAX_HEAVY_JOBS", DEFAULT_MAX_HEAVY_JOBS),
+        max_light_jobs=_positive_int("STUDIO_MAX_LIGHT_JOBS", DEFAULT_MAX_LIGHT_JOBS),
+    )

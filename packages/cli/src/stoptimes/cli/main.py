@@ -15,7 +15,7 @@ file without touching the others.
 from __future__ import annotations
 
 import typer
-from stoptimes.cli.commands import data, diagnose, models, record, serve, train, val
+from stoptimes.cli.commands import data, diagnose, models, record, serve, studio, train, val
 
 app = typer.Typer(
     help="stoptimes — train, serve and validate transit arrival-time models on GTFS data.",
@@ -31,6 +31,7 @@ app.add_typer(data.app, name="data")
 app.add_typer(record.app, name="record")
 app.add_typer(train.app, name="train")
 app.add_typer(models.app, name="models")
+app.add_typer(studio.app, name="studio")
 app.command("serve")(serve.serve)
 app.command("diagnose")(diagnose.diagnose)
 

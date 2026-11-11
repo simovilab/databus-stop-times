@@ -1,0 +1,103 @@
+"""Which job kinds exist, and how the server turns `kind` + `config` into argv.
+
+Clients send a kind and a config; a builder validates the config and returns
+the exact command line (docs/UI_DESIGN.md §2 rule 5, §3.3). Clients never send
+argv or filesystem paths. A kind without a builder is registered as "not
+available yet" so `/api/capabilities` can say so and `POST /api/jobs` refuses it.
+"""
+
+from __future__ import annotations
+
+import sys
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from stoptimes.core.catalog.models import DatasetEntry
+from stoptimes.core.catalog.store import Catalog
+from stoptimes.studio.schemas import JobKind
+
+# `python -m stoptimes.cli.main` is the `stoptimes` console script
+# (`[project.scripts] stoptimes = "stoptimes.cli.main:app"`), run with the
+# interpreter the API itself runs on so the job sees the same environment.
+CLI_PREFIX: tuple[str, ...] = (sys.executable, "-m", "stoptimes.cli.main")
+
+# Training and frame building use every core; these run one at a time by default.
+HEAVY_KINDS = frozenset(
+    {
+        JobKind.TRAIN_RUN,
+        JobKind.DATA_ARRIVALS,
+        JobKind.DATA_FRAME,
+        JobKind.RECORD_COMPACT,
+        JobKind.VAL_REPLAY,
+        JobKind.VAL_WALK_FORWARD,
+    }
+)
+
+
+class JobConfigError(ValueError):
+    """The config cannot be turned into a command. `detail` is safe to show a client."""
+
+    def __init__(self, detail: Any) -> None:
+        super().__init__(str(detail))
+        self.detail = detail
+
+
+def _catalog_lookup(name: str) -> DatasetEntry | None:
+    return Catalog().get(name)
+
+
+@dataclass(frozen=True)
+class BuildContext:
+    """What a builder may use besides the client's config."""
+
+    job_dir: Path
+    dataset_lookup: Callable[[str], DatasetEntry | None] = _catalog_lookup
+    """Resolve a registered dataset name (the data catalog by default)."""
+
+
+@dataclass(frozen=True)
+class BuiltCommand:
+    argv: list[str]
+    config: dict[str, Any]
+    """The validated, normalised config stored with the job (`config.yaml`)."""
+
+
+Builder = Callable[[Mapping[str, Any], BuildContext], BuiltCommand]
+
+
+@dataclass(frozen=True)
+class JobSpec:
+    kind: JobKind
+    heavy: bool
+    builder: Builder | None = None
+    reason: str | None = None
+    """Why the kind is unavailable; `None` when it has a builder."""
+
+    @property
+    def available(self) -> bool:
+        return self.builder is not None
+
+
+Registry = Mapping[JobKind, JobSpec]
+
+
+def not_available(kind: JobKind, reason: str = "not available yet") -> JobSpec:
+    return JobSpec(kind=kind, heavy=kind in HEAVY_KINDS, builder=None, reason=reason)
+
+
+def default_registry() -> dict[JobKind, JobSpec]:
+    """Every `JobKind`; only `val.replay` has a builder in phase 1."""
+    from stoptimes.studio.jobs.val_replay import build_val_replay
+
+    registry = {kind: not_available(kind, "not available yet (later phase)") for kind in JobKind}
+    return {
+        **registry,
+        JobKind.VAL_REPLAY: JobSpec(kind=JobKind.VAL_REPLAY, heavy=True, builder=build_val_replay),
+    }
+
+
+def with_spec(registry: Registry, spec: JobSpec) -> dict[JobKind, JobSpec]:
+    """A copy of `registry` with `spec` added or replaced (used by tests)."""
+    return {**registry, spec.kind: spec}
