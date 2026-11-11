@@ -239,3 +239,124 @@ class RollbackResult(BaseModel):
     profile_path: str
     history_path: str
     warning: str | None = None
+
+
+# ---------------------------------------------------------------------------
+# Phase 3: Train (§4, §6). Saved experiments, options, plan, the `train.run` job.
+# ---------------------------------------------------------------------------
+
+#: A saved experiment's name: the file is `$STOPTIMES_HOME/experiments/<name>.yaml` and
+#: `Experiment.name` must equal it (it becomes the artifact id).
+EXPERIMENT_NAME_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._=-]{0,127}$"
+
+
+class ExperimentSummary(BaseModel):
+    name: str
+    family: str | None = None
+    target: str | None = None
+    sources: list[str] = Field(default_factory=list)
+    datasets: list[str] = Field(default_factory=list)
+    n_features: int = 0
+    split_kind: str | None = None
+    modified_at: datetime
+    valid: bool = True  # False: the file no longer loads; `problem` says why
+    problem: str | None = None
+
+
+class ExperimentList(BaseModel):
+    """`GET /api/experiments`, newest first."""
+
+    experiments: list[ExperimentSummary]
+
+
+class ExperimentDoc(BaseModel):
+    """`GET /api/experiments/{name}` and the answer to `PUT`."""
+
+    name: str
+    experiment: dict[str, Any]  # `stoptimes.core.contracts.experiment.Experiment` as JSON
+    yaml: str  # the file as saved, what `stoptimes train run` takes
+    modified_at: datetime
+
+
+class ExperimentPut(BaseModel):
+    """`PUT /api/experiments/{name}` (operator). Validated by the real `Experiment` contract and
+    the feature registry; problems come back as a 422 with FastAPI's `detail` list
+    (`loc` relative to the experiment, e.g. `["split", "n_folds"]`)."""
+
+    experiment: dict[str, Any]
+
+
+class DatasetCheck(BaseModel):
+    name: str
+    found: bool
+    where: str | None = None  # "catalog", "dataset dir" or None
+
+
+class ExperimentPlan(BaseModel):
+    """`GET /api/experiments/{name}/plan`: what `stoptimes train run <file> --dry-run` prints,
+    plus what a run from Studio would touch. (GET, not POST as §4 says: it changes nothing,
+    and viewers may read it.)"""
+
+    plan: dict[str, Any]
+    artifact_id: str
+    artifact_exists: bool  # a run needs `overwrite` when True
+    registry: RegistryInfo
+    can_run: bool  # False with an MLflow registry or without the train package
+    reason: str | None = None
+    datasets: list[DatasetCheck] = Field(default_factory=list)  # best effort
+
+
+class ParamOption(BaseModel):
+    name: str
+    default: Any = None
+    type_hint: str = ""
+    description: str = ""
+    tunable: bool = False
+
+
+class FamilyOption(BaseModel):
+    name: str
+    description: str = ""
+    params: list[ParamOption] = Field(default_factory=list)
+
+
+class NamedOption(BaseModel):
+    name: str
+    description: str = ""
+    tags: list[str] = Field(default_factory=list)
+
+
+class TrainOptions(BaseModel):
+    """`GET /api/train/options`: what the builder form offers. `available` is False when the
+    train package is not installed; the lists are then empty."""
+
+    available: bool
+    reason: str | None = None
+    targets: list[NamedOption] = Field(default_factory=list)  # free text is also accepted
+    families: list[FamilyOption] = Field(default_factory=list)
+    baselines: list[NamedOption] = Field(default_factory=list)
+    default_baselines: list[str] = Field(default_factory=list)
+    features: list[NamedOption] = Field(default_factory=list)
+    split_kinds: list[str] = Field(default_factory=lambda: ["time", "trip", "kfold"])
+    registry: RegistryInfo
+    can_run: bool  # directory registry and train package present
+    tracking: bool = False  # STOPTIMES_TRACKING is set on the server
+
+
+class TrainRunConfig(BaseModel):
+    """The config of a `train.run` job (`POST /api/jobs`). The server copies the saved
+    experiment into the job folder and runs `stoptimes train run <copy> --registry <dir> --json`."""
+
+    model_config = {"extra": "forbid"}
+
+    experiment: str = Field(pattern=EXPERIMENT_NAME_PATTERN)
+    overwrite: bool = False
+    track: bool = False  # log to the server's STOPTIMES_TRACKING; off unless asked
+
+
+class TrainResult(BaseModel):
+    """`Job.result` of a succeeded `train.run` job: the CLI's `--json` line."""
+
+    artifact_id: str
+    family: str
+    metrics: dict[str, float | None] = Field(default_factory=dict)

@@ -147,6 +147,8 @@ class JobRunner:
         built = spec.builder(request.config, ctx)  # raises JobConfigError
         job_dir.mkdir(parents=True, exist_ok=False)
         files.write_config(job_dir, built.config)
+        for filename, content in built.files.items():
+            (job_dir / filename).write_text(content, encoding="utf-8")
         (job_dir / files.LOG_FILENAME).touch()
         rec = self.store.save(
             JobRecord(

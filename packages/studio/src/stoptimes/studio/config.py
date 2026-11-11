@@ -69,6 +69,11 @@ def stoptimes_root() -> Path:
     return home if home is not None else Path.cwd() / "artifacts"
 
 
+def experiments_dir() -> Path:
+    """Saved experiments: `$STOPTIMES_HOME/experiments/<name>.yaml`."""
+    return stoptimes_root() / "experiments"
+
+
 def default_jobs_dir() -> Path:
     return stoptimes_root() / "studio" / "jobs"
 

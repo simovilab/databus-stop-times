@@ -73,7 +73,7 @@ def test_errors(client: TestClient) -> None:
     assert client.get("/api/jobs/nope").status_code == 404
     assert client.post("/api/jobs/nope/cancel").status_code == 404
     assert client.get("/api/jobs/nope/log").status_code == 404
-    unavailable = client.post("/api/jobs", json={"kind": "train.run", "config": {}})
+    unavailable = client.post("/api/jobs", json={"kind": "data.arrivals", "config": {}})
     assert unavailable.status_code == 422
     assert "not available yet" in unavailable.json()["detail"]
     bad_kind = client.post("/api/jobs", json={"kind": "rm -rf", "config": {}})
@@ -139,8 +139,8 @@ def test_capabilities_and_me(client: TestClient) -> None:
     assert caps["packages"]["val"] is True and caps["packages"]["studio"] is True
     by_kind = {j["kind"]: j for j in caps["jobs"]}
     assert by_kind["val.replay"]["available"] is True
-    assert by_kind["train.run"] == {
-        "kind": "train.run",
+    assert by_kind["data.arrivals"] == {
+        "kind": "data.arrivals",
         "available": False,
         "heavy": True,
         "reason": "not available yet (later phase)",

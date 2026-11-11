@@ -10,12 +10,13 @@ from __future__ import annotations
 
 import sys
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 from stoptimes.core.catalog.models import DatasetEntry
 from stoptimes.core.catalog.store import Catalog
+from stoptimes.core.registry import RegistryBackend
 from stoptimes.studio.schemas import JobKind
 
 # `python -m stoptimes.cli.main` is the `stoptimes` console script
@@ -55,6 +56,10 @@ class BuildContext:
     job_dir: Path
     dataset_lookup: Callable[[str], DatasetEntry | None] = _catalog_lookup
     """Resolve a registered dataset name (the data catalog by default)."""
+    experiments_dir: Path | None = None
+    """Where saved experiments live; None = `<stoptimes_root()>/experiments`."""
+    registry_factory: Callable[[], RegistryBackend] | None = None
+    """Opens the model registry; None = `open_registry()` (`$STOPTIMES_REGISTRY`)."""
 
 
 @dataclass(frozen=True)
@@ -62,6 +67,8 @@ class BuiltCommand:
     argv: list[str]
     config: dict[str, Any]
     """The validated, normalised config stored with the job (`config.yaml`)."""
+    files: Mapping[str, str] = field(default_factory=dict)
+    """Text files (name -> content) the runner writes into the job folder once it exists."""
 
 
 Builder = Callable[[Mapping[str, Any], BuildContext], BuiltCommand]
@@ -91,8 +98,23 @@ def not_available(kind: JobKind, reason: str = "not available yet") -> JobSpec:
     return JobSpec(kind=kind, heavy=kind in HEAVY_KINDS, builder=None, reason=reason)
 
 
+def _train_spec() -> JobSpec:
+    from stoptimes.studio.jobs.train_run import (
+        TRAIN_UNAVAILABLE,
+        build_train_run,
+        collect_train_run,
+        train_installed,
+    )
+
+    if not train_installed():
+        return not_available(JobKind.TRAIN_RUN, TRAIN_UNAVAILABLE)
+    return JobSpec(
+        kind=JobKind.TRAIN_RUN, heavy=True, builder=build_train_run, collector=collect_train_run
+    )
+
+
 def default_registry() -> dict[JobKind, JobSpec]:
-    """Every `JobKind`; only `val.replay` has a builder in phase 1."""
+    """Every `JobKind`; `val.replay` and (with `stoptimes.train` installed) `train.run` run."""
     from stoptimes.studio.jobs.val_replay import build_val_replay, collect_val_replay
 
     registry = {kind: not_available(kind, "not available yet (later phase)") for kind in JobKind}
@@ -104,6 +126,7 @@ def default_registry() -> dict[JobKind, JobSpec]:
             builder=build_val_replay,
             collector=collect_val_replay,
         ),
+        JobKind.TRAIN_RUN: _train_spec(),
     }
 
 
