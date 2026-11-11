@@ -3,8 +3,11 @@
 const router = useRouter()
 const keysOpen = ref(false)
 
+const { locked, load } = useSession()
+onMounted(load)
+
 const { refresh: refreshActive } = useActiveJobs()
-useVisibleInterval(refreshActive, 4000)
+useVisibleInterval(() => (locked.value ? undefined : refreshActive()), 4000)
 
 const jumps = Object.fromEntries(
   SECTIONS.map((s) => [`g-${s.key}`, () => router.push(s.to)])
@@ -18,7 +21,8 @@ defineShortcuts({
 </script>
 
 <template>
-  <div class="min-h-screen bg-void text-main">
+  <LazyShellSignIn v-if="locked" />
+  <div v-else class="min-h-screen bg-void text-main">
     <a href="#main" class="skip-link">Skip to content</a>
     <header class="shell-head">
       <NuxtLink to="/" class="shell-brand" aria-label="stoptimes studio, overview">
@@ -27,6 +31,7 @@ defineShortcuts({
       <ShellSectionNav class="shell-nav" />
       <div class="shell-status">
         <ShellJobsIndicator />
+        <ShellSessionBadge />
         <span class="w-px h-4 bg-line" aria-hidden="true" />
         <PalettePicker />
         <span class="w-px h-4 bg-line hidden sm:block" aria-hidden="true" />

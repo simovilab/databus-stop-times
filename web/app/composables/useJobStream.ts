@@ -57,7 +57,7 @@ export function useJobStream(jobId: MaybeRefOrGetter<string>) {
   function open() {
     if (stopped) return
     const url = `${wsBase}/api/jobs/${encodeURIComponent(toValue(jobId))}/stream?offset=${logOffset.value}`
-    ws = new WebSocket(url)
+    ws = new WebSocket(url, wsProtocols())
     ws.onopen = () => {
       connected.value = true
       attempt = 0
@@ -72,6 +72,11 @@ export function useJobStream(jobId: MaybeRefOrGetter<string>) {
     ws.onclose = (ev: CloseEvent) => {
       connected.value = false
       ws = null
+      // 4401: the token was not accepted; the sign-in screen takes over.
+      if (lockOnWsClose(ev.code)) {
+        stopped = true
+        return
+      }
       // 1008: the server refused (no such job); retrying cannot help.
       if (ev.code === 1008) {
         missing.value = true

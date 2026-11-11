@@ -9,7 +9,7 @@ const now = useNow(1000)
 const health = useState<boolean | null>('api-health', () => null)
 const { jobs: active } = useActiveJobs()
 
-const { data: me } = useAsyncData('me', () => api.getMe())
+const { me, isViewer } = useSession()
 const { data: caps } = useAsyncData('capabilities', () => api.getCapabilities())
 const { data: recent, refresh: refreshRecent } = useAsyncData<Job[]>('jobs:recent', () => api.listJobs({ limit: 8 }), { default: () => [] })
 const { data: runs, error: runsError, refresh: refreshRuns } = useAsyncData<RunInfo[]>('runs', () => api.getRuns(), { default: () => [] })
@@ -48,7 +48,7 @@ const missingExtras = computed(() => Object.entries(caps.value?.extras ?? {}).fi
             <NuxtLink to="/jobs" class="ov__more">All jobs</NuxtLink>
           </div>
           <JobsTable v-if="active.length" :jobs="active" :now="now" compact />
-          <p v-else class="ov__empty">No jobs running. <NuxtLink to="/jobs?new=1" class="text-accent hover:underline">Start a job</NuxtLink></p>
+          <p v-else class="ov__empty">No jobs running.<template v-if="!isViewer"> <NuxtLink to="/jobs?new=1" class="text-accent hover:underline">Start a job</NuxtLink></template></p>
 
           <div class="ov__sub">
             <span class="micro-label">Live validation runs</span>
@@ -76,6 +76,7 @@ const missingExtras = computed(() => Object.entries(caps.value?.extras ?? {}).fi
       </div>
 
       <div class="ov__col">
+        <LazyOverviewModelsTile />
         <LazyOverviewLatestResult v-if="lastDone" :run="lastDone" />
         <section v-else class="panel">
           <div class="panel-header"><h2 class="micro-label">Latest validation result</h2></div>

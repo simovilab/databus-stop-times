@@ -75,8 +75,10 @@ function togglePredictor(pred: string) {
 }
 
 // ── Submit ────────────────────────────────────────────────────────────────────
+const { isViewer } = useSession()
+
 async function handleSubmit() {
-  if (!formValid.value) return
+  if (!formValid.value || isViewer.value) return
   submitting.value = true
   submitError.value = null
 
@@ -172,7 +174,12 @@ async function handleSubmit() {
 
           <UAlert v-if="submitError" color="error" variant="subtle" :title="submitError" />
 
+          <p v-if="isViewer" class="text-[11px] text-dim">
+            <ShellReadOnly what="Starting a run" />
+            <span class="ml-2">Starting a run needs an operator token.</span>
+          </p>
           <UButton
+            v-else
             type="submit"
             label="▶ EXECUTE RUN"
             :loading="submitting"

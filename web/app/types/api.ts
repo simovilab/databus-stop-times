@@ -229,7 +229,6 @@ export type JobList = Schemas['JobList']
 export type LogChunk = Schemas['LogChunk']
 export type Capabilities = Schemas['Capabilities']
 export type KindCapability = Schemas['KindCapability']
-export type Me = Schemas['Me']
 export type FieldError = Schemas['ValidationError']
 
 export const TERMINAL_JOB_STATES: readonly JobState[] = ['succeeded', 'failed', 'cancelled', 'lost']
@@ -257,3 +256,6 @@ export interface ApiErrorShape {
   detail: unknown
   url: string
 }
+
+// Phase 2 (access control, Models): hand-written until the generator catches up.
+export * from './models'

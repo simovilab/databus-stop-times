@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ApiError } from '~/composables/useApi'
 import type { RunInfo, RunMetrics, RunSummary, ResultRow } from '~/types/api'
 
 const route = useRoute()
@@ -74,6 +75,8 @@ onMounted(async () => {
   }
 })
 
+const { isViewer } = useSession()
+
 async function handleDelete() {
   if (!confirm(`Delete run ${id}? This cannot be undone.`)) return
   deleting.value = true
@@ -81,8 +84,8 @@ async function handleDelete() {
   try {
     await api.deleteRun(id)
     await router.push('/validate/runs')
-  } catch {
-    deleteError.value = 'Failed to delete run.'
+  } catch (e) {
+    deleteError.value = e instanceof ApiError && e.status === 403 ? e.message : 'Failed to delete run.'
     deleting.value = false
   }
 }
@@ -175,7 +178,9 @@ const isError = computed(() => displayStatus.value === 'error')
           <span v-if="run.started_at"> · started {{ fmtDate(run.started_at) }}</span>
         </p>
       </div>
+      <ShellReadOnly v-if="isViewer" what="Deleting a run" />
       <UButton
+        v-else
         label="Delete run"
         color="error"
         variant="ghost"

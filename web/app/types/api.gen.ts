@@ -127,6 +127,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Models */
+        get: operations["list_models_api_models_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/{artifact_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Model */
+        get: operations["get_model_api_models__artifact_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/{artifact_id}/promote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Promote */
+        post: operations["promote_api_models__artifact_id__promote_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Pins */
+        get: operations["list_pins_api_pins_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pins/rollback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rollback */
+        post: operations["rollback_api_pins_rollback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/predictors": {
         parameters: {
             query?: never;
@@ -316,6 +401,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AuthMode
+         * @enum {string}
+         */
+        AuthMode: "local" | "token";
         /** Capabilities */
         Capabilities: {
             /** Extras */
@@ -333,6 +423,21 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HorizonScoreOut */
+        HorizonScoreOut: {
+            /** Horizon Max S */
+            horizon_max_s?: number | null;
+            /** Horizon Min S */
+            horizon_min_s: number;
+            /** Mae S */
+            mae_s: number;
+            /** Median Ae S */
+            median_ae_s?: number | null;
+            /** N */
+            n: number;
+            /** Rmse S */
+            rmse_s?: number | null;
         };
         /** Job */
         Job: {
@@ -433,12 +538,16 @@ export interface components {
             /** Text */
             text: string;
         };
-        /** Me */
+        /**
+         * Me
+         * @description `GET /api/me`. In token mode a missing or unknown token is a 401, not a `Me`.
+         */
         Me: {
+            /** @default local */
+            auth: components["schemas"]["AuthMode"];
             /** Name */
             name: string;
-            /** Role */
-            role: string;
+            role: components["schemas"]["Role"];
         };
         /**
          * MetricsResponse
@@ -481,6 +590,167 @@ export interface components {
             }[] | null;
         };
         /**
+         * ModelDetail
+         * @description `GET /api/models/{artifact_id}`: the summary plus what the card is built from.
+         */
+        ModelDetail: {
+            /** Card */
+            card?: string | null;
+            /** Data */
+            data?: {
+                [key: string]: unknown;
+            };
+            /** Features */
+            features?: string[];
+            /** Format */
+            format: string;
+            /** Location */
+            location: string;
+            /** Metrics */
+            metrics?: {
+                [key: string]: number | null;
+            };
+            /** Params */
+            params?: {
+                [key: string]: unknown;
+            };
+            /** Provenance */
+            provenance?: {
+                [key: string]: unknown;
+            };
+            registry: components["schemas"]["RegistryInfo"];
+            /** Scores By Horizon */
+            scores_by_horizon?: components["schemas"]["HorizonScoreOut"][];
+            summary: components["schemas"]["ModelSummary"];
+            /** Tags */
+            tags?: string[];
+            /** Target */
+            target: string;
+        };
+        /** ModelList */
+        ModelList: {
+            /** Models */
+            models: components["schemas"]["ModelSummary"][];
+            registry: components["schemas"]["RegistryInfo"];
+            /** Skipped */
+            skipped?: string[];
+        };
+        /**
+         * ModelSummary
+         * @description One row of `GET /api/models`; the same facts as `stoptimes models list --json`.
+         */
+        ModelSummary: {
+            /** Artifact Id */
+            artifact_id: string;
+            /**
+             * Created
+             * Format: date-time
+             */
+            created: string;
+            /** Family */
+            family: string;
+            /** Metric */
+            metric?: number | null;
+            /** Pinned As */
+            pinned_as?: components["schemas"]["PinRef"][];
+            /** Routes */
+            routes?: string[];
+            /** Scope */
+            scope: string;
+            /** Source Id */
+            source_id?: string | null;
+        };
+        /**
+         * Pin
+         * @description The same facts as `stoptimes models pins --json`, plus whether the artifact exists.
+         */
+        Pin: {
+            /**
+             * Artifact Exists
+             * @default true
+             */
+            artifact_exists: boolean;
+            /** Artifact Id */
+            artifact_id?: string | null;
+            /**
+             * Can Rollback
+             * @default false
+             */
+            can_rollback: boolean;
+            /** Pin */
+            pin: string;
+            /** Previous Artifact Id */
+            previous_artifact_id?: string | null;
+            /**
+             * Promotions
+             * @default 0
+             */
+            promotions: number;
+            /** Source */
+            source: string;
+        };
+        /**
+         * PinList
+         * @description `GET /api/pins?source=<id>`; without `source`, every agency profile that exists.
+         */
+        PinList: {
+            /** Pins */
+            pins: components["schemas"]["Pin"][];
+            /** Sources */
+            sources: string[];
+        };
+        /** PinRef */
+        PinRef: {
+            /** Pin */
+            pin: string;
+            /** Source */
+            source: string;
+        };
+        /**
+         * PromoteRequest
+         * @description `POST /api/models/{artifact_id}/promote`. Operator only.
+         */
+        PromoteRequest: {
+            /** Confirm */
+            confirm: string;
+            /** Pin */
+            pin: string;
+            /** Source */
+            source: string;
+        };
+        /**
+         * PromoteResult
+         * @description The CLI's `models promote --json` output.
+         */
+        PromoteResult: {
+            /** Artifact Id */
+            artifact_id: string;
+            /** History Path */
+            history_path: string;
+            /** Pin */
+            pin: string;
+            /** Profile Path */
+            profile_path: string;
+            /** Promotions For Pin */
+            promotions_for_pin: number;
+            /** Source */
+            source: string;
+        };
+        /** RegistryInfo */
+        RegistryInfo: {
+            /** Can Promote */
+            can_promote: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "directory" | "mlflow";
+            /** Reason */
+            reason?: string | null;
+            /** Uri */
+            uri: string;
+        };
+        /**
          * ResultRow
          * @description One ValidationResult row, for GET /api/runs/{id}/results.
          */
@@ -509,6 +779,41 @@ export interface components {
             stops_remaining?: number | null;
             /** Trip Key */
             trip_key: string;
+        };
+        /**
+         * Role
+         * @enum {string}
+         */
+        Role: "viewer" | "operator";
+        /**
+         * RollbackRequest
+         * @description `POST /api/pins/rollback`. Operator only.
+         */
+        RollbackRequest: {
+            /** Confirm */
+            confirm: string;
+            /** Pin */
+            pin: string;
+            /** Source */
+            source: string;
+        };
+        /**
+         * RollbackResult
+         * @description The CLI's `models rollback --json` output, plus the CLI's warning if it printed one.
+         */
+        RollbackResult: {
+            /** History Path */
+            history_path: string;
+            /** Pin */
+            pin: string;
+            /** Profile Path */
+            profile_path: string;
+            /** Restored Artifact Id */
+            restored_artifact_id: string;
+            /** Source */
+            source: string;
+            /** Warning */
+            warning?: string | null;
         };
         /**
          * RunInfo
@@ -807,6 +1112,170 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    list_models_api_models_get: {
+        parameters: {
+            query?: {
+                source?: string | null;
+                route?: string | null;
+                family?: string | null;
+                refresh?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_model_api_models__artifact_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                artifact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    promote_api_models__artifact_id__promote_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                artifact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromoteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromoteResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_pins_api_pins_get: {
+        parameters: {
+            query?: {
+                source?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PinList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rollback_api_pins_rollback_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RollbackRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RollbackResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

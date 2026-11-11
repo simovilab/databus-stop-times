@@ -14,7 +14,15 @@ import type {
   JobList,
   JobState,
   LogChunk,
-  Me
+  Me,
+  ModelDetail,
+  ModelList,
+  ModelQuery,
+  PinList,
+  PromoteRequest,
+  PromoteResult,
+  RollbackRequest,
+  RollbackResult
 } from '~/types/api'
 
 export interface JobQuery {
@@ -28,11 +36,14 @@ export class ApiError extends Error implements ApiErrorShape {
   readonly status: number | null
   readonly detail: unknown
   readonly url: string
+  /** Read by Nuxt's createError, so useAsyncData's `error.statusCode` is the HTTP status. */
+  readonly statusCode: number | undefined
 
   constructor(shape: ApiErrorShape) {
     super(shape.message)
     this.name = 'ApiError'
     this.status = shape.status
+    this.statusCode = shape.status ?? undefined
     this.detail = shape.detail
     this.url = shape.url
   }
@@ -45,7 +56,9 @@ function toApiError(err: unknown): ApiError {
   const data = e?.data as { detail?: unknown } | undefined
   const detail = data?.detail ?? data ?? null
   const message =
-    typeof detail === 'string'
+    status === 403
+      ? 'Your access is read-only, so the server refused this action.'
+      : typeof detail === 'string'
       ? detail
       : status !== null
         ? `${e.response?.statusText || 'request failed'} (${status})`
@@ -71,12 +84,19 @@ function getFetcher(baseURL: string): Fetcher {
 export function useApi() {
   const baseURL = useRuntimeConfig().public.apiBase as string
   const fetcher = getFetcher(baseURL)
+  const { token, locked } = sessionState()
 
   async function request<T>(path: string, opts: Parameters<Fetcher>[1] = {}): Promise<T> {
+    // Token mode: every call carries the bearer token. Never in the URL.
+    const auth = token.value ? { Authorization: `Bearer ${token.value}` } : {}
+    const headers = { ...((opts?.headers as Record<string, string> | undefined) ?? {}), ...auth }
     try {
-      return (await fetcher<T>(path, opts as never)) as T
+      return (await fetcher<T>(path, { ...opts, headers } as never)) as T
     } catch (err) {
-      throw toApiError(err)
+      const e = toApiError(err)
+      // Missing or unknown token: the shell swaps the page for the sign-in screen.
+      if (e.status === 401) locked.value = true
+      throw e
     }
   }
 
@@ -112,6 +132,16 @@ export function useApi() {
     cancelJob: (id: string) =>
       request<Job>(`/api/jobs/${encodeURIComponent(id)}/cancel`, { method: 'POST' }),
     getJobLog: (id: string, offset = 0, limit?: number) =>
-      request<LogChunk>(`/api/jobs/${encodeURIComponent(id)}/log`, { query: { offset, limit } })
+      request<LogChunk>(`/api/jobs/${encodeURIComponent(id)}/log`, { query: { offset, limit } }),
+
+    // ── Models (phase 2) ──
+    listModels: (q: ModelQuery = {}) =>
+      request<ModelList>('/api/models', { query: { ...q, refresh: q.refresh ? 'true' : undefined } }),
+    getModel: (artifactId: string) => request<ModelDetail>(`/api/models/${encodeURIComponent(artifactId)}`),
+    listPins: (source?: string) => request<PinList>('/api/pins', { query: { source: source || undefined } }),
+    promoteModel: (artifactId: string, body: PromoteRequest) =>
+      request<PromoteResult>(`/api/models/${encodeURIComponent(artifactId)}/promote`, { method: 'POST', body }),
+    rollbackPin: (body: RollbackRequest) =>
+      request<RollbackResult>('/api/pins/rollback', { method: 'POST', body })
   }
 }

@@ -20,7 +20,8 @@ const { data: jobs, error, status, refresh } = useAsyncData<Job[]>(
 )
 useVisibleInterval(() => refresh(), 2000, { immediate: false })
 
-const formOpen = ref(route.query.new === '1')
+const { isViewer } = useSession()
+const formOpen = ref(route.query.new === '1' && !isViewer.value)
 
 function setFilter(s: JobState | null) {
   router.replace({ query: { ...route.query, state: s ?? undefined } })
@@ -31,7 +32,8 @@ function setFilter(s: JobState | null) {
   <div class="p-3">
     <div class="flex flex-wrap items-center gap-3 mb-3">
       <h1 class="sec-h flex-1 !my-0">Jobs</h1>
-      <UButton label="New job" icon="i-lucide-plus" size="xs" @click="formOpen = true" />
+      <ShellReadOnly v-if="isViewer" what="Starting a job" />
+      <UButton v-else label="New job" icon="i-lucide-plus" size="xs" @click="formOpen = true" />
     </div>
 
     <div class="flex flex-wrap gap-1 mb-3" role="group" aria-label="Filter by state">
@@ -74,10 +76,10 @@ function setFilter(s: JobState | null) {
         training runs and dataset builds. Its settings are saved, its log is kept, and its page shows the
         exact command, so you can run the same thing by hand.
       </p>
-      <UButton label="New job" icon="i-lucide-plus" size="xs" class="mt-4" @click="formOpen = true" />
+      <UButton v-if="!isViewer" label="New job" icon="i-lucide-plus" size="xs" class="mt-4" @click="formOpen = true" />
     </div>
 
-    <USlideover v-model:open="formOpen" title="New job" description="Runs on the Studio server; you can follow it here.">
+    <USlideover v-if="!isViewer" v-model:open="formOpen" title="New job" description="Runs on the Studio server; you can follow it here.">
       <template #body>
         <LazyJobsNewJobForm v-if="formOpen" @created="(j) => router.push(`/jobs/${j.id}`)" @close="formOpen = false" />
       </template>

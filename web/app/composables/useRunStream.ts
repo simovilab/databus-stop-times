@@ -47,7 +47,7 @@ export function useRunStream(runId: string) {
     const url = `${wsBase}/api/runs/${runId}/stream`
 
     try {
-      ws = new WebSocket(url)
+      ws = new WebSocket(url, wsProtocols())
     } catch (err) {
       connectError.value = String(err)
       return
@@ -99,8 +99,9 @@ export function useRunStream(runId: string) {
       connected.value = false
     }
 
-    ws.onclose = () => {
+    ws.onclose = (ev: CloseEvent) => {
       connected.value = false
+      lockOnWsClose(ev.code)
     }
   }
 

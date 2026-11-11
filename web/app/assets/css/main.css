@@ -601,3 +601,15 @@ html, body, #__nuxt {
     scroll-behavior: auto !important;
   }
 }
+
+/* ── Loading placeholders: same box as the content, so nothing shifts ──── */
+
+.skel {
+  display: inline-block;
+  height: 10px;
+  vertical-align: middle;
+  background: var(--color-raise);
+  animation: skel-pulse 1.6s ease-in-out infinite;
+}
+@keyframes skel-pulse { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .skel { animation: none; } }

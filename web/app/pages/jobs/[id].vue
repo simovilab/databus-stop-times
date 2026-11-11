@@ -38,6 +38,7 @@ const FINAL_TEXT: Partial<Record<Job['state'], string>> = {
 function onCancelled(j: Job) {
   fetched.value = j
 }
+const { isViewer } = useSession()
 </script>
 
 <template>
@@ -67,7 +68,8 @@ function onCancelled(j: Job) {
             <span>{{ job.kind }}</span><span aria-hidden="true">·</span><span>{{ job.id }}</span><span aria-hidden="true">·</span><span>by {{ job.started_by }}</span>
           </p>
         </div>
-        <JobsCancelControl v-if="live" :job-id="job.id" @cancelled="onCancelled" @gone="() => refresh()" />
+        <ShellReadOnly v-if="live && isViewer" what="Cancelling a job" />
+        <JobsCancelControl v-else-if="live" :job-id="job.id" @cancelled="onCancelled" @gone="() => refresh()" />
       </header>
 
       <div class="jd__grid">
