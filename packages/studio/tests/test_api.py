@@ -145,7 +145,7 @@ def test_capabilities_and_me(client: TestClient) -> None:
         "heavy": True,
         "reason": "not available yet (later phase)",
     }
-    assert client.get("/api/me").json() == {"name": "local", "role": "operator"}
+    assert client.get("/api/me").json() == {"name": "local", "role": "operator", "auth": "local"}
 
 
 def test_default_app_rejects_unknown_val_replay_keys(settings: StudioSettings) -> None:

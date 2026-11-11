@@ -7,6 +7,7 @@
 | `STUDIO_CORS_ORIGINS` | `http://localhost:3000` (comma-separated) |
 | `STUDIO_MAX_HEAVY_JOBS` | `1` |
 | `STUDIO_MAX_LIGHT_JOBS` | `2` |
+| `STUDIO_TOKENS_FILE` | unset (local mode); set: hosted mode with bearer tokens (`auth.py`) |
 
 Jobs live in `$STOPTIMES_HOME/studio/jobs`, falling back to
 `./artifacts/studio/jobs` exactly as the data catalog falls back to
@@ -26,6 +27,7 @@ DEFAULT_PORT = 8020
 DEFAULT_CORS_ORIGINS = "http://localhost:3000"
 DEFAULT_MAX_HEAVY_JOBS = 1
 DEFAULT_MAX_LIGHT_JOBS = 2
+TOKENS_FILE_ENV = "STUDIO_TOKENS_FILE"
 
 
 class SettingsError(ValueError):
@@ -40,6 +42,7 @@ class StudioSettings:
     jobs_dir: Path
     max_heavy_jobs: int
     max_light_jobs: int
+    tokens_file: Path | None = None
 
     @property
     def db_path(self) -> Path:
@@ -70,6 +73,11 @@ def default_jobs_dir() -> Path:
     return stoptimes_root() / "studio" / "jobs"
 
 
+def _optional_path(name: str) -> Path | None:
+    raw = os.environ.get(name, "").strip()
+    return Path(raw).expanduser() if raw else None
+
+
 def get_settings() -> StudioSettings:
     """Read settings now (not cached, so tests and the CLI can change the environment)."""
     raw_origins = os.environ.get("STUDIO_CORS_ORIGINS", DEFAULT_CORS_ORIGINS)
@@ -81,4 +89,5 @@ def get_settings() -> StudioSettings:
         jobs_dir=default_jobs_dir(),
         max_heavy_jobs=_positive_int("STUDIO_MAX_HEAVY_JOBS", DEFAULT_MAX_HEAVY_JOBS),
         max_light_jobs=_positive_int("STUDIO_MAX_LIGHT_JOBS", DEFAULT_MAX_LIGHT_JOBS),
+        tokens_file=_optional_path(TOKENS_FILE_ENV),
     )

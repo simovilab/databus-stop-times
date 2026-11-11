@@ -45,9 +45,11 @@ def studio_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path
     home = tmp_path / "home"
     monkeypatch.setenv("STOPTIMES_HOME", str(home))
     monkeypatch.setenv("ETAVAL_DATA_DIR", str(tmp_path / "val-data"))
-    for name in ("STOPTIMES_MLFLOW", "STOPTIMES_REGISTRY", "STOPTIMES_TRACKING"):
+    registry_vars = ("STOPTIMES_REGISTRY", "STOPTIMES_MODEL_REGISTRY_DIR", "MODEL_REGISTRY_DIR")
+    for name in ("STOPTIMES_MLFLOW", "STOPTIMES_TRACKING", *registry_vars):
         monkeypatch.delenv(name, raising=False)
-    for name in ("STUDIO_HOST", "STUDIO_PORT", "STUDIO_CORS_ORIGINS", "STUDIO_MAX_HEAVY_JOBS"):
+    studio_vars = ("STUDIO_HOST", "STUDIO_PORT", "STUDIO_CORS_ORIGINS", "STUDIO_MAX_HEAVY_JOBS")
+    for name in (*studio_vars, "STUDIO_TOKENS_FILE"):
         monkeypatch.delenv(name, raising=False)
     reset_config()
     yield home

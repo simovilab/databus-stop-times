@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from fastapi import HTTPException, Request, WebSocket
+from stoptimes.studio.auth import user_from_scope
 from stoptimes.studio.jobs.runner import JobRunner
-
-LOCAL_USER = {"name": "local", "role": "operator"}
+from stoptimes.studio.schemas import Me
 
 
 def runner_from(app_state: object) -> JobRunner:
@@ -23,6 +23,11 @@ def get_ws_runner(websocket: WebSocket) -> JobRunner:
     return runner_from(websocket.app.state)
 
 
-def current_user() -> dict[str, str]:
-    """Phase 1 is local mode only: every caller is the local operator (§5)."""
-    return dict(LOCAL_USER)
+def current_user(request: Request) -> Me:
+    """The caller `auth.AuthMiddleware` authenticated; it runs before every `/api` route."""
+    user = user_from_scope(request.scope)
+    if user is None:  # only when the app was built without the middleware
+        raise HTTPException(
+            status_code=401, detail="not authenticated", headers={"WWW-Authenticate": "Bearer"}
+        )
+    return user

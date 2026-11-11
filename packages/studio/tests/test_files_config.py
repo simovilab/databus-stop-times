@@ -54,5 +54,5 @@ def test_main_refuses_a_public_bind(monkeypatch: pytest.MonkeyPatch) -> None:
     from stoptimes.studio import app
 
     monkeypatch.setenv("STUDIO_HOST", "0.0.0.0")  # noqa: S104
-    with pytest.raises(SystemExit, match="refuses to bind"):
+    with pytest.raises(SystemExit, match="refuses to bind.*STUDIO_TOKENS_FILE"):
         app.main()

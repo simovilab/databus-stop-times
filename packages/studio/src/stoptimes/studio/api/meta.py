@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from stoptimes.studio.api.deps import current_user, get_runner
 from stoptimes.studio.jobs.runner import JobRunner
-from stoptimes.studio.schemas import JobKind
+from stoptimes.studio.schemas import JobKind, Me
 
 router = APIRouter(prefix="/api", tags=["meta"])
 
@@ -45,11 +45,6 @@ class Capabilities(BaseModel):
     jobs: list[KindCapability]
 
 
-class Me(BaseModel):
-    name: str
-    role: str
-
-
 def _installed(module: str) -> bool:
     try:
         return importlib.util.find_spec(module) is not None
@@ -80,5 +75,5 @@ async def capabilities(runner: Annotated[JobRunner, Depends(get_runner)]) -> Cap
 
 
 @router.get("/me", response_model=Me)
-async def me(user: Annotated[dict[str, str], Depends(current_user)]) -> Me:
-    return Me(**user)
+async def me(user: Annotated[Me, Depends(current_user)]) -> Me:
+    return user

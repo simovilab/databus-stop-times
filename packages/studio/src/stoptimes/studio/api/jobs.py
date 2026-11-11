@@ -16,7 +16,7 @@ from stoptimes.studio.jobs.runner import (
     JobUnavailableError,
 )
 from stoptimes.studio.jobs.store import JobRecord
-from stoptimes.studio.schemas import Job, JobCreate, JobKind, JobList, JobState
+from stoptimes.studio.schemas import Job, JobCreate, JobKind, JobList, JobState, Me
 
 router = APIRouter(prefix="/api/jobs", tags=["jobs"])
 
@@ -56,10 +56,10 @@ async def list_jobs(
 async def create_job(
     body: JobCreate,
     runner: Runner,
-    user: Annotated[dict[str, str], Depends(current_user)],
+    user: Annotated[Me, Depends(current_user)],
 ) -> Job:
     try:
-        rec = runner.submit(body, started_by=user["name"])
+        rec = runner.submit(body, started_by=user.name)
     except JobUnavailableError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from None
     except JobConfigError as exc:
