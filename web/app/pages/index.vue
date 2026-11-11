@@ -1,223 +1,107 @@
 <script setup lang="ts">
-import type { RunInfo, Source } from '~/types/api'
+// Overview: what is happening now and what happened last. Quiet; no charts.
+import type { Job, RunInfo } from '~/types/api'
 
-useHead({ title: 'stoptimes val:// console' })
+useHead({ title: 'overview – stoptimes studio' })
 
 const api = useApi()
-const router = useRouter()
+const now = useNow(1000)
+const health = useState<boolean | null>('api-health', () => null)
+const { jobs: active } = useActiveJobs()
 
-// ── Remote data ──────────────────────────────────────────────────────────────
-const sources = ref<Source[]>([])
-const predictors = ref<string[]>([])
-const runsCount = ref<number>(0)
-const activeRunsCount = ref<number>(0)
-const loadError = ref<string | null>(null)
+const { data: me } = useAsyncData('me', () => api.getMe())
+const { data: caps } = useAsyncData('capabilities', () => api.getCapabilities())
+const { data: recent, refresh: refreshRecent } = useAsyncData<Job[]>('jobs:recent', () => api.listJobs({ limit: 8 }), { default: () => [] })
+const { data: runs, error: runsError, refresh: refreshRuns } = useAsyncData<RunInfo[]>('runs', () => api.getRuns(), { default: () => [] })
 
-// ── Form state ────────────────────────────────────────────────────────────────
-const selectedSource = ref<string>('')
-const selectedPredictors = ref<string[]>([])
-const routesInput = ref('')
-const duration = ref('30m')
+useVisibleInterval(() => Promise.all([refreshRecent(), refreshRuns()]), 5000, { immediate: false })
 
-// ── Submit state ──────────────────────────────────────────────────────────────
-const submitting = ref(false)
-const submitError = ref<string | null>(null)
-
-// ── Validation ────────────────────────────────────────────────────────────────
-const formValid = computed(
-  () => selectedSource.value && selectedPredictors.value.length > 0 && duration.value.trim()
+const finished = computed(() => recent.value.filter((j) => isTerminal(j.state)).slice(0, 6))
+const liveRuns = computed(() => runs.value.filter((r) => r.status === 'running' || r.status === 'pending'))
+const lastDone = computed(() =>
+  [...runs.value]
+    .filter((r) => r.status === 'done')
+    .sort((a, b) => (toDate(b.ended_at ?? b.started_at)?.getTime() ?? 0) - (toDate(a.ended_at ?? a.started_at)?.getTime() ?? 0))[0] ?? null
 )
-
-// Pre-selected when nothing better is known: the agency feed and the schedule baseline.
-const FALLBACK_PREDICTORS = ['gtfsrt', 'baseline:schedule']
-
-/** Start from the latest run's predictors (still available), not every predictor. */
-function initialPredictors(available: string[], runs: RunInfo[]): string[] {
-  const latest = [...runs].sort(
-    (a, b) => (toDate(b.started_at)?.getTime() ?? 0) - (toDate(a.started_at)?.getTime() ?? 0)
-  )[0]
-  const fromLatest = (latest?.params.predictors ?? []).filter((p) => available.includes(p))
-  if (fromLatest.length > 0) return fromLatest
-  return FALLBACK_PREDICTORS.filter((p) => available.includes(p))
-}
-
-onMounted(async () => {
-  try {
-    const [srcs, preds, runs] = await Promise.all([
-      api.getSources(),
-      api.getPredictors(),
-      api.getRuns()
-    ])
-    sources.value = srcs
-    predictors.value = preds
-    runsCount.value = runs.length
-    activeRunsCount.value = runs.filter((r) => r.status === 'pending' || r.status === 'running').length
-    if (srcs.length > 0) selectedSource.value = srcs[0]!.name
-    selectedPredictors.value = initialPredictors(preds, runs)
-  } catch {
-    loadError.value = 'Could not reach the stoptimes val API. Is the backend running?'
-  }
-})
-
-// ── Source select items ───────────────────────────────────────────────────────
-const sourceItems = computed(() =>
-  sources.value.map((s) => ({ label: s.name, value: s.name }))
-)
-
-// ── Checkbox helpers ──────────────────────────────────────────────────────────
-function togglePredictor(pred: string) {
-  const idx = selectedPredictors.value.indexOf(pred)
-  if (idx === -1) {
-    selectedPredictors.value = [...selectedPredictors.value, pred]
-  } else {
-    selectedPredictors.value = selectedPredictors.value.filter((p) => p !== pred)
-  }
-}
-
-// ── Submit ────────────────────────────────────────────────────────────────────
-async function handleSubmit() {
-  if (!formValid.value) return
-  submitting.value = true
-  submitError.value = null
-
-  const routes = routesInput.value.trim()
-    ? routesInput.value.split(',').map((r) => r.trim()).filter(Boolean)
-    : []
-
-  try {
-    const { run_id } = await api.createRun({
-      source: selectedSource.value,
-      predictors: selectedPredictors.value,
-      routes,
-      duration: duration.value.trim()
-    })
-    await router.push(`/runs/${run_id}`)
-  } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : String(err)
-    submitError.value = `Failed to start run: ${msg}`
-    submitting.value = false
-  }
-}
+const available = computed(() => (caps.value?.jobs ?? []).filter((k) => k.available).length)
+const missingExtras = computed(() => Object.entries(caps.value?.extras ?? {}).filter(([, ok]) => !ok).map(([k]) => k))
 </script>
 
 <template>
-  <div class="p-3 space-y-3">
-    <div class="sec-h">New run</div>
+  <div class="ov">
+    <!-- One line of system state -->
+    <section class="ov__strip" aria-label="System">
+      <span class="ov__cell">
+        <span :class="health === null ? 'status-led idle' : health ? 'status-led ok' : 'status-led err'" aria-hidden="true" />
+        API {{ health === null ? 'checking' : health ? 'online' : 'offline' }}
+      </span>
+      <span v-if="me" class="ov__cell"><span class="tile-l">user</span> {{ me.name }} ({{ me.role }})</span>
+      <span v-if="caps" class="ov__cell"><span class="tile-l">job kinds</span> {{ available }} of {{ caps.jobs.length }} available</span>
+      <span v-if="missingExtras.length" class="ov__cell"><span class="tile-l">not installed</span> {{ missingExtras.join(', ') }}</span>
+    </section>
 
-    <UAlert v-if="loadError" color="error" variant="subtle" :title="loadError" />
-
-    <div class="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-3 items-start">
-      <!-- LEFT: terminal-style form -->
-      <div class="panel p-4">
-        <form class="space-y-5" @submit.prevent="handleSubmit">
-          <!-- Source -->
-          <div>
-            <label class="field-label">Source//</label>
-            <USelect
-              v-model="selectedSource"
-              :items="sourceItems"
-              :disabled="sources.length === 0"
-              placeholder="select a source…"
-              class="w-full"
-            />
+    <div class="ov__grid">
+      <div class="ov__col">
+        <section class="panel" aria-labelledby="ov-now">
+          <div class="panel-header">
+            <h2 id="ov-now" class="micro-label">Running now</h2>
+            <NuxtLink to="/jobs" class="ov__more">All jobs</NuxtLink>
           </div>
+          <JobsTable v-if="active.length" :jobs="active" :now="now" compact />
+          <p v-else class="ov__empty">No jobs running. <NuxtLink to="/jobs?new=1" class="text-accent hover:underline">Start a job</NuxtLink></p>
 
-          <!-- Predictors -->
-          <div>
-            <label class="field-label">Predictors//</label>
-            <div v-if="predictors.length === 0" class="text-xs text-dim">
-              Loading predictors&hellip;
-            </div>
-            <div v-else class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              <label
-                v-for="pred in predictors"
-                :key="pred"
-                class="chip cursor-pointer"
-                :class="{ on: selectedPredictors.includes(pred) }"
-              >
-                <input
-                  type="checkbox"
-                  :value="pred"
-                  :checked="selectedPredictors.includes(pred)"
-                  class="sr-only"
-                  @change="togglePredictor(pred)"
-                />
-                <span class="truncate">{{ pred }}</span>
-              </label>
-            </div>
-            <p v-if="selectedPredictors.length === 0 && predictors.length > 0" class="mt-2 text-xs text-err">
-              Select at least one predictor.
-            </p>
+          <div class="ov__sub">
+            <span class="micro-label">Live validation runs</span>
           </div>
+          <p v-if="runsError" class="ov__empty">Could not read validation runs.</p>
+          <ul v-else-if="liveRuns.length" class="ov__runs">
+            <li v-for="r in liveRuns" :key="r.id">
+              <NuxtLink :to="`/validate/runs/${r.id}`" class="ov__run">
+                <span class="status-led live" aria-hidden="true" />
+                <span class="text-bright truncate">{{ r.id }}</span>
+                <span class="text-dim ml-auto">{{ r.status }} · {{ r.params.source }} · {{ r.summary?.results_saved?.toLocaleString() ?? 0 }} scored</span>
+              </NuxtLink>
+            </li>
+          </ul>
+          <p v-else class="ov__empty">No live runs. <NuxtLink to="/validate" class="text-accent hover:underline">Start one in Validate</NuxtLink></p>
+        </section>
 
-          <!-- Routes -->
-          <div>
-            <label class="field-label">Routes// <span class="normal-case text-dim">(optional, comma-separated)</span></label>
-            <UInput
-              v-model="routesInput"
-              placeholder="e.g. 1,2,Red — leave empty for all routes"
-              class="w-full"
-            />
+        <section class="panel" aria-labelledby="ov-recent">
+          <div class="panel-header">
+            <h2 id="ov-recent" class="micro-label">Recently finished jobs</h2>
           </div>
-
-          <!-- Duration -->
-          <div>
-            <label class="field-label">Duration//</label>
-            <UInput v-model="duration" placeholder="e.g. 30m, 1h" class="w-full" />
-            <p class="mt-1 text-xs text-dim">
-              examples: <code class="font-mono">5m</code>, <code class="font-mono">30m</code>,
-              <code class="font-mono">1h</code>
-            </p>
-          </div>
-
-          <UAlert v-if="submitError" color="error" variant="subtle" :title="submitError" />
-
-          <UButton
-            type="submit"
-            label="▶ EXECUTE RUN"
-            :loading="submitting"
-            :disabled="!formValid || submitting"
-            color="primary"
-            size="lg"
-            block
-            class="tracking-widest uppercase text-xs font-bold"
-          />
-        </form>
+          <JobsTable v-if="finished.length" :jobs="finished" :now="now" compact />
+          <p v-else class="ov__empty">Nothing has finished yet.</p>
+        </section>
       </div>
 
-      <!-- RIGHT: status tiles + pipeline kv -->
-      <div class="space-y-3">
-        <div class="grid grid-cols-2 gap-px bg-line">
-          <div class="tile bg-panel px-3 py-2">
-            <div class="tile-l">Sources</div>
-            <div class="tile-v">{{ sources.length }}</div>
-          </div>
-          <div class="tile bg-panel px-3 py-2">
-            <div class="tile-l">Predictors</div>
-            <div class="tile-v">{{ predictors.length }}</div>
-          </div>
-          <div class="tile bg-panel px-3 py-2">
-            <div class="tile-l">Active runs</div>
-            <div class="tile-v" :class="activeRunsCount > 0 ? 'text-accent' : ''">{{ activeRunsCount }}</div>
-          </div>
-          <div class="tile bg-panel px-3 py-2">
-            <div class="tile-l">Runs recorded</div>
-            <div class="tile-v">{{ runsCount }}</div>
-          </div>
-        </div>
-
-        <div class="panel">
-          <div class="panel-header">
-            <span class="micro-label">Pipeline</span>
-          </div>
-          <div class="px-3 py-2">
-            <div class="kv-row"><span class="k">Feed</span><span class="v">{{ selectedSource || '—' }}</span></div>
-            <div class="kv-row"><span class="k">Predictors</span><span class="v">{{ selectedPredictors.length }} active</span></div>
-            <div class="kv-row"><span class="k">Routes</span><span class="v">{{ routesInput.trim() || 'all' }}</span></div>
-            <div class="kv-row"><span class="k">Duration</span><span class="v">{{ duration || '—' }}</span></div>
-          </div>
-        </div>
+      <div class="ov__col">
+        <LazyOverviewLatestResult v-if="lastDone" :run="lastDone" />
+        <section v-else class="panel">
+          <div class="panel-header"><h2 class="micro-label">Latest validation result</h2></div>
+          <p class="ov__empty">No finished validation run yet.</p>
+        </section>
       </div>
     </div>
   </div>
 </template>
+
+<style scoped>
+.ov { padding: 12px; }
+.ov__strip {
+  display: flex; flex-wrap: wrap; gap: 6px 24px; align-items: center;
+  padding: 0 2px 12px; margin-bottom: 12px; border-bottom: 1px solid var(--color-hair);
+  font-size: 11px; color: var(--color-main);
+}
+.ov__cell { display: inline-flex; align-items: center; gap: 8px; }
+.ov__grid { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1024px) { .ov__grid { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; } }
+.ov__col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ov__more { font-size: 11px; color: var(--color-accent); }
+.ov__more:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ov__sub { padding: 7px 10px; border-top: 1px solid var(--color-line); border-bottom: 1px solid var(--color-hair); }
+.ov__empty { padding: 12px 10px; font-size: 11px; color: var(--color-dim); }
+.ov__runs { list-style: none; margin: 0; padding: 0; }
+.ov__run { display: flex; align-items: center; gap: 8px; padding: 7px 10px; font-size: 11px; border-bottom: 1px solid var(--color-hair); min-width: 0; }
+.ov__run:hover { background: var(--color-raise); }
+</style>

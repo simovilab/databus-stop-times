@@ -6,8 +6,22 @@ import type {
   ResultRow,
   CreateRunRequest,
   CreateRunResponse,
-  ApiErrorShape
+  ApiErrorShape,
+  Capabilities,
+  Job,
+  JobCreate,
+  JobKind,
+  JobList,
+  JobState,
+  LogChunk,
+  Me
 } from '~/types/api'
+
+export interface JobQuery {
+  state?: JobState
+  kind?: JobKind
+  limit?: number
+}
 
 /** Every failure from the API layer is one of these (network errors have status null). */
 export class ApiError extends Error implements ApiErrorShape {
@@ -86,6 +100,18 @@ export function useApi() {
       await request(`/api/runs/${id}`, { method: 'DELETE' })
     },
     getTelemetry: <T>() => request<T>('/api/telemetry'),
-    getTelemetryEvents: <T>(limit = 100) => request<T>('/api/telemetry/events', { query: { limit } })
+    getTelemetryEvents: <T>(limit = 100) => request<T>('/api/telemetry/events', { query: { limit } }),
+
+    // ── Studio ──
+    getCapabilities: () => request<Capabilities>('/api/capabilities'),
+    getMe: () => request<Me>('/api/me'),
+    listJobs: (q: JobQuery = {}) =>
+      request<JobList>('/api/jobs', { query: q }).then((r) => r.jobs),
+    getJob: (id: string) => request<Job>(`/api/jobs/${encodeURIComponent(id)}`),
+    createJob: (body: JobCreate) => request<Job>('/api/jobs', { method: 'POST', body }),
+    cancelJob: (id: string) =>
+      request<Job>(`/api/jobs/${encodeURIComponent(id)}/cancel`, { method: 'POST' }),
+    getJobLog: (id: string, offset = 0, limit?: number) =>
+      request<LogChunk>(`/api/jobs/${encodeURIComponent(id)}/log`, { query: { offset, limit } })
   }
 }

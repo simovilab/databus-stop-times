@@ -1,5 +1,6 @@
 import type { Job, JobProgress, JobStreamMessage } from '~/types/api'
 import { TERMINAL_JOB_STATES } from '~/types/api'
+import { LogLines } from '~/utils/logLines'
 
 const MAX_BACKOFF_MS = 10_000
 
@@ -13,12 +14,17 @@ export function useJobStream(jobId: MaybeRefOrGetter<string>) {
   const baseURL = useRuntimeConfig().public.apiBase as string
   const wsBase = baseURL.replace(/^http/, 'ws')
 
-  const log = ref('')
+  // The log lives in a plain line buffer (see utils/logLines); `lineCount` is the
+  // reactive signal. A string ref would be re-copied on every chunk.
+  const lines = new LogLines()
+  const lineCount = ref(0)
+  const logVersion = ref(0) // bumps on every append, even within an open line
   const logOffset = ref(0) // bytes received so far
   const job = ref<Job | null>(null)
   const progress = ref<JobProgress | null>(null)
   const connected = ref(false)
   const finished = ref(false)
+  const missing = ref(false)
 
   let ws: WebSocket | null = null
   let retry: ReturnType<typeof setTimeout> | undefined
@@ -31,7 +37,11 @@ export function useJobStream(jobId: MaybeRefOrGetter<string>) {
       // offset is the byte position of this chunk; ignore replays we already have.
       const end = msg.offset + encoder.encode(msg.text).length
       if (end <= logOffset.value) return
-      log.value += msg.text
+      // Replays can overlap what we have: keep only the unseen tail of the chunk.
+      const seen = logOffset.value - msg.offset
+      const text = seen > 0 ? new TextDecoder().decode(encoder.encode(msg.text).slice(seen)) : msg.text
+      lineCount.value = lines.append(text)
+      logVersion.value++
       logOffset.value = end
     } else if (msg.type === 'state') {
       job.value = msg.job
@@ -59,9 +69,14 @@ export function useJobStream(jobId: MaybeRefOrGetter<string>) {
         /* ignore malformed frame */
       }
     }
-    ws.onclose = () => {
+    ws.onclose = (ev: CloseEvent) => {
       connected.value = false
       ws = null
+      // 1008: the server refused (no such job); retrying cannot help.
+      if (ev.code === 1008) {
+        missing.value = true
+        return
+      }
       if (stopped || finished.value) return
       const delay = Math.min(MAX_BACKOFF_MS, 500 * 2 ** attempt++)
       retry = setTimeout(open, delay)
@@ -86,14 +101,17 @@ export function useJobStream(jobId: MaybeRefOrGetter<string>) {
   /** Forget everything and replay from byte 0 (e.g. when the job id changes). */
   function reset() {
     stop()
-    log.value = ''
+    lines.clear()
+    lineCount.value = 0
+    logVersion.value++
     logOffset.value = 0
     job.value = null
     progress.value = null
     finished.value = false
+    missing.value = false
   }
 
   onScopeDispose(stop)
 
-  return { log, logOffset, job, progress, connected, finished, start, stop, reset }
+  return { lines, lineCount, logVersion, logOffset, job, progress, connected, finished, missing, start, stop, reset }
 }

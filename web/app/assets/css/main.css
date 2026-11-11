@@ -515,3 +515,89 @@ html, body, #__nuxt {
 .ctip__row .n { color: var(--color-main); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ctip__row .v { color: var(--color-bright); }
 .ctip__hint { margin-top: 6px; color: var(--color-dim); font-size: 10px; }
+
+/* ── Studio shell (extends the console language; no new tokens) ───────── */
+
+:root { --shell-h: 40px; }
+@media (max-width: 767px) { :root { --shell-h: 72px; } }
+
+/* One focus ring everywhere: keyboard focus only, drawn in the accent. */
+:where(a, button, [role="button"], [tabindex], summary):focus-visible {
+  outline: 1px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+/* A running thing breathes; nothing else on the page moves on its own. */
+.status-led.live {
+  background: var(--color-accent);
+  box-shadow: 0 0 var(--led-glow) var(--color-accent);
+  animation: led-breathe 2.4s ease-in-out infinite;
+}
+.status-led.ring {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--color-dim);
+}
+@keyframes led-breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+/* Tables of records: hairline rows, dim micro headers, tabular numbers. */
+.rtable { width: 100%; border-collapse: collapse; font-size: 11px; font-variant-numeric: tabular-nums; }
+.rtable th {
+  text-align: left;
+  font-weight: 400;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-dim);
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--color-line);
+  white-space: nowrap;
+}
+.rtable td { padding: 7px 10px; border-bottom: 1px solid var(--color-hair); vertical-align: baseline; }
+.rtable tbody tr:last-child td { border-bottom: none; }
+.rtable tbody tr { transition: background-color 0.12s; }
+.rtable tbody tr:hover { background: var(--color-raise); }
+.rtable .num { text-align: right; }
+
+/* Secondary navigation (inside a section): quieter than the top bar. */
+.subnav-link {
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 2px;
+  margin-right: 18px;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-dim);
+  box-shadow: inset 0 -1px 0 transparent;
+  white-space: nowrap;
+}
+.subnav-link:hover { color: var(--color-main); }
+.subnav-link.active { color: var(--color-bright); box-shadow: inset 0 -1px 0 var(--color-accent); }
+
+/* Keyboard keys in hints. */
+.kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border: 1px solid var(--color-line);
+  border-bottom-width: 2px;
+  background: var(--color-raise);
+  color: var(--color-main);
+  font-size: 10px;
+  line-height: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

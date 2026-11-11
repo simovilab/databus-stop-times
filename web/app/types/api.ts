@@ -1,3 +1,5 @@
+import type { components } from './api.gen'
+
 // ─── Backend contract types ───────────────────────────────────────────────────
 // Keep in sync with the stoptimes val FastAPI backend
 
@@ -210,58 +212,27 @@ export interface EndFrame {
 
 export type StreamFrame = SnapshotFrame | TickFrame | EndFrame
 
-// ─── Studio jobs (hand-written from packages/studio/.../schemas.py) ───────────
-// `pnpm gen:api` writes the OpenAPI-generated version to app/types/api.gen.ts;
-// switch these over to it once the Studio API is the only backend.
+// ─── Studio jobs ──────────────────────────────────────────────────────────────
+// Source of truth: the API's OpenAPI schema, generated into ./api.gen.ts by
+// `API=<base> pnpm gen:api`. Never edit api.gen.ts by hand; re-run the generator.
+// The validation types above stay hand-written because the API declares those
+// bodies as untyped dicts. The WebSocket messages below are not in OpenAPI.
 
-export type JobKind =
-  | 'train.run'
-  | 'data.arrivals'
-  | 'data.frame'
-  | 'data.diagnose'
-  | 'record.compact'
-  | 'val.replay'
-  | 'val.walk_forward'
-  | 'val.figures'
-  | 'models.publish'
+type Schemas = components['schemas']
 
-export type JobState = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled' | 'lost'
+export type JobKind = Schemas['JobKind']
+export type JobState = Schemas['JobState']
+export type JobCreate = Schemas['JobCreate']
+export type JobProgress = Schemas['JobProgress']
+export type Job = Schemas['Job']
+export type JobList = Schemas['JobList']
+export type LogChunk = Schemas['LogChunk']
+export type Capabilities = Schemas['Capabilities']
+export type KindCapability = Schemas['KindCapability']
+export type Me = Schemas['Me']
+export type FieldError = Schemas['ValidationError']
 
 export const TERMINAL_JOB_STATES: readonly JobState[] = ['succeeded', 'failed', 'cancelled', 'lost']
-
-export interface JobCreate {
-  kind: JobKind
-  config?: Record<string, unknown>
-  label?: string | null
-}
-
-export interface JobProgress {
-  stage: string
-  done?: number | null
-  total?: number | null
-}
-
-export interface Job {
-  id: string
-  kind: JobKind
-  state: JobState
-  label: string | null
-  config: Record<string, unknown>
-  argv: string[]
-  created_at: string
-  started_at: string | null
-  finished_at: string | null
-  exit_code: number | null
-  started_by: string
-  progress: JobProgress | null
-  result: Record<string, unknown> | null
-  error: string | null
-  log_bytes: number
-}
-
-export interface JobList {
-  jobs: Job[]
-}
 
 /** Messages on WS /api/jobs/{id}/stream?offset=<bytes>. */
 export interface JobLogMessage {
