@@ -35,7 +35,10 @@ class CreateClient(FakeClient):
         self.created.append((kind, config, label))
         if self.error:
             raise self.error
-        job = make_job(9, JobState.QUEUED, )
+        job = make_job(
+            9,
+            JobState.QUEUED,
+        )
         self.jobs.append(job)
         return job
 

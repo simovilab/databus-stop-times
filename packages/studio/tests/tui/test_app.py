@@ -60,7 +60,7 @@ async def test_section_navigation_and_help(fake_client):
 async def test_placeholders_name_their_phase(fake_client):
     app = StudioApp(client=fake_client)
     async with app.run_test() as pilot:
-        for key, phase in (("2", "phase 4"), ("3", "phase 3"), ("4", "phase 2")):
+        for key, phase in (("2", "phase 4"), ("3", "phase 3")):
             await pilot.press(key)
             await pilot.pause()
             assert phase in str(app.screen.query_one("#placeholder", Static).render())

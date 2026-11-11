@@ -52,3 +52,41 @@ HelpScreen, ConfirmScreen {
     height: auto;
     color: #e06060;
 }
+
+#models-table, #pins-table {
+    height: 1fr;
+}
+
+#card-facts {
+    height: auto;
+}
+
+#scores-table {
+    height: auto;
+    max-height: 12;
+}
+
+#card-markdown {
+    height: auto;
+}
+
+PromoteModal, RollbackModal {
+    align: center middle;
+}
+
+#action-box {
+    width: 76;
+    height: auto;
+    background: $et-panel;
+    border: solid $et-accent;
+}
+
+#action-result {
+    height: auto;
+    margin-top: 1;
+}
+
+#action-buttons {
+    height: auto;
+    margin-top: 1;
+}

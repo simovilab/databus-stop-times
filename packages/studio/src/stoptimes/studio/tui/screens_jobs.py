@@ -92,6 +92,8 @@ class JobsScreen(Screen):
         self.refresh_jobs()
 
     def action_new_job(self) -> None:
+        if not self.app.require_operator():  # type: ignore[attr-defined]
+            return
         from stoptimes.studio.tui.screens_job_create import JobCreateScreen
 
         self.app.push_screen(JobCreateScreen())
@@ -231,6 +233,8 @@ class JobDetailScreen(Screen):
         self.query_one(RichLog).scroll_end(animate=False)
 
     def action_cancel_job(self) -> None:
+        if not self.app.require_operator():  # type: ignore[attr-defined]
+            return
         if self.job.state in TERMINAL_STATES:
             self.notify("Job already finished.", severity="warning")
             return

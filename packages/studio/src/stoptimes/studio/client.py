@@ -12,6 +12,7 @@ import json
 import os
 from collections.abc import AsyncIterator
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 import websockets
@@ -24,7 +25,15 @@ from stoptimes.studio.schemas import (
     JobList,
     JobState,
     LogMessage,
+    Me,
+    ModelDetail,
+    ModelList,
+    PinList,
     ProgressMessage,
+    PromoteRequest,
+    PromoteResult,
+    RollbackRequest,
+    RollbackResult,
     StateMessage,
 )
 from stoptimes.val.tui.client import ApiClient
@@ -37,8 +46,67 @@ StreamMessage = LogMessage | StateMessage | ProgressMessage
 _MESSAGE = TypeAdapter(StreamMessage)
 
 
+MSG_UNAUTHORIZED = (
+    "The server did not accept this client: the token is missing or not accepted. "
+    "Set STUDIO_TOKEN to a valid token and restart."
+)
+MSG_FORBIDDEN = (
+    "This token is a viewer: it can look but not change anything. "
+    "Ask for an operator token to do this."
+)
+
+
 class StudioError(Exception):
     """A Studio API failure with a message fit to show a user."""
+
+    def __init__(self, message: str, status: int | None = None) -> None:
+        super().__init__(message)
+        self.status = status
+
+
+def _detail(resp: httpx.Response) -> str | None:
+    """The server's `detail` as one plain sentence, if it sent one."""
+    try:
+        detail = resp.json().get("detail")
+    except (ValueError, AttributeError):
+        return None
+    if isinstance(detail, str):
+        return detail
+    if isinstance(detail, list):
+        parts = [str(d.get("msg", d)) if isinstance(d, dict) else str(d) for d in detail]
+        return "; ".join(parts) or None
+    return None
+
+
+def _check(resp: httpx.Response) -> None:
+    """Raise :class:`StudioError` with a plain-language message for a failed response."""
+    code = resp.status_code
+    if code < 400:
+        return
+    detail = _detail(resp)
+    if code == 401:
+        raise StudioError(MSG_UNAUTHORIZED, code)
+    if code == 403:
+        raise StudioError(MSG_FORBIDDEN, code)
+    if code == 404:
+        raise StudioError(detail or "not found", code)
+    if code == 409:
+        raise StudioError(detail or "the server cannot do that right now", code)
+    if code == 422:
+        raise StudioError(f"the server rejected the request: {detail or 'invalid input'}", code)
+    raise StudioError(f"API error (HTTP {code})", code)
+
+
+def _clean_token(token: str | None) -> str | None:
+    """Strip a token and refuse one that could not be a header value."""
+    if token is None:
+        return None
+    token = token.strip()
+    if not token:
+        return None
+    if not token.isascii() or not token.isprintable() or any(c.isspace() for c in token):
+        raise ValueError("the token has characters that are not allowed in a header")
+    return token
 
 
 def describe_error(exc: BaseException) -> str:
@@ -49,8 +117,10 @@ def describe_error(exc: BaseException) -> str:
             return "conflict: the job has already finished"
         if code == 404:
             return "not found"
-        if code in (401, 403):
-            return f"not allowed (HTTP {code})"
+        if code == 401:
+            return MSG_UNAUTHORIZED
+        if code == 403:
+            return MSG_FORBIDDEN
         return f"API error (HTTP {code})"
     if isinstance(exc, httpx.ConnectError | httpx.ConnectTimeout):
         return "cannot reach the Studio API"
@@ -69,6 +139,8 @@ class StudioClient(ApiClient):
     Args:
         api_url: Base URL; falls back to ``$STUDIO_API_URL`` then
             ``http://localhost:8020``.
+        token: Bearer token for a hosted server. Sent as a header only (never in
+            a URL) and never shown in full.
         retry_delay: Seconds to wait before a stream reconnect.
         max_retries: Consecutive failed reconnects before giving up.
     """
@@ -76,15 +148,25 @@ class StudioClient(ApiClient):
     def __init__(
         self,
         api_url: str | None = None,
+        token: str | None = None,
         *,
         retry_delay: float = 1.0,
         max_retries: int = 5,
     ) -> None:
-        super().__init__(
-            api_url or os.environ.get("STUDIO_API_URL") or DEFAULT_STUDIO_URL
-        )
+        super().__init__(api_url or os.environ.get("STUDIO_API_URL") or DEFAULT_STUDIO_URL)
         self.retry_delay = retry_delay
         self.max_retries = max_retries
+        self._token = _clean_token(token)
+        if self._token:
+            self._client.headers["Authorization"] = f"Bearer {self._token}"
+
+    def __repr__(self) -> str:
+        shown = f"set, ends {self._token[-4:]}" if self._token else "none"
+        return f"StudioClient({self.api_url!r}, token={shown})"
+
+    @property
+    def _auth_headers(self) -> dict[str, str]:
+        return {"Authorization": f"Bearer {self._token}"} if self._token else {}
 
     # ── Jobs ─────────────────────────────────────────────────────────────────
 
@@ -146,11 +228,58 @@ class StudioClient(ApiClient):
         resp.raise_for_status()
         return resp.json()
 
-    async def me(self) -> dict[str, Any]:
-        """GET /api/me."""
+    async def me(self) -> Me:
+        """GET /api/me (401 without a good token in token mode)."""
         resp = await self._client.get("/api/me")
-        resp.raise_for_status()
-        return resp.json()
+        _check(resp)
+        return Me.model_validate(resp.json())
+
+    # ── Models and pins ──────────────────────────────────────────────────────
+
+    async def list_models(
+        self,
+        source: str | None = None,
+        route: str | None = None,
+        family: str | None = None,
+        refresh: bool = False,
+    ) -> ModelList:
+        """GET /api/models."""
+        params: dict[str, Any] = {
+            k: v for k, v in (("source", source), ("route", route), ("family", family)) if v
+        }
+        if refresh:
+            params["refresh"] = "true"
+        resp = await self._client.get("/api/models", params=params)
+        _check(resp)
+        return ModelList.model_validate(resp.json())
+
+    async def get_model(self, artifact_id: str) -> ModelDetail:
+        """GET /api/models/{id}."""
+        resp = await self._client.get(f"/api/models/{quote(artifact_id, safe='')}")
+        _check(resp)
+        return ModelDetail.model_validate(resp.json())
+
+    async def list_pins(self, source: str | None = None) -> PinList:
+        """GET /api/pins."""
+        resp = await self._client.get("/api/pins", params={"source": source} if source else None)
+        _check(resp)
+        return PinList.model_validate(resp.json())
+
+    async def promote(self, artifact_id: str, source: str, pin: str, confirm: str) -> PromoteResult:
+        """POST /api/models/{id}/promote (operator; 409 when it cannot promote)."""
+        body = PromoteRequest(source=source, pin=pin, confirm=confirm)
+        resp = await self._client.post(
+            f"/api/models/{quote(artifact_id, safe='')}/promote", json=body.model_dump(mode="json")
+        )
+        _check(resp)
+        return PromoteResult.model_validate(resp.json())
+
+    async def rollback(self, source: str, pin: str, confirm: str) -> RollbackResult:
+        """POST /api/pins/rollback (operator)."""
+        body = RollbackRequest(source=source, pin=pin, confirm=confirm)
+        resp = await self._client.post("/api/pins/rollback", json=body.model_dump(mode="json"))
+        _check(resp)
+        return RollbackResult.model_validate(resp.json())
 
     # ── Job stream ───────────────────────────────────────────────────────────
 
@@ -158,9 +287,7 @@ class StudioClient(ApiClient):
         base = self.api_url.replace("https://", "wss://").replace("http://", "ws://")
         return f"{base}/api/jobs/{job_id}/stream?offset={offset}"
 
-    async def stream_job(
-        self, job_id: str, offset: int = 0
-    ) -> AsyncIterator[StreamMessage]:
+    async def stream_job(self, job_id: str, offset: int = 0) -> AsyncIterator[StreamMessage]:
         """Yield typed stream messages until the job reaches a terminal state.
 
         A dropped socket is reopened from the last received byte offset. After
@@ -170,7 +297,9 @@ class StudioClient(ApiClient):
         while True:
             terminal = False
             try:
-                async with websockets.connect(self._job_ws_url(job_id, offset)) as ws:
+                async with websockets.connect(
+                    self._job_ws_url(job_id, offset), additional_headers=self._auth_headers
+                ) as ws:
                     async for raw in ws:
                         msg = self._parse(raw)
                         if msg is None:

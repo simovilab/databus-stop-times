@@ -91,9 +91,10 @@ async def test_log_capabilities_me(client):
     assert out["next_offset"] == 5
     assert route.calls[0].request.url.params["offset"] == "3"
     respx.get(f"{BASE}/api/capabilities").respond(json={"train": True})
-    respx.get(f"{BASE}/api/me").respond(json={"user": "local"})
+    respx.get(f"{BASE}/api/me").respond(json={"name": "local", "role": "operator"})
     assert await client.capabilities() == {"train": True}
-    assert (await client.me())["user"] == "local"
+    me = await client.me()
+    assert (me.name, me.role.value, me.auth.value) == ("local", "operator", "local")
 
 
 @respx.mock
@@ -156,3 +157,161 @@ async def test_stream_gives_up_after_retries():
         await c.aclose()
         server.close()
         await server.wait_closed()
+
+
+# ── Token, models, pins ──────────────────────────────────────────────────────
+
+TOKEN = "t" * 12 + "SECRET" + "k" * 12
+MODEL = {
+    "artifact_id": "m1",
+    "family": "gbm",
+    "scope": "global",
+    "created": "2026-11-01T00:00:00Z",
+}
+
+
+@respx.mock
+async def test_bearer_header_is_sent_and_token_is_not_in_url():
+    c = StudioClient(BASE, TOKEN)
+    try:
+        route = respx.get(f"{BASE}/api/me").respond(
+            json={"name": "ana", "role": "viewer", "auth": "token"}
+        )
+        assert (await c.me()).role.value == "viewer"
+        request = route.calls[0].request
+        assert request.headers["Authorization"] == f"Bearer {TOKEN}"
+        assert TOKEN not in str(request.url)
+        assert TOKEN not in repr(c) and "SECRET" not in repr(c)
+    finally:
+        await c.aclose()
+
+
+@respx.mock
+async def test_no_header_without_token(client):
+    route = respx.get(f"{BASE}/api/pins").respond(json={"sources": [], "pins": []})
+    await client.list_pins()
+    assert "Authorization" not in route.calls[0].request.headers
+
+
+def test_token_with_whitespace_is_refused():
+    with pytest.raises(ValueError):
+        StudioClient(BASE, "abc\ndef")
+
+
+@respx.mock
+async def test_401_and_403_have_plain_messages(client):
+    respx.get(f"{BASE}/api/me").respond(401, json={"detail": "x"})
+    with pytest.raises(StudioError) as ei:
+        await client.me()
+    assert "STUDIO_TOKEN" in str(ei.value) and ei.value.status == 401
+    respx.post(f"{BASE}/api/pins/rollback").respond(403, json={"detail": "x"})
+    with pytest.raises(StudioError) as ei:
+        await client.rollback("mbta", "global", "global")
+    assert "viewer" in str(ei.value) and ei.value.status == 403
+
+
+@respx.mock
+async def test_job_calls_map_401_in_describe_error(client):
+    respx.get(f"{BASE}/api/jobs").respond(401)
+    with pytest.raises(httpx.HTTPStatusError) as ei:
+        await client.list_jobs()
+    assert "STUDIO_TOKEN" in describe_error(ei.value)
+
+
+@respx.mock
+async def test_list_models_sends_filters_and_parses(client):
+    body = {
+        "registry": {"uri": "/r", "kind": "directory", "can_promote": True},
+        "models": [MODEL],
+    }
+    route = respx.get(f"{BASE}/api/models").respond(json=body)
+    out = await client.list_models(source="mbta", family="gbm", refresh=True)
+    params = route.calls[0].request.url.params
+    assert (params["source"], params["family"], params["refresh"]) == ("mbta", "gbm", "true")
+    assert "route" not in params
+    assert out.models[0].artifact_id == "m1"
+
+
+@respx.mock
+async def test_get_model_and_pins(client):
+    respx.get(f"{BASE}/api/models/m1").respond(
+        json={
+            "summary": MODEL,
+            "target": "t",
+            "format": "f",
+            "location": "/r/m1",
+            "registry": {"uri": "/r", "kind": "directory", "can_promote": True},
+        }
+    )
+    assert (await client.get_model("m1")).location == "/r/m1"
+    route = respx.get(f"{BASE}/api/pins").respond(
+        json={"sources": ["mbta"], "pins": [{"source": "mbta", "pin": "global"}]}
+    )
+    out = await client.list_pins("mbta")
+    assert route.calls[0].request.url.params["source"] == "mbta"
+    assert out.pins[0].pin == "global"
+
+
+@respx.mock
+async def test_promote_posts_body_and_maps_errors(client):
+    route = respx.post(f"{BASE}/api/models/m1/promote").respond(
+        json={
+            "artifact_id": "m1",
+            "pin": "global",
+            "source": "mbta",
+            "profile_path": "/p",
+            "history_path": "/h",
+            "promotions_for_pin": 2,
+        }
+    )
+    out = await client.promote("m1", "mbta", "global", "m1")
+    assert json.loads(route.calls[0].request.content) == {
+        "source": "mbta",
+        "pin": "global",
+        "confirm": "m1",
+    }
+    assert out.promotions_for_pin == 2
+    route.respond(409, json={"detail": "registry is MLflow; promote from the CLI"})
+    with pytest.raises(StudioError, match="MLflow"):
+        await client.promote("m1", "mbta", "global", "m1")
+    route.respond(422, json={"detail": [{"msg": "confirm does not match"}]})
+    with pytest.raises(StudioError, match="confirm does not match"):
+        await client.promote("m1", "mbta", "global", "nope")
+    route.respond(404, json={"detail": "no such model"})
+    with pytest.raises(StudioError, match="no such model"):
+        await client.promote("m1", "mbta", "global", "m1")
+
+
+@respx.mock
+async def test_rollback_carries_warning(client):
+    respx.post(f"{BASE}/api/pins/rollback").respond(
+        json={
+            "pin": "global",
+            "source": "mbta",
+            "restored_artifact_id": "m0",
+            "profile_path": "/p",
+            "history_path": "/h",
+            "warning": "old artifact is missing",
+        }
+    )
+    out = await client.rollback("mbta", "global", "global")
+    assert out.warning == "old artifact is missing"
+
+
+async def test_stream_sends_bearer_header():
+    seen: list[str | None] = []
+
+    async def handler(ws):
+        seen.append(ws.request.headers.get("Authorization"))
+        await ws.send(json.dumps({"type": "state", "job": job_json("succeeded")}))
+        await ws.close()
+
+    server, url = await serve(handler)
+    c = StudioClient(url, TOKEN, retry_delay=0.01)
+    try:
+        [m async for m in c.stream_job("j1")]
+    finally:
+        await c.aclose()
+        server.close()
+        await server.wait_closed()
+    assert seen == [f"Bearer {TOKEN}"]

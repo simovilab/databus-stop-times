@@ -54,3 +54,41 @@ def progress_line(progress: JobProgress | None) -> str:
     if progress.done is not None:
         return f"progress: {progress.stage}  {progress.done}"
     return f"progress: {progress.stage}"
+
+
+# ── Models ───────────────────────────────────────────────────────────────────
+
+_BLOCKS = "▏▎▍▌▋▊▉█"
+
+
+def bar(value: float | None, top: float, width: int = 24) -> str:
+    """A horizontal unicode bar scaled so `top` fills `width` cells."""
+    if value is None or top <= 0:
+        return ""
+    cells = max(0.0, min(1.0, value / top)) * width
+    full, frac = divmod(cells, 1)
+    tail = _BLOCKS[int(frac * len(_BLOCKS))] if frac >= 1 / len(_BLOCKS) and full < width else ""
+    return "█" * int(full) + tail
+
+
+def seconds(value: float | None) -> str:
+    return "-" if value is None else f"{value:.1f}"
+
+
+def day(when: datetime | None) -> str:
+    return when.strftime("%Y-%m-%d") if when else "-"
+
+
+def horizon_label(low: int, high: int | None) -> str:
+    """`0-1m`, `5-10m`, `30m+` from second bounds."""
+    lo = f"{low / 60:g}"
+    if high is None:
+        return f"{lo}m+"
+    return f"{lo}-{high / 60:g}m"
+
+
+def routes_label(scope: str, routes: list[str], limit: int = 3) -> str:
+    if not routes:
+        return scope
+    shown = ",".join(routes[:limit]) + (f" +{len(routes) - limit}" if len(routes) > limit else "")
+    return f"{scope}: {shown}"

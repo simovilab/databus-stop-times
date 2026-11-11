@@ -6,6 +6,8 @@ from typing import Any
 
 from stoptimes.studio.client import describe_error
 from stoptimes.studio.schemas import JobState
+from stoptimes.studio.tui import access
+from stoptimes.studio.tui.screens_models import ModelsScreen
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Vertical
@@ -19,6 +21,15 @@ SECTION_KEYS: list[tuple[str, str, str]] = [
     ("4", "models", "Models"),
     ("5", "console", "Validate"),
     ("6", "jobs", "Jobs"),
+]
+
+__all__ = [
+    "SECTION_KEYS",
+    "DataScreen",
+    "HelpScreen",
+    "ModelsScreen",
+    "OverviewScreen",
+    "TrainScreen",
 ]
 
 VALIDATE_KEYS = "F1 Console  F2 Leaderboard  F3 Explorer  F4 Telemetry"
@@ -66,9 +77,7 @@ class OverviewScreen(Screen):
         if not jobs:
             running.update("none")
             return
-        running.update(
-            "\n".join(f"{j.id[:8]}  {j.kind.value:<18} {j.label or ''}" for j in jobs)
-        )
+        running.update("\n".join(f"{j.id[:8]}  {j.kind.value:<18} {j.label or ''}" for j in jobs))
 
     @staticmethod
     async def _whoami(client: Any) -> str:
@@ -76,8 +85,8 @@ class OverviewScreen(Screen):
             me = await client.me()
         except Exception:  # noqa: BLE001 - identity is optional detail
             return ""
-        name = me.get("user") or me.get("name") if isinstance(me, dict) else None
-        return f"  signed in as {name}" if name else ""
+        line = access.identity_line(me)
+        return f"  signed in as {line}" if line else ""
 
 
 class PlaceholderScreen(Screen):
@@ -106,10 +115,6 @@ class TrainScreen(PlaceholderScreen):
     SECTION, PHASE = "Train", 3
 
 
-class ModelsScreen(PlaceholderScreen):
-    SECTION, PHASE = "Models", 2
-
-
 class HelpScreen(ModalScreen[None]):
     BINDINGS = [Binding("escape,question_mark,q", "dismiss", "Close")]
 
@@ -120,6 +125,11 @@ class HelpScreen(ModalScreen[None]):
             f"{sections}\n\nValidate\n  {VALIDATE_KEYS}\n\n"
             "Jobs\n  Enter open job   n new job   s state filter   r refresh\n"
             "  In a job: c cancel   End jump to latest   Esc back\n\n"
+            "Models\n  Enter open card   f family   s source   r refresh   P pins\n"
+            "  In a card: p promote   Esc back\n"
+            "  In pins: s source   b roll back   r refresh   Esc back\n"
+            "  Promote and roll back ask you to type the id or pin to confirm.\n"
+            "  A viewer token is read-only: n, c, p and b explain why instead.\n\n"
             "?  this help   q  quit",
             id="help-box",
             classes="panel",

@@ -13,6 +13,7 @@ from stoptimes.studio.schemas import (
     JobList,
     JobState,
     LogMessage,
+    Me,
     StateMessage,
 )
 
@@ -72,8 +73,8 @@ class FakeClient:
         if job.state in TERMINAL_STATES:
             yield StateMessage(job=job)
 
-    async def me(self) -> dict:
-        return {"user": "alice"}
+    async def me(self) -> Me:
+        return Me(name="alice", role="operator", auth="local")
 
     async def aclose(self) -> None:
         pass
