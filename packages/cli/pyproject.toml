@@ -18,7 +18,8 @@ train = ["stoptimes-train"]
 tui = ["stoptimes-train[tui]"]
 serve = ["stoptimes-serve[xgboost]"]
 val = ["stoptimes-val[api,models]"]
-all = ["stoptimes[core,models,record,train,tui,serve,val]"]
+studio = ["stoptimes-studio[tui]"]
+all = ["stoptimes[core,models,record,train,tui,serve,val,studio]"]
 
 [project.scripts]
 stoptimes = "stoptimes.cli.main:app"

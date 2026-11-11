@@ -36,7 +36,8 @@ One command: `stoptimes {data,record,train,models,serve,val,diagnose}`. Installe
 ### Design rules (non-negotiable)
 
 1. **Dependency direction is acyclic:** `core ← models ← serve ← train`, `core ← record ← train`,
-   `core, serve(optional) ← val`. **Nothing depends on `val`.** `cli` depends on everything optionally.
+   `core, serve(optional) ← val`. **No library package depends on `val`.** `cli` and `studio` are composition packages:
+   they may depend on everything, and nothing depends on them (amended 2026-11-11, `docs/UI_DESIGN.md`).
 2. **UIs write config; the CLI runs config.** The TUI/web never hold state the YAML can't express.
 3. **Ground truth comes only from published feeds.** Validation never reads training internals;
    it scores models through the `Predictor` interface.

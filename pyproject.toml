@@ -3,7 +3,7 @@
 #   core <- models <- serve <- train
 #   core <- record <- train
 #   core, serve(optional) <- val        nothing depends on val
-#   cli  -> everything, all optional
+#   cli, studio -> everything; nothing depends on them
 [project]
 name = "stoptimes-workspace"
 version = "0.0.0"
@@ -24,6 +24,7 @@ stoptimes-train = { workspace = true }
 stoptimes-serve = { workspace = true }
 stoptimes-record = { workspace = true }
 stoptimes-val = { workspace = true }
+stoptimes-studio = { workspace = true }
 
 [dependency-groups]
 # Everything a contributor needs to run the whole suite (minus torch).

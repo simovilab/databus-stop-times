@@ -17,6 +17,7 @@ members = [
     "stoptimes-models",
     "stoptimes-record",
     "stoptimes-serve",
+    "stoptimes-studio",
     "stoptimes-train",
     "stoptimes-val",
     "stoptimes-workspace",
@@ -2492,6 +2493,7 @@ all = [
     { name = "stoptimes-models" },
     { name = "stoptimes-record" },
     { name = "stoptimes-serve", extra = ["xgboost"] },
+    { name = "stoptimes-studio", extra = ["tui"] },
     { name = "stoptimes-train", extra = ["tui"] },
     { name = "stoptimes-val", extra = ["api", "models"] },
 ]
@@ -2507,6 +2509,9 @@ record = [
 serve = [
     { name = "stoptimes-serve", extra = ["xgboost"] },
 ]
+studio = [
+    { name = "stoptimes-studio", extra = ["tui"] },
+]
 train = [
     { name = "stoptimes-train" },
 ]
@@ -2520,17 +2525,18 @@ val = [
 [package.metadata]
 requires-dist = [
     { name = "rich", specifier = ">=13.7" },
-    { name = "stoptimes", extras = ["core", "models", "record", "train", "tui", "serve", "val"], marker = "extra == 'all'", editable = "packages/cli" },
+    { name = "stoptimes", extras = ["core", "models", "record", "train", "tui", "serve", "val", "studio"], marker = "extra == 'all'", editable = "packages/cli" },
     { name = "stoptimes-core", marker = "extra == 'core'", editable = "packages/core" },
     { name = "stoptimes-models", marker = "extra == 'models'", editable = "packages/models" },
     { name = "stoptimes-record", marker = "extra == 'record'", editable = "packages/record" },
     { name = "stoptimes-serve", extras = ["xgboost"], marker = "extra == 'serve'", editable = "packages/serve" },
+    { name = "stoptimes-studio", extras = ["tui"], marker = "extra == 'studio'", editable = "packages/studio" },
     { name = "stoptimes-train", marker = "extra == 'train'", editable = "packages/train" },
     { name = "stoptimes-train", extras = ["tui"], marker = "extra == 'tui'", editable = "packages/train" },
     { name = "stoptimes-val", extras = ["api", "models"], marker = "extra == 'val'", editable = "packages/val" },
     { name = "typer", specifier = ">=0.12" },
 ]
-provides-extras = ["core", "models", "record", "train", "tui", "serve", "val", "all"]
+provides-extras = ["core", "models", "record", "train", "tui", "serve", "val", "studio", "all"]
 
 [[package]]
 name = "stoptimes-core"
@@ -2642,6 +2648,34 @@ requires-dist = [
     { name = "stoptimes-models", extras = ["xgboost"], marker = "extra == 'xgboost'", editable = "packages/models" },
 ]
 provides-extras = ["xgboost"]
+
+[[package]]
+name = "stoptimes-studio"
+version = "0.1.0"
+source = { editable = "packages/studio" }
+dependencies = [
+    { name = "httpx" },
+    { name = "pydantic" },
+    { name = "stoptimes-core", extra = ["parquet", "pb"] },
+    { name = "stoptimes-val", extra = ["api"] },
+    { name = "websockets" },
+]
+
+[package.optional-dependencies]
+tui = [
+    { name = "textual" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx", specifier = ">=0.27" },
+    { name = "pydantic", specifier = ">=2.7" },
+    { name = "stoptimes-core", extras = ["pb", "parquet"], editable = "packages/core" },
+    { name = "stoptimes-val", extras = ["api"], editable = "packages/val" },
+    { name = "textual", marker = "extra == 'tui'", specifier = ">=0.85" },
+    { name = "websockets", specifier = ">=12" },
+]
+provides-extras = ["tui"]
 
 [[package]]
 name = "stoptimes-train"
