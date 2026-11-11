@@ -26,8 +26,7 @@ features:
     title: Start a val.replay job
     api: ["POST /api/jobs"]
     web: jobs/index.vue
-    tui: stoptimes.studio.tui.screens_jobs.JobCreateScreen
-    tui_pending: no job-creation screen in the terminal UI yet
+    tui: stoptimes.studio.tui.screens_job_create.JobCreateScreen
   - id: validate-console
     title: Validate console (start a live run)
     api: ["GET /api/sources", "GET /api/predictors", "POST /api/runs"]

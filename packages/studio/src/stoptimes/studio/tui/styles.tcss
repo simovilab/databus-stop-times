@@ -35,3 +35,20 @@ HelpScreen, ConfirmScreen {
 #jobs-table {
     height: 1fr;
 }
+
+#create-form {
+    padding: 0 1;
+}
+
+#kind-list {
+    height: auto;
+}
+
+.field-label {
+    margin-top: 1;
+}
+
+.field-error {
+    height: auto;
+    color: #e06060;
+}

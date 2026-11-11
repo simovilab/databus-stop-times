@@ -118,7 +118,7 @@ class HelpScreen(ModalScreen[None]):
         yield Static(
             "[b]KEYS[/b]\n\nSections\n"
             f"{sections}\n\nValidate\n  {VALIDATE_KEYS}\n\n"
-            "Jobs\n  Enter open job   s state filter   r refresh\n"
+            "Jobs\n  Enter open job   n new job   s state filter   r refresh\n"
             "  In a job: c cancel   End jump to latest   Esc back\n\n"
             "?  this help   q  quit",
             id="help-box",

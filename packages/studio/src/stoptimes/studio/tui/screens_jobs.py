@@ -52,6 +52,7 @@ class JobsScreen(Screen):
     BINDINGS = [
         Binding("enter", "open_job", "Open"),
         Binding("s", "cycle_filter", "State filter"),
+        Binding("n", "new_job", "New job"),
         Binding("r", "refresh", "Refresh"),
     ]
 
@@ -89,6 +90,11 @@ class JobsScreen(Screen):
 
     def action_refresh(self) -> None:
         self.refresh_jobs()
+
+    def action_new_job(self) -> None:
+        from stoptimes.studio.tui.screens_job_create import JobCreateScreen
+
+        self.app.push_screen(JobCreateScreen())
 
     def refresh_jobs(self) -> None:
         self.run_worker(self._load(), exclusive=True, group="jobs-load")
