@@ -57,11 +57,36 @@ features:
     api: []
     web: data.vue
     tui: stoptimes.studio.tui.screens_misc.DataScreen
-  - id: train-placeholder
-    title: Train (placeholder until phase 3)
-    api: []
-    web: train.vue
-    tui: stoptimes.studio.tui.screens_misc.TrainScreen
+  - id: experiments-list
+    title: Saved experiments
+    api: ["GET /api/experiments", "GET /api/train/options"]
+    web: train/index.vue
+    tui: stoptimes.studio.tui.screens_train.TrainScreen
+  - id: experiment-builder
+    title: Build and save an experiment
+    api: ["GET /api/experiments/{name}", "PUT /api/experiments/{name}", "GET /api/train/options"]
+    web: train/[name].vue
+    tui: stoptimes.studio.tui.screens_builder.BuilderScreen
+  - id: experiment-delete
+    title: Delete an experiment
+    api: ["DELETE /api/experiments/{name}"]
+    web: train/index.vue
+    tui: stoptimes.studio.tui.screens_train.DeleteExperimentModal
+  - id: experiment-plan
+    title: Plan (dry run)
+    api: ["GET /api/experiments/{name}/plan"]
+    web: train/[name].vue
+    tui: stoptimes.studio.tui.screens_plan.PlanScreen
+  - id: train-run
+    title: Start a training run
+    api: ["POST /api/jobs"]
+    web: train/[name].vue
+    tui: stoptimes.studio.tui.screens_plan.RunModal
+  - id: train-runs
+    title: Training runs
+    api: ["GET /api/jobs"]
+    web: train/runs.vue
+    tui: stoptimes.studio.tui.screens_train_runs.TrainRunsScreen
   - id: models-list
     title: Models list
     api: ["GET /api/models"]
