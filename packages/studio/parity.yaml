@@ -1,4 +1,4 @@
-# Parity manifest (docs/UI_DESIGN.md section 7): every phase-1 feature, the API operations it
+# Parity manifest (docs/UI_DESIGN.md section 7): every feature, the API operations it
 # uses, its web page (under web/app/pages/, `x.vue` or `x/index.vue`) and its terminal screen.
 # `tui_pending` names a known terminal gap; it is skipped (not failed) unless STUDIO_PARITY_STRICT=1.
 features:
@@ -62,11 +62,31 @@ features:
     api: []
     web: train.vue
     tui: stoptimes.studio.tui.screens_misc.TrainScreen
-  - id: models-placeholder
-    title: Models (placeholder until phase 3)
-    api: []
-    web: models.vue
-    tui: stoptimes.studio.tui.screens_misc.ModelsScreen
+  - id: models-list
+    title: Models list
+    api: ["GET /api/models"]
+    web: models/index.vue
+    tui: stoptimes.studio.tui.screens_models.ModelsScreen
+  - id: model-card
+    title: Model card
+    api: ["GET /api/models/{artifact_id}"]
+    web: models/[id].vue
+    tui: stoptimes.studio.tui.screens_card.ModelCardScreen
+  - id: pins
+    title: Pins
+    api: ["GET /api/pins"]
+    web: models/pins.vue
+    tui: stoptimes.studio.tui.screens_pins.PinsScreen
+  - id: promote
+    title: Promote a model to a pin
+    api: ["POST /api/models/{artifact_id}/promote"]
+    web: models/[id].vue
+    tui: stoptimes.studio.tui.screens_actions.PromoteModal
+  - id: rollback
+    title: Roll a pin back
+    api: ["POST /api/pins/rollback"]
+    web: models/pins.vue
+    tui: stoptimes.studio.tui.screens_actions.RollbackModal
 
 # API operations no screen calls, each with the reason.
 unused_ok:
