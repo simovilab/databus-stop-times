@@ -10,7 +10,7 @@ phases.
 ## Prerequisites
 
 - Node.js v20+ (developed on v24)
-- npm 10+ (developed on npm 11)
+- pnpm 10 (pinned by `packageManager`; `corepack enable` provides it)
 - The `stoptimes val` API backend (FastAPI), from this same uv workspace
 
 ## Quick start
@@ -22,7 +22,8 @@ From the repo root (the `stoptimes` uv workspace):
 ```bash
 uv sync --group dev            # once, or `uv sync --extra val` from packages/cli
 uv run --no-sync stoptimes val api
-# → listens on http://localhost:8010 by default
+# → the val API listens on :8010 by default; the web default is the Studio API on :8020,
+#   so either run the Studio API or set ETAVAL_API_PORT=8020 / NUXT_PUBLIC_API_BASE=http://localhost:8010
 # → set ETAVAL_API_PORT to override (see packages/val/src/stoptimes/val/api/config.py)
 ```
 
@@ -30,13 +31,13 @@ uv run --no-sync stoptimes val api
 
 ```bash
 cd web
-npm install
+pnpm install
 ```
 
 ### 3. Run the dev server
 
 ```bash
-npm run dev
+pnpm dev
 # → http://localhost:3000
 ```
 
@@ -44,24 +45,27 @@ CORS on the backend already allows `http://localhost:3000`, so no proxy is neede
 
 ### 4. Override the API base URL
 
-The default API URL is `http://localhost:8010`.  
+The default API URL is `http://localhost:8020`.  
 To point at a different host:
 
 ```bash
-NUXT_PUBLIC_API_BASE=http://my-server:8010 npm run dev
+NUXT_PUBLIC_API_BASE=http://my-server:8020 pnpm dev
 ```
 
 Or create a `.env` file:
 
 ```env
-NUXT_PUBLIC_API_BASE=http://my-server:8010
+NUXT_PUBLIC_API_BASE=http://my-server:8020
 ```
 
-## Build for production
+## Build for production (static single-page app)
 
 ```bash
-npm run build
-npm run preview
+pnpm generate        # static site in .output/public (ssr: false)
+pnpm preview         # serve it locally
+pnpm typecheck
+pnpm check:bundle    # fails if the shell exceeds 200 kB gzipped
+pnpm gen:api         # API=http://localhost:8020 -> app/types/api.gen.ts (needs the API running)
 ```
 
 ## Project structure
@@ -73,7 +77,8 @@ web/
 │   ├── types/
 │   │   └── api.ts               # TypeScript interfaces matching backend contracts
 │   ├── composables/
-│   │   ├── useApi.ts            # Typed REST API wrappers ($fetch)
+│   │   ├── useApi.ts            # Typed REST wrappers on one $fetch instance (ApiError)
+│   │   ├── useJobStream.ts      # Job log/state WebSocket with offset-resume reconnect
 │   │   └── useRunStream.ts      # WebSocket composable for live run streaming
 │   └── pages/
 │       ├── index.vue            # CONSOLE — create + watch runs

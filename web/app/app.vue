@@ -1,12 +1,11 @@
 <script setup lang="ts">
-const config = useRuntimeConfig()
-const apiBase = config.public.apiBase as string
+const api = useApi()
 
 const healthOk = ref<boolean | null>(null)
 
 async function pingHealth() {
   try {
-    await $fetch('/api/health', { baseURL: apiBase })
+    await api.getHealth()
     healthOk.value = true
   } catch {
     healthOk.value = false

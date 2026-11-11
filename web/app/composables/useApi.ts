@@ -1,74 +1,91 @@
+import type { FetchError } from 'ofetch'
 import type {
   Source,
   RunInfo,
   RunMetrics,
   ResultRow,
   CreateRunRequest,
-  CreateRunResponse
+  CreateRunResponse,
+  ApiErrorShape
 } from '~/types/api'
 
+/** Every failure from the API layer is one of these (network errors have status null). */
+export class ApiError extends Error implements ApiErrorShape {
+  readonly status: number | null
+  readonly detail: unknown
+  readonly url: string
+
+  constructor(shape: ApiErrorShape) {
+    super(shape.message)
+    this.name = 'ApiError'
+    this.status = shape.status
+    this.detail = shape.detail
+    this.url = shape.url
+  }
+}
+
+function toApiError(err: unknown): ApiError {
+  if (err instanceof ApiError) return err
+  const e = err as FetchError
+  const status = e?.response?.status ?? null
+  const data = e?.data as { detail?: unknown } | undefined
+  const detail = data?.detail ?? data ?? null
+  const message =
+    typeof detail === 'string'
+      ? detail
+      : status !== null
+        ? `${e.response?.statusText || 'request failed'} (${status})`
+        : 'API unreachable'
+  return new ApiError({ status, message, detail, url: String(e?.request ?? '') })
+}
+
+type Fetcher = ReturnType<typeof $fetch.create>
+let cached: { base: string; fetcher: Fetcher } | null = null
+
+/** One $fetch instance for the whole app, bound to runtimeConfig.public.apiBase. */
+function getFetcher(baseURL: string): Fetcher {
+  if (!cached || cached.base !== baseURL) {
+    cached = { base: baseURL, fetcher: $fetch.create({ baseURL }) }
+  }
+  return cached.fetcher
+}
+
 /**
- * Typed $fetch wrappers for the stoptimes val backend REST API.
- * All paths are relative to NUXT_PUBLIC_API_BASE (default http://localhost:8010).
- * Errors propagate as FetchError – callers should try/catch.
+ * Typed wrappers for the Studio API (serves the old val routes at the same paths).
+ * Base URL: NUXT_PUBLIC_API_BASE. Failures throw ApiError.
  */
 export function useApi() {
-  const config = useRuntimeConfig()
-  const baseURL = config.public.apiBase as string
+  const baseURL = useRuntimeConfig().public.apiBase as string
+  const fetcher = getFetcher(baseURL)
 
-  async function getSources(): Promise<Source[]> {
-    return $fetch<Source[]>('/api/sources', { baseURL })
-  }
-
-  async function getPredictors(): Promise<string[]> {
-    return $fetch<string[]>('/api/predictors', { baseURL })
-  }
-
-  async function createRun(req: CreateRunRequest): Promise<CreateRunResponse> {
-    return $fetch<CreateRunResponse>('/api/runs', {
-      method: 'POST',
-      body: req,
-      baseURL
-    })
-  }
-
-  async function getRuns(): Promise<RunInfo[]> {
-    return $fetch<RunInfo[]>('/api/runs', { baseURL })
-  }
-
-  async function getRun(id: string): Promise<RunInfo> {
-    return $fetch<RunInfo>(`/api/runs/${id}`, { baseURL })
-  }
-
-  async function getMetrics(id: string, withStats = false): Promise<RunMetrics> {
-    return $fetch<RunMetrics>(`/api/runs/${id}/metrics`, {
-      baseURL,
-      query: withStats ? { stats: 1 } : undefined
-    })
-  }
-
-  async function getResults(
-    id: string,
-    opts?: { predictor?: string; limit?: number }
-  ): Promise<ResultRow[]> {
-    return $fetch<ResultRow[]>(`/api/runs/${id}/results`, {
-      baseURL,
-      query: opts
-    })
-  }
-
-  async function deleteRun(id: string): Promise<void> {
-    await $fetch(`/api/runs/${id}`, { method: 'DELETE', baseURL })
+  async function request<T>(path: string, opts: Parameters<Fetcher>[1] = {}): Promise<T> {
+    try {
+      return (await fetcher<T>(path, opts as never)) as T
+    } catch (err) {
+      throw toApiError(err)
+    }
   }
 
   return {
-    getSources,
-    getPredictors,
-    createRun,
-    getRuns,
-    getRun,
-    getMetrics,
-    getResults,
-    deleteRun
+    baseURL,
+    request,
+    getHealth: () => request<unknown>('/api/health'),
+    getSources: () => request<Source[]>('/api/sources'),
+    getPredictors: () => request<string[]>('/api/predictors'),
+    createRun: (req: CreateRunRequest) =>
+      request<CreateRunResponse>('/api/runs', { method: 'POST', body: req }),
+    getRuns: () => request<RunInfo[]>('/api/runs'),
+    getRun: (id: string) => request<RunInfo>(`/api/runs/${id}`),
+    getMetrics: (id: string, withStats = false) =>
+      request<RunMetrics>(`/api/runs/${id}/metrics`, {
+        query: withStats ? { stats: 1 } : undefined
+      }),
+    getResults: (id: string, opts?: { predictor?: string; limit?: number }) =>
+      request<ResultRow[]>(`/api/runs/${id}/results`, { query: opts }),
+    deleteRun: async (id: string): Promise<void> => {
+      await request(`/api/runs/${id}`, { method: 'DELETE' })
+    },
+    getTelemetry: <T>() => request<T>('/api/telemetry'),
+    getTelemetryEvents: <T>(limit = 100) => request<T>('/api/telemetry/events', { query: { limit } })
   }
 }

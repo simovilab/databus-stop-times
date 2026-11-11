@@ -30,8 +30,7 @@ interface TelemetryEvent {
   message: string
 }
 
-const config = useRuntimeConfig()
-const apiBase = config.public.apiBase as string
+const api = useApi()
 
 const telemetry = ref<TelemetrySnapshot | null>(null)
 const events = ref<TelemetryEvent[]>([])
@@ -40,8 +39,8 @@ const offline = ref(false)
 async function pollTelemetry() {
   try {
     const [t, e] = await Promise.all([
-      $fetch<TelemetrySnapshot>('/api/telemetry', { baseURL: apiBase }),
-      $fetch<TelemetryEvent[]>('/api/telemetry/events', { baseURL: apiBase, query: { limit: 100 } })
+      api.getTelemetry<TelemetrySnapshot>(),
+      api.getTelemetryEvents<TelemetryEvent[]>(100)
     ])
     telemetry.value = t
     events.value = e

@@ -5,21 +5,25 @@ useHead({ title: 'explorer – stoptimes val' })
 
 const api = useApi()
 
-const runs = ref<RunInfo[]>([])
-const loadError = ref<string | null>(null)
-const selectedRunId = ref<string>('')
-
-onMounted(async () => {
-  try {
-    const all = await api.getRuns()
-    runs.value = all
-      .filter((r) => r.status === 'done')
-      .sort((a, b) => (toDate(b.started_at)?.getTime() ?? 0) - (toDate(a.started_at)?.getTime() ?? 0))
-    if (runs.value.length > 0) selectedRunId.value = runs.value[0]!.id
-  } catch {
-    loadError.value = 'Could not load runs. Is the backend running?'
-  }
+const { data: allRuns, error: runsError } = useAsyncData<RunInfo[]>('runs', () => api.getRuns(), {
+  default: () => []
 })
+const loadError = computed(() =>
+  runsError.value ? 'Could not load runs. Is the backend running?' : null
+)
+const runs = computed(() =>
+  allRuns.value
+    .filter((r) => r.status === 'done')
+    .sort((a, b) => (toDate(b.started_at)?.getTime() ?? 0) - (toDate(a.started_at)?.getTime() ?? 0))
+)
+const selectedRunId = ref<string>('')
+watch(
+  runs,
+  (list) => {
+    if (!selectedRunId.value && list.length > 0) selectedRunId.value = list[0]!.id
+  },
+  { immediate: true }
+)
 
 const runItems = computed(() => runs.value.map((r) => ({ label: r.id, value: r.id })))
 </script>
@@ -43,6 +47,6 @@ const runItems = computed(() => runs.value.map((r) => ({ label: r.id, value: r.i
       No completed runs yet. Finish a run to explore its results here.
     </div>
 
-    <ExplorerBody v-else-if="selectedRunId" :key="selectedRunId" :run-id="selectedRunId" />
+    <LazyExplorerBody v-else-if="selectedRunId" :key="selectedRunId" :run-id="selectedRunId" />
   </div>
 </template>

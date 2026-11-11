@@ -55,7 +55,7 @@ onMounted(async () => {
     if (srcs.length > 0) selectedSource.value = srcs[0]!.name
     selectedPredictors.value = initialPredictors(preds, runs)
   } catch {
-    loadError.value = 'Could not reach the stoptimes val API. Is the backend running on port 8010?'
+    loadError.value = 'Could not reach the stoptimes val API. Is the backend running?'
   }
 })
 

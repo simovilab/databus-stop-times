@@ -209,3 +209,80 @@ export interface EndFrame {
 }
 
 export type StreamFrame = SnapshotFrame | TickFrame | EndFrame
+
+// ─── Studio jobs (hand-written from packages/studio/.../schemas.py) ───────────
+// `pnpm gen:api` writes the OpenAPI-generated version to app/types/api.gen.ts;
+// switch these over to it once the Studio API is the only backend.
+
+export type JobKind =
+  | 'train.run'
+  | 'data.arrivals'
+  | 'data.frame'
+  | 'data.diagnose'
+  | 'record.compact'
+  | 'val.replay'
+  | 'val.walk_forward'
+  | 'val.figures'
+  | 'models.publish'
+
+export type JobState = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled' | 'lost'
+
+export const TERMINAL_JOB_STATES: readonly JobState[] = ['succeeded', 'failed', 'cancelled', 'lost']
+
+export interface JobCreate {
+  kind: JobKind
+  config?: Record<string, unknown>
+  label?: string | null
+}
+
+export interface JobProgress {
+  stage: string
+  done?: number | null
+  total?: number | null
+}
+
+export interface Job {
+  id: string
+  kind: JobKind
+  state: JobState
+  label: string | null
+  config: Record<string, unknown>
+  argv: string[]
+  created_at: string
+  started_at: string | null
+  finished_at: string | null
+  exit_code: number | null
+  started_by: string
+  progress: JobProgress | null
+  result: Record<string, unknown> | null
+  error: string | null
+  log_bytes: number
+}
+
+export interface JobList {
+  jobs: Job[]
+}
+
+/** Messages on WS /api/jobs/{id}/stream?offset=<bytes>. */
+export interface JobLogMessage {
+  type: 'log'
+  offset: number
+  text: string
+}
+export interface JobStateMessage {
+  type: 'state'
+  job: Job
+}
+export interface JobProgressMessage {
+  type: 'progress'
+  progress: JobProgress
+}
+export type JobStreamMessage = JobLogMessage | JobStateMessage | JobProgressMessage
+
+/** Uniform error shape thrown by useApi. */
+export interface ApiErrorShape {
+  status: number | null
+  message: string
+  detail: unknown
+  url: string
+}

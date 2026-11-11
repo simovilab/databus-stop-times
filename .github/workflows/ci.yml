@@ -60,3 +60,34 @@ jobs:
 
       - name: Run ruff
         run: uv run --no-sync ruff check .
+
+  web:
+    name: web (typecheck, generate, bundle budget)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: web/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Generate static site
+        run: pnpm generate
+
+      - name: Bundle budget
+        run: pnpm check:bundle

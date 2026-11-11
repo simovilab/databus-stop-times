@@ -6,27 +6,29 @@ useHead({ title: 'leaderboard – stoptimes val' })
 const api = useApi()
 const router = useRouter()
 
-const runs = ref<RunInfo[]>([])
-const loading = ref(false)
-const loadError = ref<string | null>(null)
+// Stable key: the shared ref keeps the last list on screen while a revisit refetches.
+const {
+  data: runsData,
+  status: runsStatus,
+  error: runsError,
+  refresh
+} = useAsyncData<RunInfo[]>('runs', () => api.getRuns(), {
+  default: () => []
+})
 
-async function loadRuns() {
-  loading.value = true
-  loadError.value = null
-  try {
-    runs.value = await api.getRuns()
-    // Most recent first
-    runs.value = [...runs.value].sort((a, b) => {
-      return (toDate(b.started_at)?.getTime() ?? 0) - (toDate(a.started_at)?.getTime() ?? 0)
-    })
-  } catch {
-    loadError.value = 'Could not load runs. Is the backend running?'
-  } finally {
-    loading.value = false
-  }
+// Most recent first
+const runs = computed(() =>
+  [...runsData.value].sort(
+    (a, b) => (toDate(b.started_at)?.getTime() ?? 0) - (toDate(a.started_at)?.getTime() ?? 0)
+  )
+)
+function loadRuns() {
+  return refresh()
 }
-
-onMounted(loadRuns)
+const loading = computed(() => runsStatus.value === 'pending')
+const loadError = computed(() =>
+  runsError.value ? 'Could not load runs. Is the backend running?' : null
+)
 
 function fmtDate(value: string | number | null): string {
   const d = toDate(value)

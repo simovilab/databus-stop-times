@@ -1,5 +1,5 @@
 {
-  "name": "etaval-web",
+  "name": "stoptimes-studio-web",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -9,7 +9,9 @@
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
-    "typecheck": "nuxi typecheck"
+    "typecheck": "nuxt typecheck",
+    "check:bundle": "node scripts/check-bundle.mjs",
+    "gen:api": "openapi-typescript ${API:-http://localhost:8020}/openapi.json -o app/types/api.gen.ts"
   },
   "dependencies": {
     "@nuxt/ui": "^4.9.0",
@@ -22,6 +24,11 @@
   "devDependencies": {
     "@iconify-json/heroicons": "^1.2.3",
     "@iconify-json/lucide": "^1.2.114",
+    "openapi-typescript": "7.9.1",
     "vue-tsc": "^3.3.5"
+  },
+  "packageManager": "pnpm@10.32.1",
+  "engines": {
+    "node": ">=20"
   }
 }

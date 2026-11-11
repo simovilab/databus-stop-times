@@ -226,8 +226,8 @@ const isError = computed(() => displayStatus.value === 'error')
 
       <!-- Headline: MAE with confidence intervals, then error by horizon -->
       <div v-if="metrics" class="grid grid-cols-1 xl:grid-cols-[1.25fr_1fr] gap-3">
-        <AnalyticsRunMaeForest :metrics="metrics.per_predictor" />
-        <AnalyticsRunHorizonBuckets
+        <LazyAnalyticsRunMaeForest :metrics="metrics.per_predictor" />
+        <LazyAnalyticsRunHorizonBuckets
           v-if="metrics.horizon_buckets.length > 0"
           :buckets="metrics.horizon_buckets"
         />
@@ -287,7 +287,7 @@ const isError = computed(() => displayStatus.value === 'error')
       <div class="panel">
         <div class="panel-header"><span class="micro-label">Analytics</span></div>
         <div class="p-3">
-          <AnalyticsDashboard :run-id="id" />
+          <LazyAnalyticsDashboard :run-id="id" />
         </div>
       </div>
     </template>

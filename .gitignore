@@ -28,6 +28,9 @@ celerybeat-schedule
 web/node_modules/
 web/.nuxt/
 web/.output/
+web/dist
+web/.data/
+web/.nuxt-*/
 # macOS / iCloud duplicates
 .DS_Store
 * [0-9].py
