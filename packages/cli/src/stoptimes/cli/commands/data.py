@@ -130,7 +130,7 @@ def data_add(
             mapping_dump = mapping_obj.model_dump()
 
         try:
-            df = readers_module.read_observations(
+            row_count, ts_min, ts_max = readers_module.summarize_observations(
                 location,
                 format=reader_format,
                 kind=obs_kind,
@@ -143,12 +143,9 @@ def data_add(
             typer.secho(f"✗ could not read {location!r}: {exc}", fg="red", err=True)
             raise typer.Exit(1) from None
 
-        row_count = int(len(df))
-        if row_count and "ts" in df.columns:
-            usable = df["ts"].dropna()
-            if not usable.empty:
-                date_start = date_start or str(usable.min())
-                date_end = date_end or str(usable.max())
+        if ts_min is not None and ts_max is not None:
+            date_start = date_start or str(ts_min)
+            date_end = date_end or str(ts_max)
         extra = {"format": reader_format, "observation_kind": obs_kind.value}
         if mapping_dump is not None:
             extra["mapping"] = mapping_dump

@@ -9,6 +9,7 @@ from __future__ import annotations
 import zipfile
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from stoptimes.core.domain.models import Stop
@@ -33,6 +34,8 @@ class GtfsStaticLoader:
         if not self._zip_path.exists():
             raise FileNotFoundError(self._zip_path)
         self._schedule_cache: dict[str, TripSchedule] = {}
+        self._row_positions: dict[tuple[str, str], dict[str, np.ndarray]] = {}
+        self._stops_by_id: pd.DataFrame | None = None
         self._load()
 
     # ------------------------------------------------------------------
@@ -78,6 +81,33 @@ class GtfsStaticLoader:
             )
 
     # ------------------------------------------------------------------
+    # Row lookup by id (built once; a boolean scan per call is O(table) and,
+    # with arrow-backed strings, minutes for a few thousand trips)
+    # ------------------------------------------------------------------
+
+    def _rows_for(self, table: str, key: str, value: str) -> pd.DataFrame:
+        """Rows of ``self.<table>`` whose ``key`` column equals ``value``, in file order."""
+        positions = self._row_positions.get((table, key))
+        if positions is None:
+            frame: pd.DataFrame = getattr(self, table)
+            positions = {k: np.asarray(v) for k, v in frame.groupby(key, sort=False).indices.items()}
+            self._row_positions[(table, key)] = positions
+        found = positions.get(value)
+        frame = getattr(self, table)
+        if found is None:
+            return frame.iloc[0:0]
+        if found[-1] - found[0] + 1 == len(found):
+            # Contiguous (the usual file layout): a slice is zero-copy, whereas an
+            # arrow ``take`` on a many-chunk column costs milliseconds per column.
+            return frame.iloc[int(found[0]) : int(found[-1]) + 1]
+        return frame.iloc[found]
+
+    def _stops_indexed(self) -> pd.DataFrame:
+        if self._stops_by_id is None:
+            self._stops_by_id = self.stops.set_index("stop_id")
+        return self._stops_by_id
+
+    # ------------------------------------------------------------------
     # Public API
     # ------------------------------------------------------------------
 
@@ -96,7 +126,7 @@ class GtfsStaticLoader:
 
         Raises ValueError if trip_id is not found in trips.txt.
         """
-        trip_rows = self.trips[self.trips["trip_id"] == trip_id]
+        trip_rows = self._rows_for("trips", "trip_id", trip_id)
         if trip_rows.empty:
             raise ValueError(f"trip_id {trip_id!r} not found in trips.txt")
 
@@ -111,27 +141,31 @@ class GtfsStaticLoader:
         shape_points: list[tuple[float, float, float | None]] = []
         if shape_id and not self.shapes.empty and "shape_id" in self.shapes.columns:
             shape_rows = (
-                self.shapes[self.shapes["shape_id"] == shape_id]
+                self._rows_for("shapes", "shape_id", shape_id)
                 .sort_values("shape_pt_sequence")
             )
-            has_dist = "shape_dist_traveled" in shape_rows.columns
-            for _, row in shape_rows.iterrows():
-                dist: float | None = (
-                    float(row["shape_dist_traveled"])
-                    if has_dist and not pd.isna(row["shape_dist_traveled"])
-                    else None
-                )
-                shape_points.append((float(row["shape_pt_lat"]), float(row["shape_pt_lon"]), dist))
+            lats = shape_rows["shape_pt_lat"].astype(float).tolist()
+            lons = shape_rows["shape_pt_lon"].astype(float).tolist()
+            if "shape_dist_traveled" in shape_rows.columns:
+                raw = shape_rows["shape_dist_traveled"]
+                dists: list[float | None] = [
+                    float(d) if not pd.isna(d) else None for d in raw.tolist()
+                ]
+            else:
+                dists = [None] * len(lats)
+            shape_points = list(zip(lats, lons, dists, strict=True))
 
         # --- ordered stops ---
         st_rows = (
-            self.stop_times[self.stop_times["trip_id"] == trip_id]
+            self._rows_for("stop_times", "trip_id", trip_id)
             .sort_values("stop_sequence")
         )
-        stops_indexed = self.stops.set_index("stop_id")
+        stops_indexed = self._stops_indexed()
         ordered_stops: list[Stop] = []
-        for _, st_row in st_rows.iterrows():
-            stop_id = str(st_row["stop_id"])
+        for stop_id_raw, seq in zip(
+            st_rows["stop_id"].tolist(), st_rows["stop_sequence"].tolist(), strict=True
+        ):
+            stop_id = str(stop_id_raw)
             if stop_id not in stops_indexed.index:
                 continue
             stop_row = stops_indexed.loc[stop_id]
@@ -141,7 +175,7 @@ class GtfsStaticLoader:
             ordered_stops.append(
                 Stop(
                     stop_id=stop_id,
-                    stop_sequence=int(st_row["stop_sequence"]),
+                    stop_sequence=int(seq),
                     lat=float(stop_row["stop_lat"]),
                     lon=float(stop_row["stop_lon"]),
                     progress_m=None,
@@ -164,9 +198,9 @@ class GtfsStaticLoader:
         cached = self._schedule_cache.get(trip_id)
         if cached is not None:
             return cached
-        if not (self.trips["trip_id"] == trip_id).any():
+        if self._rows_for("trips", "trip_id", trip_id).empty:
             raise ValueError(f"trip_id {trip_id!r} not found in trips.txt")
-        rows = self.stop_times[self.stop_times["trip_id"] == trip_id]
+        rows = self._rows_for("stop_times", "trip_id", trip_id)
         dist = (
             pd.to_numeric(rows["shape_dist_traveled"], errors="coerce").tolist()
             if "shape_dist_traveled" in rows.columns

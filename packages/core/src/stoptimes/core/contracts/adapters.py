@@ -108,19 +108,19 @@ def observation_from_vp_row(row: Mapping[str, Any], source_id: str) -> Observati
     return Observation(
         kind=ObservationKind.VEHICLE_POSITION,
         source_id=source_id,
-        feed_name=row.get("feed_name"),
+        feed_name=_opt_str(row.get("feed_name")),
         trip_id=row["trip_id"],
-        route_id=row.get("route_id"),
-        vehicle_id=row.get("vehicle_id"),
+        route_id=_opt_str(row.get("route_id")),
+        vehicle_id=_opt_str(row.get("vehicle_id")),
         ts=_opt_ts(row["ts"]),
         ingested_at=_opt_ts(row.get("ingested_at")),
         lat=float(row["lat"]),
         lon=float(row["lon"]),
         bearing=_opt_float(row.get("bearing")),
         speed=_opt_float(row.get("speed")),
-        current_status=row.get("current_status"),
+        current_status=_opt_str(row.get("current_status")),
         current_stop_sequence=_opt_int(row.get("current_stop_sequence")),
-        stop_id=row.get("stop_id"),
+        stop_id=_opt_str(row.get("stop_id")),
     )
 
 
@@ -129,12 +129,12 @@ def observation_from_tu_row(row: Mapping[str, Any], source_id: str) -> Observati
     return Observation(
         kind=ObservationKind.TRIP_UPDATE,
         source_id=source_id,
-        feed_name=row.get("feed_name"),
+        feed_name=_opt_str(row.get("feed_name")),
         trip_id=row["trip_id"],
-        route_id=row.get("route_id"),
+        route_id=_opt_str(row.get("route_id")),
         direction_id=_opt_int(row.get("direction_id")),
-        start_date=row.get("start_date"),
-        vehicle_id=row.get("vehicle_id"),
+        start_date=_opt_str(row.get("start_date")),
+        vehicle_id=_opt_str(row.get("vehicle_id")),
         ts=_opt_ts(row["ts"]),
         ingested_at=_opt_ts(row.get("ingested_at")),
         stop_id=row["stop_id"],
@@ -145,8 +145,8 @@ def observation_from_tu_row(row: Mapping[str, Any], source_id: str) -> Observati
         departure_time=_opt_ts(row.get("departure_time")),
         departure_delay=_opt_int(row.get("departure_delay")),
         departure_uncertainty=_opt_int(row.get("departure_uncertainty")),
-        schedule_relationship=row.get("stu_schedule_relationship"),
-        trip_schedule_relationship=row.get("trip_schedule_relationship"),
+        schedule_relationship=_opt_str(row.get("stu_schedule_relationship")),
+        trip_schedule_relationship=_opt_str(row.get("trip_schedule_relationship")),
         revenue=row.get("revenue"),
     )
 
@@ -188,8 +188,14 @@ def _opt_int(value: Any) -> int | None:
     return None if value is None or (isinstance(value, float) and pd.isna(value)) else int(value)
 
 
+def _opt_str(value: Any) -> str | None:
+    """None for None/NaN/pd.NA (pandas str columns hold NaN for missing)."""
+    missing = value is None or value is pd.NA or (isinstance(value, float) and pd.isna(value))
+    return None if missing else value
+
+
 def _opt_ts(value: Any) -> pd.Timestamp | None:
-    if value is None or (isinstance(value, float) and pd.isna(value)):
+    if value is None or value is pd.NaT or (isinstance(value, float) and pd.isna(value)):
         return None
     if isinstance(value, pd.Timestamp):
         return value if value.tzinfo is not None else value.tz_localize("UTC")

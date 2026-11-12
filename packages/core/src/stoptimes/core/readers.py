@@ -66,7 +66,7 @@ import httpx
 import pandas as pd
 import yaml
 from pydantic import BaseModel, ConfigDict
-from stoptimes.core.contracts.adapters import observation_from_tu_row, observation_from_vp_row
+from stoptimes.core._archive_frame import observation_frame_from_raw
 from stoptimes.core.contracts.data import (
     OBSERVATION_TU_SCHEMA,
     OBSERVATION_VP_SCHEMA,
@@ -624,10 +624,12 @@ def read_archive_parquet(
     also applied to the loaded rows (trip-update archives have no
     `route_id` partition to prune by).
 
-    Rows are converted through `contracts.adapters.observation_from_vp_row`/
-    `observation_from_tu_row` (the same semantics `stoptimes.record`'s writer
-    and this reader agree on), so archive column names never need to be
-    imported from `stoptimes.record` directly (docs/PLAN.md rule 1).
+    Files are converted column-wise (`_archive_frame`), with the same output
+    as mapping rows through `contracts.adapters.observation_from_vp_row`/
+    `observation_from_tu_row` (the semantics `stoptimes.record`'s writer and
+    this reader agree on), so archive column names never need to be imported
+    from `stoptimes.record` directly (docs/PLAN.md rule 1). A missing/null
+    `route_id` is filled from the file's `route_id=` partition.
     """
     is_vp = kind is ObservationKind.VEHICLE_POSITION
     schema = OBSERVATION_VP_SCHEMA if is_vp else OBSERVATION_TU_SCHEMA
@@ -636,23 +638,126 @@ def read_archive_parquet(
         return _finalize(_empty_frame(schema), source_id=source_id, kind=kind)
 
     _import_pyarrow()
-    frames = [_read_parquet_file(f) for f in files]
-    raw = pd.concat(frames, ignore_index=True)
-    if routes and "route_id" in raw.columns:
-        raw = raw[raw["route_id"].isin(set(routes))].reset_index(drop=True)
-
-    adapter = observation_from_vp_row if is_vp else observation_from_tu_row
-    observations = [adapter(row, source_id) for row in raw.to_dict("records")]
-    if not observations:
-        return _finalize(_empty_frame(schema), source_id=source_id, kind=kind)
-
-    out = pd.DataFrame([o.model_dump() for o in observations]).reindex(columns=schema.column_names)
-    for col in schema.columns:
-        if col.dtype == UTC_DTYPE:
-            out[col.name] = coerce_utc_ns(out[col.name])
-        elif col.dtype == "int64":
-            out[col.name] = out[col.name].astype("Int64")
+    frames = [_read_observation_file(f, kind, routes) for f in files]
+    out = pd.concat(frames, ignore_index=True) if frames else _empty_frame(schema)
     return _finalize(out, source_id=source_id, kind=kind)
+
+
+def _open_parquet_file(path: str):
+    """A `pyarrow.parquet.ParquetFile` for a local or `s3://` path (metadata only)."""
+    import pyarrow.parquet as pq
+
+    if path.startswith("s3://"):
+        fs = _import_fsspec().filesystem("s3")
+        return pq.ParquetFile(fs.open(path, "rb"))
+    return pq.ParquetFile(path)
+
+
+def _file_ts_range(path: str) -> tuple[pd.Timestamp, pd.Timestamp] | None:
+    """(min, max) of the `ts` column of one file: parquet statistics, else the column."""
+    pf = _open_parquet_file(path)
+    if "ts" not in pf.schema_arrow.names:
+        return None
+    idx = pf.schema_arrow.names.index("ts")
+    lows: list[Any] = []
+    highs: list[Any] = []
+    for rg in range(pf.metadata.num_row_groups):
+        stats = pf.metadata.row_group(rg).column(idx).statistics
+        if stats is None or not stats.has_min_max:
+            usable = pf.read(columns=["ts"]).to_pandas()["ts"].dropna()
+            return (_to_utc(usable.min()), _to_utc(usable.max())) if not usable.empty else None
+        lows.append(stats.min)
+        highs.append(stats.max)
+    if not lows:
+        return None
+    return _to_utc(min(lows)), _to_utc(max(highs))
+
+
+def _to_utc(value: Any) -> pd.Timestamp:
+    ts = pd.Timestamp(value)
+    return ts.tz_localize("UTC") if ts.tzinfo is None else ts.tz_convert("UTC")
+
+
+def summarize_archive_parquet(
+    location: str, *, start_date: str | None = None, end_date: str | None = None
+) -> tuple[int, pd.Timestamp | None, pd.Timestamp | None]:
+    """(row count, min ts, max ts) of an archive without loading its rows.
+
+    Row count comes from parquet footers, the `ts` range from column
+    statistics (the `ts` column is read only for a file without them). Same
+    numbers as `len(df)` / `df["ts"].min()/max()` of `read_archive_parquet`
+    over the same date window, for an archive the reader accepts.
+    """
+    _import_pyarrow()
+    files = _list_archive_files(location, start_date=start_date, end_date=end_date, routes=None)
+    total = 0
+    lows: list[pd.Timestamp] = []
+    highs: list[pd.Timestamp] = []
+    for path in files:
+        total += _open_parquet_file(path).metadata.num_rows
+        span = _file_ts_range(path)
+        if span is not None:
+            lows.append(span[0])
+            highs.append(span[1])
+    return total, (min(lows) if lows else None), (max(highs) if highs else None)
+
+
+def summarize_observations(
+    location: str,
+    *,
+    format: str,
+    kind: ObservationKind,
+    source_id: str,
+    mapping: ColumnMapping | None = None,
+    start_date: str | None = None,
+    end_date: str | None = None,
+) -> tuple[int, pd.Timestamp | None, pd.Timestamp | None]:
+    """(row count, min ts, max ts) of an observation dataset, as registered.
+
+    Archives are summarized from parquet metadata alone; every other format
+    is read in full (they are single files / feeds, not multi-GB archives).
+    """
+    if format == "archive_parquet":
+        return summarize_archive_parquet(location, start_date=start_date, end_date=end_date)
+    df = read_observations(
+        location,
+        format=format,
+        kind=kind,
+        source_id=source_id,
+        mapping=mapping,
+        start_date=start_date,
+        end_date=end_date,
+    )
+    usable = df["ts"].dropna() if "ts" in df.columns else df.iloc[:0]
+    if usable.empty:
+        return int(len(df)), None, None
+    return int(len(df)), usable.min(), usable.max()
+
+
+def _read_observation_file(
+    path: str, kind: ObservationKind, routes: Sequence[str] | None
+) -> pd.DataFrame:
+    """Read one archive file as an Observation frame (route filter applied)."""
+    raw = _read_parquet_file(path)
+    raw = _with_partition_route(raw, path)
+    if routes and "route_id" in raw.columns:
+        raw = raw[raw["route_id"].isin(set(routes))]
+    return observation_frame_from_raw(raw.reset_index(drop=True), kind)
+
+
+def _with_partition_route(raw: pd.DataFrame, path: str) -> pd.DataFrame:
+    """Fill a missing/null `route_id` from the file's `route_id=` partition."""
+    parts = _parse_partition(path)
+    partition_route = parts["route_id"] if parts else None
+    if partition_route is None:
+        return raw
+    out = raw.copy()
+    if "route_id" in out.columns:
+        known = out["route_id"].notna()
+        out["route_id"] = out["route_id"].astype(object).where(known, partition_route)
+    else:
+        out["route_id"] = partition_route
+    return out
 
 
 # ---------------------------------------------------------------------------
