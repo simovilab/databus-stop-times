@@ -347,9 +347,14 @@ def data_arrivals(
     from stoptimes.core.arrivals import derive_arrivals
     from stoptimes.core.catalog import Catalog, DatasetEntry, DatasetExistsError, DatasetKind
 
+    from stoptimes.core.jobevents import emit
+
     src = _resolve_source(source, sources_dir)
+    emit("read observations", 0, 4)
     frame = _load_observations(observations, source)
+    emit("read static", 1, 4)
     loader, static_feed = _read_static_or_exit(static, source)
+    emit("derive arrivals", 2, 4)
 
     out_path = Path(out)
     if out_path.exists() and not overwrite:
@@ -360,6 +365,7 @@ def data_arrivals(
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     arrivals.to_parquet(out_path, index=False)
+    emit("write and register", 3, 4)
 
     date_start = date_end = None
     if not arrivals.empty:
@@ -472,9 +478,14 @@ def data_frame(
     from stoptimes.core.catalog import Catalog, DatasetEntry, DatasetExistsError, DatasetKind
     from stoptimes.train.frame import FrameParams, build_training_frame
 
+    from stoptimes.core.jobevents import emit
+
     src = _resolve_source(source, sources_dir)
+    emit("read observations", 0, 4)
     obs_frame = _load_observations(observations, source)
+    emit("read static", 1, 4)
     loader, static_feed = _read_static_or_exit(static, source)
+    emit("build frame", 2, 4)
 
     out_path = Path(out)
     if out_path.exists() and not overwrite:
@@ -494,6 +505,7 @@ def data_frame(
 
     params = FrameParams(max_stops_ahead=max_stops_ahead, keep_unlabeled=keep_unlabeled)
     result = build_training_frame(obs_frame, arrivals_frame, loader, source=src, params=params)
+    emit("write and register", 3, 4)
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     result.to_parquet(out_path, index=False)
