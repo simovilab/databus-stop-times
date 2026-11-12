@@ -57,7 +57,7 @@ const href = (name: string) => `/train/${encodeURIComponent(name)}`
     </div>
 
     <div v-else-if="experiments.length" class="panel overflow-x-auto">
-      <table class="rtable">
+      <table class="rtable" aria-label="Experiments">
         <thead>
           <tr>
             <th scope="col">Name</th>

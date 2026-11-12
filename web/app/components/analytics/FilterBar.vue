@@ -61,8 +61,10 @@ function isActiveHorizon(preset: [number, number] | null) {
         <button
           v-for="p in predictors"
           :key="p"
+          type="button"
           class="chip"
-          :class="[selectedPredictors.includes(p) ? 'on' : 'opacity-40 line-through']"
+          :aria-pressed="selectedPredictors.includes(p)"
+          :class="[selectedPredictors.includes(p) ? 'on' : 'opacity-60 line-through']"
           @click="emit('toggle-predictor', p)"
         >
           <span
@@ -75,10 +77,11 @@ function isActiveHorizon(preset: [number, number] | null) {
 
       <!-- Route selector -->
       <div class="flex items-center gap-1.5">
-        <span class="micro-label shrink-0">Route</span>
+        <label for="fb-route" class="micro-label shrink-0">Route</label>
         <select
+          id="fb-route"
           v-model="routeModel"
-          class="text-xs border border-line bg-panel text-main px-2 py-1 focus:outline-none focus:border-accent"
+          class="text-xs border border-line bg-panel text-main px-2 py-1 min-h-6 focus:border-accent focus-visible:outline focus-visible:outline-1 focus-visible:outline-accent"
         >
           <option v-for="opt in routeOptions" :key="opt.value" :value="opt.value">
             {{ opt.label }}
@@ -92,7 +95,9 @@ function isActiveHorizon(preset: [number, number] | null) {
         <button
           v-for="preset in HORIZON_PRESETS"
           :key="preset.label"
+          type="button"
           class="chip"
+          :aria-pressed="isActiveHorizon(preset.value)"
           :class="{ on: isActiveHorizon(preset.value) }"
           @click="setHorizon(preset.value)"
         >

@@ -63,7 +63,7 @@ const open = computed({ get: () => target.value !== null, set: (v) => { if (!v) 
     </div>
 
     <div v-else-if="pins.length" class="panel overflow-x-auto">
-      <table class="rtable">
+      <table class="rtable" aria-label="Pins">
         <thead>
           <tr>
             <th v-if="showSource" scope="col">Source</th>

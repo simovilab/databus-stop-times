@@ -157,7 +157,7 @@ async function copyAll() {
 .log { position: relative; display: flex; flex-direction: column; min-height: 0; height: 100%; border: 1px solid var(--color-line); background: var(--color-void); }
 .log__head { display: flex; align-items: center; gap: 12px; padding: 5px 6px 5px 10px; border-bottom: 1px solid var(--color-hair); background: var(--color-panel); }
 .log__meta { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; color: var(--color-dim); margin-right: auto; }
-.log__btn { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; color: var(--color-dim); padding: 2px 6px; border: 1px solid transparent; }
+.log__btn { min-height: 24px; display: inline-flex; align-items: center; gap: 5px; font-size: 10px; color: var(--color-dim); padding: 2px 6px; border: 1px solid transparent; }
 .log__btn:hover:not(:disabled) { color: var(--color-main); border-color: var(--color-line); }
 .log__btn:disabled { opacity: 0.4; }
 .log__box { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; font-size: 11px; contain: strict; }

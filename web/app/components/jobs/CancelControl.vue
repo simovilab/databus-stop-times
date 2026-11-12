@@ -11,6 +11,13 @@ const asking = ref(false)
 const busy = ref(false)
 const error = ref<string | null>(null)
 const confirmBtn = ref<{ $el: HTMLElement } | null>(null)
+const askBtn = ref<{ $el: HTMLElement } | null>(null)
+
+// Closing the question hands focus back to the button that opened it.
+function dismiss() {
+  asking.value = false
+  nextTick(() => askBtn.value?.$el?.focus())
+}
 
 function ask() {
   asking.value = true
@@ -39,10 +46,10 @@ async function confirm() {
 
 <template>
   <div class="cancel">
-    <UButton v-if="!asking" label="Cancel job" icon="i-lucide-square" color="neutral" variant="outline" size="xs" @click="ask" />
-    <div v-else class="cancel__ask" role="group" aria-label="Confirm cancel" @keydown.esc="asking = false">
+    <UButton v-if="!asking" ref="askBtn" label="Cancel job" icon="i-lucide-square" color="neutral" variant="outline" size="xs" @click="ask" />
+    <div v-else class="cancel__ask" role="group" aria-label="Confirm cancel" @keydown.esc="dismiss">
       <span class="cancel__q">Stop this job? Its log so far is kept.</span>
-      <UButton label="Keep running" color="neutral" variant="ghost" size="xs" :disabled="busy" @click="asking = false" />
+      <UButton label="Keep running" color="neutral" variant="ghost" size="xs" :disabled="busy" @click="dismiss" />
       <UButton ref="confirmBtn" label="Cancel job" color="error" variant="solid" size="xs" :loading="busy" @click="confirm" />
     </div>
     <p v-if="error" class="cancel__err" role="alert">{{ error }}</p>

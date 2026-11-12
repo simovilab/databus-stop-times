@@ -168,10 +168,11 @@ async function submit() {
 .nj { display: flex; flex-direction: column; gap: 14px; }
 .nj__kinds { display: grid; gap: 1px; background: var(--color-line); border: 1px solid var(--color-line); }
 .nj__kind { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; padding: 6px 10px; background: var(--color-panel); cursor: pointer; font-size: 12px; }
-.nj__kind.on { background: var(--color-accent-dim); box-shadow: inset 2px 0 0 var(--color-accent); }
+.nj__kind.on { background: var(--color-accent-wash); box-shadow: inset 2px 0 0 var(--color-accent); }
 .nj__kind:has(input:focus-visible) { outline: 1px solid var(--color-accent); outline-offset: -1px; }
 .nj__kind-name { color: var(--color-bright); }
 .nj__kind-id { font-size: 10px; color: var(--color-dim); align-self: center; }
+.nj__kind.on .nj__kind-id { color: var(--color-main); }
 .nj__later { font-size: 10px; line-height: 1.6; color: var(--color-dim); margin-top: -6px; }
 .nj__lede { font-size: 11px; line-height: 1.65; color: var(--color-main); }
 .nj__lede code { color: var(--color-bright); }

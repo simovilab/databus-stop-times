@@ -85,6 +85,7 @@ const reversedEvents = computed(() => events.value.slice().reverse())
 
 <template>
   <div class="flex flex-col lg:flex-row gap-3 p-3 lg:h-[calc(100vh-var(--shell-h))] lg:overflow-hidden">
+    <h1 class="sr-only">Telemetry</h1>
     <!-- MAIN: uptime/active + per-run tiles -->
     <div class="flex-1 min-w-0 overflow-y-auto space-y-3">
       <UAlert

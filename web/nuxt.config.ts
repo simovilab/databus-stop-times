@@ -26,6 +26,7 @@ export default defineNuxtConfig({
 
   app: {
     head: {
+      htmlAttrs: { lang: 'en' },
       script: [{ innerHTML: paletteBoot, tagPosition: 'head', tagPriority: 'critical' }]
     }
   },

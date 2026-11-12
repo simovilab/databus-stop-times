@@ -79,7 +79,7 @@
   --color-track: #121c18;
   --color-ref: #3a4a43;
   --color-main: #c7d4cd;
-  --color-dim: #74857c;
+  --color-dim: #75867d;
   --color-bright: #e8f2ec;
   --color-accent: #2fd67b;
   --color-ok: #2fd67b;
@@ -150,11 +150,11 @@
   --color-main: #29342d;
   --color-dim: #5c6b61;
   --color-bright: #0e1611;
-  --color-accent: #0f7a4a;
-  --color-ok: #0f7a4a;
-  --color-warn: #9a6200;
+  --color-accent: #0e7648;
+  --color-ok: #0e7648;
+  --color-warn: #986100;
   --color-err: #bd3434;
-  --color-cool: #2f6fd0;
+  --color-cool: #2d6bc9;
   --s-base-1: #87948b;
   --s-base-2: #6a776e;
   --s-base-3: #505c54;
@@ -174,8 +174,8 @@
   --color-dim: #6c6558;
   --color-bright: #15120d;
   --color-accent: #7a5230;
-  --color-ok: #3b7a49;
-  --color-warn: #9e5f00;
+  --color-ok: #3a7848;
+  --color-warn: #9b5d00;
   --color-err: #b42318;
   --color-cool: #2f5fb3;
   --s-base-1: #938b7c;
@@ -198,9 +198,9 @@
   --color-bright: #0a1019;
   --color-accent: #2545c4;
   --color-ok: #137650;
-  --color-warn: #9c6100;
+  --color-warn: #9a6000;
   --color-err: #bf3328;
-  --color-cool: #2f6fd0;
+  --color-cool: #2d6bc9;
   --s-base-1: #8893a3;
   --s-base-2: #6a7585;
   --s-base-3: #505a68;
@@ -210,6 +210,8 @@
 :root,
 [data-palette] {
   --color-accent-dim: color-mix(in oklab, var(--color-accent) 13%, transparent);
+  /* The same wash, opaque: for selected cards that sit on a hairline-coloured grid. */
+  --color-accent-wash: color-mix(in oklab, var(--color-accent) 13%, var(--color-panel));
   --tip-bg: color-mix(in oklab, var(--color-panel) 94%, transparent);
   --tip-border: color-mix(in oklab, var(--color-line) 60%, var(--color-ref));
 
@@ -382,7 +384,7 @@ html, body, #__nuxt {
   box-shadow: inset 0 -2px 0 var(--color-accent);
 }
 .nav-link.active::before {
-  content: "▚ ";
+  content: "▚ " / "";
 }
 
 /* ── Chips ─────────────────────────────────────────────────────────────── */
@@ -399,6 +401,9 @@ html, body, #__nuxt {
   user-select: none;
   background: transparent;
 }
+.chip { min-height: 24px; }
+/* Visually hidden checkbox/radio inside a chip or card: the label shows the focus ring. */
+label:has(> input.sr-only:focus-visible) { outline: 1px solid var(--color-accent); outline-offset: 1px; }
 .chip.on {
   border-color: var(--color-accent);
   background: var(--color-accent-dim);

@@ -104,7 +104,7 @@ async function handleSubmit() {
 
 <template>
   <div class="p-3 space-y-3">
-    <div class="sec-h">New run</div>
+    <h1 class="sec-h">New run</h1>
 
     <UAlert v-if="loadError" color="error" variant="subtle" :title="loadError" />
 
@@ -114,8 +114,9 @@ async function handleSubmit() {
         <form class="space-y-5" @submit.prevent="handleSubmit">
           <!-- Source -->
           <div>
-            <label class="field-label">Source//</label>
+            <label class="field-label" for="nr-source">Source//</label>
             <USelect
+              id="nr-source"
               v-model="selectedSource"
               :items="sourceItems"
               :disabled="sources.length === 0"
@@ -125,8 +126,8 @@ async function handleSubmit() {
           </div>
 
           <!-- Predictors -->
-          <div>
-            <label class="field-label">Predictors//</label>
+          <fieldset>
+            <legend class="field-label">Predictors//</legend>
             <div v-if="predictors.length === 0" class="text-xs text-dim">
               Loading predictors&hellip;
             </div>
@@ -147,15 +148,16 @@ async function handleSubmit() {
                 <span class="truncate">{{ pred }}</span>
               </label>
             </div>
-            <p v-if="selectedPredictors.length === 0 && predictors.length > 0" class="mt-2 text-xs text-err">
+            <p v-if="selectedPredictors.length === 0 && predictors.length > 0" class="mt-2 text-xs text-err" role="alert">
               Select at least one predictor.
             </p>
-          </div>
+          </fieldset>
 
           <!-- Routes -->
           <div>
-            <label class="field-label">Routes// <span class="normal-case text-dim">(optional, comma-separated)</span></label>
+            <label class="field-label" for="nr-routes">Routes// <span class="normal-case text-dim">(optional, comma-separated)</span></label>
             <UInput
+              id="nr-routes"
               v-model="routesInput"
               placeholder="e.g. 1,2,Red — leave empty for all routes"
               class="w-full"
@@ -164,9 +166,9 @@ async function handleSubmit() {
 
           <!-- Duration -->
           <div>
-            <label class="field-label">Duration//</label>
-            <UInput v-model="duration" placeholder="e.g. 30m, 1h" class="w-full" />
-            <p class="mt-1 text-xs text-dim">
+            <label class="field-label" for="nr-duration">Duration//</label>
+            <UInput id="nr-duration" v-model="duration" aria-describedby="nr-duration-help" placeholder="e.g. 30m, 1h" class="w-full" />
+            <p id="nr-duration-help" class="mt-1 text-xs text-dim">
               examples: <code class="font-mono">5m</code>, <code class="font-mono">30m</code>,
               <code class="font-mono">1h</code>
             </p>

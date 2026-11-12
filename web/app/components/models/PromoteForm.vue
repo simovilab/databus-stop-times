@@ -141,10 +141,11 @@ async function submit() {
 .pf { display: flex; flex-direction: column; gap: 14px; }
 .pf__kinds { display: grid; gap: 1px; background: var(--color-line); border: 1px solid var(--color-line); }
 .pf__kind { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; padding: 6px 10px; background: var(--color-panel); cursor: pointer; font-size: 12px; }
-.pf__kind.on { background: var(--color-accent-dim); box-shadow: inset 2px 0 0 var(--color-accent); }
+.pf__kind.on { background: var(--color-accent-wash); box-shadow: inset 2px 0 0 var(--color-accent); }
 .pf__kind:has(input:focus-visible) { outline: 1px solid var(--color-accent); outline-offset: -1px; }
 .pf__kind-name { color: var(--color-bright); }
 .pf__kind-hint { font-size: 10px; color: var(--color-dim); align-self: center; }
+.pf__kind.on .pf__kind-hint { color: var(--color-main); }
 .pf__row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: start; }
 .pf__dir .chip:has(input:focus-visible) { outline: 1px solid var(--color-accent); outline-offset: 1px; }
 .pf__what {

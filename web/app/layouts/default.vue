@@ -3,20 +3,33 @@
 const router = useRouter()
 const keysOpen = ref(false)
 
+// After a route change keyboard and screen-reader users land on the new page, not on
+// the link they pressed: focus moves to <main> (the first load keeps the browser default).
+const mainEl = useTemplateRef<HTMLElement>('main')
+router.afterEach((to, from) => {
+  if (to.path === from.path || from.matched.length === 0) return
+  nextTick(() => mainEl.value?.focus({ preventScroll: true }))
+})
+
 const { locked, load } = useSession()
 onMounted(load)
 
 const { refresh: refreshActive } = useActiveJobs()
 useVisibleInterval(() => (locked.value ? undefined : refreshActive()), 4000)
 
+const { enabled: shortcutsOn } = useShortcutsEnabled()
+const whenOn = (fn: () => void) => () => {
+  if (shortcutsOn.value) fn()
+}
+
 const jumps = Object.fromEntries(
-  SECTIONS.map((s) => [`g-${s.key}`, () => router.push(s.to)])
+  SECTIONS.map((s) => [`g-${s.key}`, whenOn(() => router.push(s.to))])
 )
 
 defineShortcuts({
   ...jumps,
-  'shift_?': () => (keysOpen.value = !keysOpen.value),
-  '?': () => (keysOpen.value = !keysOpen.value)
+  'shift_?': whenOn(() => (keysOpen.value = !keysOpen.value)),
+  '?': whenOn(() => (keysOpen.value = !keysOpen.value))
 })
 </script>
 
@@ -40,7 +53,7 @@ defineShortcuts({
       </div>
     </header>
 
-    <main id="main" class="w-full" tabindex="-1">
+    <main id="main" ref="main" class="w-full" tabindex="-1">
       <slot />
     </main>
 
@@ -67,6 +80,9 @@ defineShortcuts({
   font-weight: 700;
   font-size: 13px;
   letter-spacing: 0.04em;
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
 }
 .shell-nav { align-self: stretch; min-width: 0; }
 .shell-status {
@@ -80,8 +96,8 @@ defineShortcuts({
   flex: none;
 }
 .shell-keys {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   border: 1px solid var(--color-line);
   color: var(--color-dim);
   font-size: 11px;
@@ -106,6 +122,6 @@ defineShortcuts({
   color: var(--color-bright);
   font-size: 11px;
 }
-.skip-link:focus { top: 8px; }
+.skip-link:focus, .skip-link:focus-visible { top: 8px; }
 main:focus { outline: none; }
 </style>

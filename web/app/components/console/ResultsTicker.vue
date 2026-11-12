@@ -27,13 +27,13 @@ function fmtNum(n: number | undefined): string {
       Waiting for first results&hellip;
     </div>
     <div v-else class="overflow-x-auto max-h-80 overflow-y-auto">
-      <table class="w-full text-[11px]">
+      <table class="w-full text-[11px]" aria-label="Live result feed">
         <thead>
           <tr class="border-b border-line text-dim uppercase tracking-wide text-[10px]">
-            <th class="text-left py-1.5 px-3 font-normal">Predictor</th>
-            <th class="text-left py-1.5 px-3 font-normal">Stop</th>
-            <th class="text-right py-1.5 px-3 font-normal">Error (s)</th>
-            <th class="text-right py-1.5 px-3 font-normal">Horizon (s)</th>
+            <th scope="col" class="text-left py-1.5 px-3 font-normal">Predictor</th>
+            <th scope="col" class="text-left py-1.5 px-3 font-normal">Stop</th>
+            <th scope="col" class="text-right py-1.5 px-3 font-normal">Error (s)</th>
+            <th scope="col" class="text-right py-1.5 px-3 font-normal">Horizon (s)</th>
           </tr>
         </thead>
         <tbody>

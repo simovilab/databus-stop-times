@@ -44,14 +44,13 @@ function choose(p: Palette, close: () => void) {
         <span class="text-[10px] text-dim">applies to every chart · saved in this browser</span>
       </div>
       <div class="pal-groups">
-        <div v-for="g in groups" :key="g.label" role="radiogroup" :aria-label="`${g.label} palettes`" class="pal-group">
+        <div v-for="g in groups" :key="g.label" role="group" :aria-label="`${g.label} palettes`" class="pal-group">
           <span class="pal-group__label">{{ g.label }}</span>
           <button
             v-for="p in g.items"
             :key="p.id"
             type="button"
-            role="radio"
-            :aria-checked="p.id === id"
+            :aria-pressed="p.id === id"
             class="pal-opt"
             :class="{ on: p.id === id }"
             @click="choose(p, close)"
@@ -69,7 +68,7 @@ function choose(p: Palette, close: () => void) {
             <span class="pal-opt__text">
               <span class="pal-opt__name">
                 {{ p.name }}
-                <UIcon v-if="p.id === id" name="i-lucide-check" class="size-3 text-accent" />
+                <UIcon v-if="p.id === id" name="i-lucide-check" class="size-3 text-accent" aria-hidden="true" />
               </span>
               <span class="pal-opt__tag">{{ p.tagline }}</span>
             </span>
@@ -136,6 +135,7 @@ function choose(p: Palette, close: () => void) {
 }
 .pal-opt:hover { background: var(--color-raise); }
 .pal-opt.on { border-color: color-mix(in oklab, var(--color-accent) 55%, transparent); background: var(--color-accent-dim); }
+.pal-opt.on .pal-opt__tag { color: var(--color-main); }
 .pal-opt:focus-visible { outline: 1px solid var(--color-accent); outline-offset: -1px; }
 
 /* The swatch is a miniature of the palette itself: page, panel, curves, accent rule. */

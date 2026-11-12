@@ -29,6 +29,7 @@ const missingExtras = computed(() => Object.entries(caps.value?.extras ?? {}).fi
 
 <template>
   <div class="ov">
+    <h1 class="sr-only">Overview</h1>
     <!-- One line of system state -->
     <section class="ov__strip" aria-label="System">
       <span class="ov__cell">
@@ -100,7 +101,7 @@ const missingExtras = computed(() => Object.entries(caps.value?.extras ?? {}).fi
 .ov__grid { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 1024px) { .ov__grid { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; } }
 .ov__col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.ov__more { font-size: 11px; color: var(--color-accent); }
+.ov__more { display: inline-block; padding: 4px 0; margin-block: -4px; font-size: 11px; color: var(--color-accent); }
 .ov__more:hover { text-decoration: underline; text-underline-offset: 3px; }
 .ov__sub { padding: 7px 10px; border-top: 1px solid var(--color-line); border-bottom: 1px solid var(--color-hair); }
 .ov__empty { padding: 12px 10px; font-size: 11px; color: var(--color-dim); }

@@ -54,7 +54,7 @@ const problems = computed(() => health.value.filter((x) => x.h === 'stale' || x.
 </template>
 
 <style scoped>
-.dt__more { font-size: 11px; color: var(--color-accent); }
+.dt__more { display: inline-block; padding: 4px 0; margin-block: -4px; font-size: 11px; color: var(--color-accent); }
 .dt__more:hover { text-decoration: underline; text-underline-offset: 3px; }
 .dt__empty { padding: 12px 10px; font-size: 11px; color: var(--color-dim); }
 .dt__tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--color-hair); }

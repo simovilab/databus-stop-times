@@ -152,10 +152,11 @@ async function onSubmit() {
 .bf__modes legend { padding: 0; margin-bottom: 6px; }
 @media (max-width: 480px) { .bf__modes { grid-template-columns: 1fr; } }
 .bf__mode { display: flex; flex-direction: column; gap: 3px; padding: 8px 10px; background: var(--color-panel); cursor: pointer; }
-.bf__mode.on { background: var(--color-accent-dim); box-shadow: inset 2px 0 0 var(--color-accent); }
+.bf__mode.on { background: var(--color-accent-wash); box-shadow: inset 2px 0 0 var(--color-accent); }
 .bf__mode:has(input:focus-visible) { outline: 1px solid var(--color-accent); outline-offset: -1px; }
 .bf__mode-n { font-size: 12px; color: var(--color-bright); }
 .bf__mode-h { font-size: 10px; line-height: 1.5; color: var(--color-dim); }
+.bf__mode.on .bf__mode-h { color: var(--color-main); }
 .bf__row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (max-width: 480px) { .bf__row { grid-template-columns: 1fr; } }
 .bf__check { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--color-main); cursor: pointer; }

@@ -31,12 +31,13 @@ const runItems = computed(() => runs.value.map((r) => ({ label: r.id, value: r.i
 <template>
   <div class="p-3 space-y-3">
     <div class="flex items-center gap-3">
-      <div class="sec-h flex-1">Explorer</div>
+      <h1 class="sec-h flex-1 !my-0">Explorer</h1>
       <USelect
         v-model="selectedRunId"
         :items="runItems"
         :disabled="runs.length === 0"
         placeholder="select a completed run…"
+        aria-label="Run to explore"
         class="w-72"
       />
     </div>

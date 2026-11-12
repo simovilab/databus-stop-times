@@ -55,11 +55,11 @@ const separated = computed(() => {
     </template>
 
     <div class="overflow-x-auto">
-      <div class="min-w-[640px]">
+      <div class="min-w-[640px]" role="table" aria-label="Mean absolute error per predictor">
         <!-- header -->
-        <div class="grid grid-cols-[minmax(150px,1.1fr)_minmax(240px,3fr)_repeat(4,minmax(64px,0.6fr))] gap-x-4 px-2 pb-2 text-[9.5px] uppercase tracking-[0.1em] text-dim">
-          <span>Predictor</span>
-          <span class="relative h-3">
+        <div role="row" class="grid grid-cols-[minmax(150px,1.1fr)_minmax(240px,3fr)_repeat(4,minmax(64px,0.6fr))] gap-x-4 px-2 pb-2 text-[9.5px] uppercase tracking-[0.1em] text-dim">
+          <span role="columnheader">Predictor</span>
+          <span role="columnheader" aria-label="MAE with 95% interval, seconds" class="relative h-3">
             <span
               v-for="t in ticks"
               :key="t"
@@ -67,27 +67,28 @@ const separated = computed(() => {
               :style="{ left: pct(t) }"
             >{{ t }}s</span>
           </span>
-          <span class="text-right">RMSE</span>
-          <span class="text-right">Bias</span>
-          <span class="text-right">P95 ms</span>
-          <span class="text-right">n</span>
+          <span role="columnheader" class="text-right">RMSE</span>
+          <span role="columnheader" class="text-right">Bias</span>
+          <span role="columnheader" class="text-right">P95 ms</span>
+          <span role="columnheader" class="text-right">n</span>
         </div>
 
         <!-- rows -->
         <div
           v-for="m in ranked"
           :key="m.predictor_id"
+          role="row"
           class="grid grid-cols-[minmax(150px,1.1fr)_minmax(240px,3fr)_repeat(4,minmax(64px,0.6fr))] gap-x-4 items-center px-2 py-2 border-t border-hair text-[11px]"
           :class="m.predictor_id === best?.predictor_id ? 'bg-raise' : ''"
         >
-          <span class="flex items-center gap-2 min-w-0">
+          <span role="rowheader" class="flex items-center gap-2 min-w-0">
             <span class="size-2 flex-none" :style="{ background: colorMap[m.predictor_id] }" />
             <span class="truncate" :class="m.predictor_id === best?.predictor_id ? 'text-bright' : 'text-main'" :title="m.predictor_id">
               {{ predictorLabel(m.predictor_id) }}
             </span>
           </span>
 
-          <span class="relative h-5" :title="m.mae_ci ? `MAE ${fmt1(m.mae)}s · 95% CI ${fmt1(m.mae_ci.lo)}–${fmt1(m.mae_ci.hi)}s` : `MAE ${fmt1(m.mae)}s`">
+          <span role="cell" class="relative h-5" :title="m.mae_ci ? `MAE ${fmt1(m.mae)}s · 95% CI ${fmt1(m.mae_ci.lo)}–${fmt1(m.mae_ci.hi)}s` : `MAE ${fmt1(m.mae)}s`">
             <!-- gridlines -->
             <span v-for="t in ticks" :key="t" class="absolute inset-y-0 w-px bg-grid" :style="{ left: pct(t) }" />
             <!-- CI bar -->
@@ -108,10 +109,10 @@ const separated = computed(() => {
             >{{ fmt1(m.mae) }}s</span>
           </span>
 
-          <span class="text-right tabular-nums text-main">{{ fmt1(m.rmse) }}</span>
-          <span class="text-right tabular-nums" :class="Math.abs(m.bias) > 30 ? 'text-warn' : 'text-main'">{{ m.bias > 0 ? '+' : '' }}{{ fmt1(m.bias) }}</span>
-          <span class="text-right tabular-nums text-dim">{{ fmtMs(m.latency?.p95_s) }}</span>
-          <span class="text-right tabular-nums text-dim">{{ m.count.toLocaleString() }}</span>
+          <span role="cell" class="text-right tabular-nums text-main">{{ fmt1(m.rmse) }}</span>
+          <span role="cell" class="text-right tabular-nums" :class="Math.abs(m.bias) > 30 ? 'text-warn' : 'text-main'">{{ m.bias > 0 ? '+' : '' }}{{ fmt1(m.bias) }}</span>
+          <span role="cell" class="text-right tabular-nums text-dim">{{ fmtMs(m.latency?.p95_s) }}</span>
+          <span role="cell" class="text-right tabular-nums text-dim">{{ m.count.toLocaleString() }}</span>
         </div>
       </div>
     </div>

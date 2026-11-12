@@ -8,7 +8,7 @@ const router = useRouter()
 
 <template>
   <div class="overflow-x-auto">
-    <table class="rtable">
+    <table class="rtable" aria-label="Jobs">
       <thead>
         <tr>
           <th scope="col">State</th>

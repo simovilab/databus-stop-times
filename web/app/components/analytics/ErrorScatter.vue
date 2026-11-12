@@ -88,6 +88,29 @@ function asPoint(v: unknown): Point | null {
   return v && typeof v === 'object' && 'row' in v ? (v as Point) : null
 }
 
+// Keyboard route to the same action as clicking a dot: the largest misses, one per trip/stop.
+const worstMisses = computed(() => {
+  const seen = new Set<string>()
+  const out: { value: string; label: string; trip_key: string; stop_id: string }[] = []
+  const ranked = props.data
+    .filter((r) => series.value.byId[r.predictor_id] !== undefined && r.trip_key && r.stop_id)
+    .sort((a, b) => Math.abs(b.error_s) - Math.abs(a.error_s))
+  for (const r of ranked) {
+    const value = `${r.trip_key}|${r.stop_id}`
+    if (seen.has(value)) continue
+    seen.add(value)
+    out.push({ value, label: `${predictorLabel(r.predictor_id)}, route ${r.route_id}, stop ${r.stop_id}: ${fmtSignedSeconds(r.error_s)}`, trip_key: r.trip_key, stop_id: r.stop_id })
+    if (out.length === 12) break
+  }
+  return out
+})
+const traceChoice = ref('')
+function onTrace() {
+  const pick = worstMisses.value.find((m) => m.value === traceChoice.value)
+  if (pick) emit('select-trip-stop', pick.trip_key, pick.stop_id)
+  traceChoice.value = ''
+}
+
 const hovered = shallowRef<Point | null>(null)
 function track(v: unknown): Point | null {
   hovered.value = asPoint(v)
@@ -110,7 +133,19 @@ function onClick() {
       Each dot is one prediction. Above the line is <b>late</b>, below is <b>early</b>.
       Click a dot to trace that trip and stop.
     </template>
-    <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events -->
+    <template v-if="worstMisses.length" #actions>
+      <label class="sr-only" for="es-trace">Trace one of the largest misses</label>
+      <select
+        id="es-trace"
+        v-model="traceChoice"
+        class="es__trace"
+        @change="onTrace"
+      >
+        <option value="">Trace a large miss…</option>
+        <option v-for="m in worstMisses" :key="m.value" :value="m.value">{{ m.label }}</option>
+      </select>
+    </template>
+    <!-- Mouse shortcut; the select above is the keyboard equivalent. -->
     <div class="cursor-crosshair" @click="onClick" @mouseleave="hovered = null">
       <BubbleChart
         :data="chartData"
@@ -157,3 +192,12 @@ function onClick() {
     </template>
   </AnalyticsChartCard>
 </template>
+
+<style scoped>
+.es__trace {
+  max-width: 14rem; min-height: 24px; padding: 0 6px; font-size: 11px;
+  background: var(--color-panel); color: var(--color-main); border: 1px solid var(--color-line);
+}
+.es__trace:hover { border-color: var(--color-ref); }
+.es__trace:focus-visible { outline: 1px solid var(--color-accent); outline-offset: 1px; }
+</style>

@@ -30,7 +30,7 @@ const experimentOf = (j: Job) => String((j.config as { experiment?: unknown }).e
     <UAlert v-if="error" color="error" variant="subtle" title="Could not load training runs." :description="error.message" class="mb-3" />
 
     <div v-if="jobs.length" class="panel overflow-x-auto">
-      <table class="rtable">
+      <table class="rtable" aria-label="Training runs">
         <thead>
           <tr>
             <th scope="col">State</th>

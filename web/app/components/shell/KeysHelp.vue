@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The keyboard reference, opened with `?`.
 const open = defineModel<boolean>('open', { default: false })
+const { enabled, set } = useShortcutsEnabled()
 
 const KEYS: ReadonlyArray<{ keys: string[]; does: string }> = [
   ...SECTIONS.map((s) => ({ keys: ['g', s.key], does: `Go to ${s.label}` })),
@@ -20,6 +21,13 @@ const KEYS: ReadonlyArray<{ keys: string[]; does: string }> = [
           <dd>{{ k.does }}</dd>
         </template>
       </dl>
+      <USwitch
+        class="mt-4"
+        :model-value="enabled"
+        label="Single-key shortcuts"
+        description="Turn off if letter keys trigger things by accident. The buttons keep working."
+        @update:model-value="set(Boolean($event))"
+      />
     </template>
   </UModal>
 </template>

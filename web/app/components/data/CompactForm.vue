@@ -101,7 +101,7 @@ async function onSubmit() {
 .cf__warn { display: flex; gap: 8px; align-items: flex-start; font-size: 11px; line-height: 1.6; color: var(--color-main); border-left: 2px solid var(--color-warn); padding: 4px 10px; }
 .cf__warn :deep(svg) { color: var(--color-warn); margin-top: 2px; }
 .cf__bad { font-size: 11px; color: var(--color-err); border-left: 2px solid var(--color-err); padding: 4px 10px; }
-.cf__more { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-dim); }
+.cf__more { min-height: 24px; display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-dim); }
 .cf__more:hover { color: var(--color-main); }
 .cf__chev { transition: transform 0.15s; }
 .cf__chev.open { transform: rotate(90deg); }

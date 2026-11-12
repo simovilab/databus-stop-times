@@ -68,6 +68,21 @@ function tipRows(payload: TipEntry[] | undefined) {
 
 <template>
   <div class="vue-chrts" role="group" :aria-label="ariaLabel">
+    <table class="sr-only">
+      <caption>{{ ariaLabel }}</caption>
+      <thead>
+        <tr>
+          <th scope="col">{{ xLabel ?? 'Bucket' }}</th>
+          <th v-for="s in series" :key="s.key" scope="col">{{ s.name }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="(r, i) in rows" :key="i">
+          <th scope="row">{{ r[xKey] }}</th>
+          <td v-for="s in series" :key="s.key">{{ typeof r[s.key] === 'number' ? yFormatter(r[s.key] as number) : 'no data' }}</td>
+        </tr>
+      </tbody>
+    </table>
     <ul class="flex flex-wrap justify-end gap-x-4 gap-y-1 mb-2 text-[11px]" aria-label="Series (click to hide)">
       <li v-for="s in series" :key="s.key">
         <button

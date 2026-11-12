@@ -103,3 +103,21 @@ The `runs/[id].vue` done view wires `@unovis/vue` charts (horizon-bucket bars,
 convergence lines, head-to-head scatter, error-distribution histograms) through
 the analytics components under `app/components/analytics/`. Both `@unovis/vue`
 and `@unovis/ts` are installed.
+
+## Accessibility
+
+The bar is WCAG 2.2 AA.
+
+- **Keyboard:** every control is reachable and shows one accent focus ring
+  (`:focus-visible`). A skip link leads to `<main>`; after a route change focus moves to
+  `<main>` and the page title is announced. Dialogs and slide-overs trap focus, close on
+  Escape and return focus to the control that opened them. The single-key shortcuts
+  (`g` then a letter, `?`) can be switched off in the keyboard dialog.
+- **Contrast:** text is at least 4.5:1 on the panel, page and raised surfaces in all six
+  palettes (the token pairs are the ones in `assets/css/main.css`). State always carries a
+  word or icon next to its colour.
+- **Charts:** each has an accessible name and a data table for screen readers (the library's
+  own, or the one in `GapLineChart`); the error scatter has a list of the largest misses as
+  the keyboard route to its click-to-trace.
+- **Motion:** `prefers-reduced-motion` stops animation and the palette cross-fade.
+- **Size:** the layout holds at 400 px width and 200% zoom; targets are at least 24 px.

@@ -43,7 +43,7 @@ const lastMae = computed(() => {
 </template>
 
 <style scoped>
-.tt__more { font-size: 11px; color: var(--color-accent); }
+.tt__more { display: inline-block; padding: 4px 0; margin-block: -4px; font-size: 11px; color: var(--color-accent); }
 .tt__more:hover { text-decoration: underline; text-underline-offset: 3px; }
 .tt__empty { padding: 12px 10px; font-size: 11px; color: var(--color-dim); }
 .tt__tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--color-hair); }

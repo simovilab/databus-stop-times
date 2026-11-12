@@ -25,7 +25,7 @@ async function submit() {
 </script>
 
 <template>
-  <div class="si">
+  <main class="si">
     <form class="si__card" novalidate @submit.prevent="submit">
       <p class="si__brand">stoptimes<span class="text-dim">://</span>studio</p>
       <h1 class="si__title">Enter access token</h1>
@@ -50,7 +50,7 @@ async function submit() {
       <UButton type="submit" label="Sign in" size="sm" block class="mt-4" :loading="busy" :disabled="!value.trim()" />
       <p class="si__foot">The token is kept in this tab only and forgotten when the tab closes.</p>
     </form>
-  </div>
+  </main>
 </template>
 
 <style scoped>

@@ -55,7 +55,7 @@ function onRegistered(name: string) {
     </div>
 
     <div v-else-if="datasets.length" class="panel overflow-x-auto">
-      <table class="rtable">
+      <table class="rtable" aria-label="Data sources">
         <thead>
           <tr>
             <th scope="col">Name</th>

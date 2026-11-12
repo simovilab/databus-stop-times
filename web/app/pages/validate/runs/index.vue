@@ -65,7 +65,7 @@ function goTo(id: string) {
 <template>
   <div class="p-3">
     <div class="flex items-center justify-between mb-3">
-      <div class="sec-h flex-1">Run history</div>
+      <h1 class="sec-h flex-1 !my-0">Run history</h1>
       <UButton
         label="Refresh"
         variant="outline"
@@ -92,12 +92,17 @@ function goTo(id: string) {
       <div
         v-for="run in runs"
         :key="run.id"
-        class="panel p-3 cursor-pointer hover:border-accent transition-colors"
+        class="panel p-3 cursor-pointer hover:border-accent focus-within:border-accent transition-colors relative"
         @click="goTo(run.id)"
       >
         <div class="flex items-center gap-2 mb-2">
-          <span :class="ledClass(run.status)" />
-          <span class="text-bright font-mono text-xs truncate" :title="run.id">{{ shortId(run.id) }}</span>
+          <span :class="ledClass(run.status)" aria-hidden="true" />
+          <NuxtLink
+            :to="`/validate/runs/${run.id}`"
+            class="text-bright font-mono text-xs truncate after:absolute after:inset-0 after:content-['']"
+            :title="run.id"
+            @click.stop
+          >{{ shortId(run.id) }}</NuxtLink>
           <span class="ml-auto text-[10px] uppercase tracking-wide text-dim">{{ run.status }}</span>
         </div>
 

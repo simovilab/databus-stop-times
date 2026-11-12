@@ -133,7 +133,7 @@ function clearFilters() {
     </div>
 
     <div v-else-if="shown.length" class="panel overflow-x-auto">
-      <table class="rtable">
+      <table class="rtable" aria-label="Models">
         <thead>
           <tr>
             <th scope="col">Artifact</th>
