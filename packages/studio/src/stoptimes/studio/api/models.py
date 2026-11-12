@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from stoptimes.studio.api.deps import current_user
 from stoptimes.studio.models_service import ModelsError, ModelsService
 from stoptimes.studio.schemas import (
+    CurveResponse,
     Me,
     ModelDetail,
     ModelList,
@@ -59,6 +60,11 @@ async def list_models(
 @router.get("/models/{artifact_id}", response_model=ModelDetail)
 async def get_model(artifact_id: str, service: Service) -> ModelDetail:
     return await _answer(service.detail(artifact_id))
+
+
+@router.get("/models/{artifact_id}/curve", response_model=CurveResponse)
+async def get_curve(artifact_id: str, service: Service) -> CurveResponse:
+    return await _answer(service.curve(artifact_id))
 
 
 @router.post("/models/{artifact_id}/promote", response_model=PromoteResult)

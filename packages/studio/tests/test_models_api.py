@@ -330,3 +330,18 @@ def test_unreachable_registry_is_a_502(make_runner: Callable[..., JobRunner]) ->
         response = client.get("/api/models")
     assert response.status_code == 502
     assert "could not be read" in response.json()["detail"]
+
+
+def test_model_curve(client: TestClient, registry: Path) -> None:
+    curve = {
+        "version": 1, "metric": "mae", "unit": "seconds", "n_estimators": 50,
+        "rounds": [1, 2, 3], "train": [9.0, 8.0, 7.5], "val": [10.0, 9.0, 9.2],
+        "best_round": 2, "stopped_early": True, "n_rounds": 3,
+    }  # fmt: skip
+    (registry / "m1" / "training_curve.json").write_text(json.dumps(curve))
+    body = client.get("/api/models/m1/curve").json()["curve"]
+    assert body["rounds"] == [1, 2, 3] and body["best_round"] == 2 and body["complete"] is True
+    assert client.get("/api/models/m2/curve").json() == {"curve": None}  # no curve saved
+    (registry / "r1" / "training_curve.json").write_text("{broken")
+    assert client.get("/api/models/r1/curve").json() == {"curve": None}
+    assert client.get("/api/models/nope/curve").status_code == 404

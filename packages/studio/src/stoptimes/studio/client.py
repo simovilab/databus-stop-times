@@ -19,6 +19,8 @@ import websockets
 from pydantic import TypeAdapter, ValidationError
 from stoptimes.studio.schemas import (
     TERMINAL_STATES,
+    CurveMessage,
+    CurveResponse,
     DataOptions,
     DatasetDetail,
     DatasetDiagnosis,
@@ -55,7 +57,7 @@ from websockets.exceptions import ConnectionClosed, WebSocketException
 DEFAULT_STUDIO_URL = "http://localhost:8020"
 DEFAULT_LOG_LIMIT = 65536
 
-StreamMessage = LogMessage | StateMessage | ProgressMessage
+StreamMessage = LogMessage | StateMessage | ProgressMessage | CurveMessage
 _MESSAGE = TypeAdapter(StreamMessage)
 
 
@@ -269,6 +271,18 @@ class StudioClient(ApiClient):
         return resp.json()
 
     # ── Capabilities and identity ────────────────────────────────────────────
+
+    async def get_job_curve(self, job_id: str) -> CurveResponse:
+        """GET /api/jobs/{id}/curve."""
+        resp = await self._client.get(f"/api/jobs/{job_id}/curve")
+        _check(resp)
+        return CurveResponse.model_validate(resp.json())
+
+    async def get_model_curve(self, artifact_id: str) -> CurveResponse:
+        """GET /api/models/{id}/curve."""
+        resp = await self._client.get(f"/api/models/{quote(artifact_id, safe='')}/curve")
+        _check(resp)
+        return CurveResponse.model_validate(resp.json())
 
     async def capabilities(self) -> dict[str, Any]:
         """GET /api/capabilities."""

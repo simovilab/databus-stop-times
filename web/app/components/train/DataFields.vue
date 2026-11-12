@@ -1,11 +1,13 @@
 <script setup lang="ts">
 // Builder sections Identity and Data.
-import type { ExperimentJson, NamedOption } from '~/types/api'
+import type { ExperimentJson, NamedOption, TrainDataset } from '~/types/api'
 
 const props = defineProps<{
   nameLocked: boolean
   readonly: boolean
   targets: readonly NamedOption[]
+  datasets: readonly TrainDataset[] | null
+  datasetsLoading: boolean
   errors: Readonly<Record<string, readonly string[]>>
   nameError: string | null
 }>()
@@ -19,6 +21,13 @@ function patch<K extends keyof ExperimentJson>(key: K, value: ExperimentJson[K])
 }
 function patchData(value: Partial<ExperimentJson['data']>) {
   patch('data', { ...draft.value.data, ...value })
+}
+const chosenDatasets = computed(() => draft.value.data.datasets)
+const registered = computed(() => new Set((props.datasets ?? []).map((d) => d.name)))
+const unregistered = computed(() => chosenDatasets.value.filter((n) => !registered.value.has(n)))
+function toggleDataset(name: string) {
+  const on = chosenDatasets.value.includes(name)
+  patchData({ datasets: on ? chosenDatasets.value.filter((n) => n !== name) : [...chosenDatasets.value, name] })
 }
 const routes = computed({
   get: () => draft.value.data.routes ?? [],
@@ -53,8 +62,22 @@ const routes = computed({
       <UFormField :ui="FIELD_UI" label="Sources" help="Agency source ids. At least one source or dataset is needed.">
         <TrainTagList :model-value="draft.data.sources" label="sources" :disabled="readonly" @update:model-value="(v) => patchData({ sources: v })" />
       </UFormField>
-      <UFormField :ui="FIELD_UI" label="Datasets" help="Named datasets in the data catalog.">
-        <TrainTagList :model-value="draft.data.datasets" label="datasets" :disabled="readonly" @update:model-value="(v) => patchData({ datasets: v })" />
+      <UFormField :ui="FIELD_UI" label="Datasets" :help="datasets?.length ? 'Registered frames. A live frame limits the features you can pick.' : 'Named datasets in the data catalog.'">
+        <div v-if="datasetsLoading" class="skel w-48" aria-busy="true" />
+        <div v-else-if="datasets?.length" class="bf__sugg" role="group" aria-label="Datasets">
+          <button v-for="d in datasets" :key="d.name" type="button" class="chip" :class="{ on: chosenDatasets.includes(d.name) }"
+            :title="datasetNote(d)" :aria-pressed="chosenDatasets.includes(d.name)" :disabled="readonly" @click="toggleDataset(d.name)">
+            {{ d.name }}<span class="df__kind">{{ d.live ? 'live' : d.kind }}</span>
+          </button>
+          <button v-for="n in unregistered" :key="n" type="button" class="chip on df__off" title="Not a registered frame. Click to remove."
+            aria-pressed="true" :disabled="readonly" @click="toggleDataset(n)">
+            {{ n }}<span class="df__kind">not registered</span>
+          </button>
+        </div>
+        <template v-else>
+          <TrainTagList :model-value="draft.data.datasets" label="datasets" :disabled="readonly" @update:model-value="(v) => patchData({ datasets: v })" />
+          <p v-if="datasets && !datasets.length" class="bf__note">No frames are registered yet. Build one in Data, or type a dataset name.</p>
+        </template>
       </UFormField>
       <div class="bf__row">
         <UFormField :ui="FIELD_UI" label="From" help="YYYY-MM-DD, optional.">
@@ -72,3 +95,9 @@ const routes = computed({
     </div>
   </section>
 </template>
+
+<style scoped>
+.df__kind { font-size: 10px; color: var(--color-dim); }
+.df__off { border-color: var(--color-warn); }
+.chip:disabled { cursor: default; }
+</style>

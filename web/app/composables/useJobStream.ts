@@ -1,4 +1,5 @@
-import type { Job, JobProgress, JobStreamMessage } from '~/types/api'
+import type { Job, JobProgress, JobStreamMessage, TrainingCurve } from '~/types/api'
+import { mergeCurve } from '~/utils/curve'
 import { TERMINAL_JOB_STATES } from '~/types/api'
 import { LogLines } from '~/utils/logLines'
 
@@ -22,6 +23,9 @@ export function useJobStream(jobId: MaybeRefOrGetter<string>) {
   const logOffset = ref(0) // bytes received so far
   const job = ref<Job | null>(null)
   const progress = ref<JobProgress | null>(null)
+  // Training curve so far. The server replays it from round 1 on every (re)connect;
+  // merging by round makes the replay harmless.
+  const curve = shallowRef<TrainingCurve | null>(null)
   const connected = ref(false)
   const finished = ref(false)
   const missing = ref(false)
@@ -51,6 +55,8 @@ export function useJobStream(jobId: MaybeRefOrGetter<string>) {
       }
     } else if (msg.type === 'progress') {
       progress.value = msg.progress
+    } else if (msg.type === 'curve') {
+      curve.value = mergeCurve(curve.value, msg)
     }
   }
 
@@ -112,11 +118,12 @@ export function useJobStream(jobId: MaybeRefOrGetter<string>) {
     logOffset.value = 0
     job.value = null
     progress.value = null
+    curve.value = null
     finished.value = false
     missing.value = false
   }
 
   onScopeDispose(stop)
 
-  return { lines, lineCount, logVersion, logOffset, job, progress, connected, finished, missing, start, stop, reset }
+  return { lines, lineCount, logVersion, logOffset, job, progress, curve, connected, finished, missing, start, stop, reset }
 }

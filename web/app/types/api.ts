@@ -247,7 +247,38 @@ export interface JobProgressMessage {
   type: 'progress'
   progress: JobProgress
 }
-export type JobStreamMessage = JobLogMessage | JobStateMessage | JobProgressMessage
+/** New training-curve points; the first message after connecting replays every point so far. */
+export interface JobCurveMessage {
+  type: 'curve'
+  /** Rows of `[round, train, val]`; rounds count from 1, `val` is null without validation days. */
+  points: Array<[number, number | null, number | null]>
+  metric: string
+  unit: string
+  n_estimators: number | null
+  final: boolean
+  best_round: number | null
+  stopped_early: boolean
+  n_rounds: number | null
+}
+export type JobStreamMessage = JobLogMessage | JobStateMessage | JobProgressMessage | JobCurveMessage
+
+/** Loss per boosting round (`GET /api/jobs/{id}/curve`, `GET /api/models/{id}/curve`). */
+export interface TrainingCurve {
+  metric: string
+  unit: string
+  n_estimators: number | null
+  rounds: number[]
+  train: Array<number | null>
+  val: Array<number | null> | null
+  best_round: number | null
+  stopped_early: boolean
+  n_rounds: number
+  /** False while the fit is still running. */
+  complete: boolean
+}
+export interface CurveResponse {
+  curve: TrainingCurve | null
+}
 
 /** Uniform error shape thrown by useApi. */
 export interface ApiErrorShape {

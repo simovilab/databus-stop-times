@@ -8,6 +8,7 @@ const id = computed(() => String(route.params.id))
 useHead({ title: () => `${id.value} – models – stoptimes studio` })
 
 const { data: model, error, status, refresh } = useModelDetail(id)
+const { data: curve } = useModelCurve(id)
 const { data: list } = useModelList()
 const { data: pinList } = usePinList()
 const { isViewer } = useSession()
@@ -141,6 +142,8 @@ const promoteOpen = ref(false)
               </table>
             </div>
           </AnalyticsChartCard>
+
+          <JobsTrainingCurve v-if="curve" :curve="curve" :height="240" />
 
           <section class="panel" aria-labelledby="mc-card">
             <div class="panel-header"><h2 id="mc-card" class="micro-label">Model card</h2><span class="text-[10px] text-dim">card.md</span></div>

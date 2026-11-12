@@ -14,13 +14,16 @@ import os
 EVENTS_ENV = "STOPTIMES_JOB_EVENTS"
 
 
-def emit(stage: str, done: int | None = None, total: int | None = None) -> None:
-    """Append a progress event for `stage` (optionally `done` of `total`) to the events file."""
+def emit(stage: str, done: int | None = None, total: int | None = None, **extra: object) -> None:
+    """Append a progress event for `stage` (optionally `done` of `total`) to the events file.
+
+    `extra` keys ride along on the same line (a training curve batch, for example); readers
+    that only want progress ignore them."""
     path = os.environ.get(EVENTS_ENV, "").strip()
     if not path:
         return
     try:
-        line = json.dumps({"stage": stage, "done": done, "total": total})
+        line = json.dumps({"stage": stage, "done": done, "total": total, **extra})
         with open(path, "a", encoding="utf-8") as fh:
             fh.write(line + "\n")
     except Exception:  # noqa: BLE001 - progress must never break the run

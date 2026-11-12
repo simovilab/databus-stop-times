@@ -1,5 +1,5 @@
 import type { NuxtApp } from '#app'
-import type { ModelDetail, ModelList, PinList } from '~/types/api'
+import type { ModelDetail, ModelList, PinList, TrainingCurve } from '~/types/api'
 
 // Navigation paints from what is already loaded; only an explicit refresh goes back
 // to the server. The Models parent page keeps `models` and `pins` mounted while
@@ -41,6 +41,16 @@ export function useModelDetail(id: MaybeRefOrGetter<string>) {
     default: () => null,
     getCachedData: cached
   })
+}
+
+/** `GET /api/models/{id}/curve`: the loss curve saved with the model, or null when it has none. */
+export function useModelCurve(id: MaybeRefOrGetter<string>) {
+  const api = useApi()
+  return useAsyncData<TrainingCurve | null>(
+    () => `model-curve:${toValue(id)}`,
+    () => api.getModelCurve(toValue(id)).then((r) => r.curve).catch(() => null),
+    { default: () => null, getCachedData: cached }
+  )
 }
 
 /** After a promote or rollback: everything that shows pins is out of date. */

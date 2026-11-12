@@ -4,7 +4,9 @@
 
 Options: lines (int), sleep (float, seconds between lines), exit (int),
 result (dict -> result.json in $STOPTIMES_JOB_DIR), last_json (dict printed last),
-events (bool -> progress lines to $STOPTIMES_JOB_EVENTS), ignore_term (bool),
+events (bool -> progress lines to $STOPTIMES_JOB_EVENTS),
+curve (int -> that many training-curve events, one point each, then a final one),
+ignore_term (bool),
 stderr (str printed to stderr).
 """
 
@@ -29,6 +31,18 @@ def main() -> int:
         if opts.get("events") and events:
             with open(events, "a", encoding="utf-8") as fh:
                 fh.write(json.dumps({"stage": "work", "done": i + 1, "total": total}) + "\n")
+        time.sleep(float(opts.get("sleep", 0)))
+    for r in range(1, int(opts.get("curve", 0)) + 1):
+        curve = {
+            "metric": "mae",
+            "unit": "seconds",
+            "n_estimators": 20,
+            "points": [[r, 10.0 / r, 12.0 / r]],
+        }
+        if r == int(opts["curve"]):
+            curve.update(final=True, best_round=max(1, r - 1), stopped_early=True, n_rounds=r)
+        with open(events, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps({"stage": "fit", "done": r, "total": 20, "curve": curve}) + "\n")
         time.sleep(float(opts.get("sleep", 0)))
     if opts.get("stderr"):
         print(opts["stderr"], file=sys.stderr, flush=True)

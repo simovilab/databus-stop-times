@@ -94,6 +94,44 @@ class ProgressMessage(BaseModel):
     progress: JobProgress
 
 
+class TrainingCurve(BaseModel):
+    """Loss per boosting round (rounds count from 1). `val` is null when no validation days
+    were held out. `complete` is false while the fit is still running."""
+
+    metric: str = "mae"
+    unit: str = "seconds"
+    n_estimators: int | None = None
+    rounds: list[int] = Field(default_factory=list)
+    train: list[float | None] = Field(default_factory=list)
+    val: list[float | None] | None = None
+    best_round: int | None = None
+    stopped_early: bool = False
+    n_rounds: int = 0
+    complete: bool = True
+
+
+class CurveResponse(BaseModel):
+    """`GET /api/jobs/{id}/curve` and `GET /api/models/{id}/curve`; `curve` is null when the
+    job or model has none (another family, a job not started, an artifact trained before curves)."""
+
+    curve: TrainingCurve | None = None
+
+
+class CurveMessage(BaseModel):
+    """New curve points since the last message (the first message after connecting carries every
+    point so far). `points` rows are `[round, train, val]`."""
+
+    type: Literal["curve"] = "curve"
+    points: list[list[float | None]]
+    metric: str = "mae"
+    unit: str = "seconds"
+    n_estimators: int | None = None
+    final: bool = False
+    best_round: int | None = None
+    stopped_early: bool = False
+    n_rounds: int | None = None
+
+
 # ---------------------------------------------------------------------------
 # Phase 2: access control (§5) and Models (§4, §6).
 # ---------------------------------------------------------------------------
@@ -341,6 +379,25 @@ class TrainOptions(BaseModel):
     registry: RegistryInfo
     can_run: bool  # directory registry and train package present
     tracking: bool = False  # STOPTIMES_TRACKING is set on the server
+
+
+class TrainDataset(BaseModel):
+    """One registered frame the builder can train on. A live frame (`data frame --live`) holds
+    only some features: `features` lists them. None means the dataset is not restricted here."""
+
+    name: str
+    kind: str
+    live: bool = False
+    features: list[str] | None = None
+    date_start: str | None = None
+    date_end: str | None = None
+    row_count: int | None = None
+
+
+class TrainDatasets(BaseModel):
+    """`GET /api/train/datasets`."""
+
+    datasets: list[TrainDataset]
 
 
 class TrainRunConfig(BaseModel):

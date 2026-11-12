@@ -5,6 +5,7 @@ import type {
   NamedOption,
   ParamValue,
   SplitKind,
+  TrainDataset,
   TrainOptions
 } from '~/types/api'
 import { EXPERIMENT_NAME_PATTERN, RESERVED_EXPERIMENT_NAMES } from '~/types/api'
@@ -122,4 +123,40 @@ export type ExperimentField = (typeof EXPERIMENT_FIELDS)[number]
 
 export function listFromText(text: string): string[] {
   return text.split(/[\s,]+/).map((s) => s.trim()).filter(Boolean)
+}
+
+export interface FeatureAvailability {
+  /** The live frame that limits the choice. */
+  dataset: string
+  names: ReadonlySet<string>
+}
+
+/** The first selected dataset that restricts features (a live frame), as the server's own rule picks it. */
+export function featureAvailability(selected: readonly string[], datasets: readonly TrainDataset[] | null): FeatureAvailability | null {
+  for (const name of selected) {
+    const d = datasets?.find((x) => x.name === name)
+    if (d?.live && d.features) return { dataset: d.name, names: new Set(d.features) }
+  }
+  return null
+}
+
+/** Chosen features the dataset does not have. */
+export function unavailableFeatures(chosen: readonly string[], avail: FeatureAvailability | null): string[] {
+  return avail ? chosen.filter((n) => !avail.names.has(n)) : []
+}
+
+/** A 422 detail (a string or {msg}[]) as one line; null when it holds nothing to show. */
+export function detailText(detail: unknown): string | null {
+  if (typeof detail === 'string') return detail
+  if (!Array.isArray(detail)) return null
+  const msgs = detail.map((d) => (d as { msg?: unknown })?.msg).filter((m): m is string => typeof m === 'string')
+  return msgs.length ? msgs.join('; ') : null
+}
+
+/** One line for a dataset in a picker: kind, live, rows and days when known. */
+export function datasetNote(d: TrainDataset): string {
+  const parts = [d.live ? 'live frame' : d.kind]
+  if (d.row_count != null) parts.push(`${d.row_count.toLocaleString('en-US')} rows`)
+  if (d.date_start && d.date_end) parts.push(`${d.date_start.slice(0, 10)} to ${d.date_end.slice(0, 10)}`)
+  return parts.join(', ')
 }

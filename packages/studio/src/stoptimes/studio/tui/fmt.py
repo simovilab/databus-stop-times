@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 from rich.text import Text
-from stoptimes.studio.schemas import Job, JobProgress, JobState
+from stoptimes.studio.schemas import CurveMessage, Job, JobProgress, JobState, TrainingCurve
 
 STATE_CLASS: dict[JobState, str] = {
     JobState.QUEUED: "status-warn",
@@ -54,6 +54,47 @@ def progress_line(progress: JobProgress | None) -> str:
     if progress.done is not None:
         return f"progress: {progress.stage}  {progress.done}"
     return f"progress: {progress.stage}"
+
+
+def curve_line(curve: TrainingCurve | None) -> str:
+    """One line for a training curve: round, train and validation loss, best round, how it ended."""
+    if curve is None or not curve.rounds:
+        return ""
+    last = len(curve.rounds) - 1
+    cap = f"/{curve.n_estimators}" if curve.n_estimators else ""
+    parts = [
+        f"round {curve.rounds[last]}{cap}",
+        f"train {curve.metric} {seconds(curve.train[last])}",
+    ]
+    if curve.val is not None:
+        parts.append(f"val {seconds(curve.val[last])}")
+        if curve.best_round is not None:
+            best = curve.val[curve.best_round - 1] if curve.best_round <= len(curve.val) else None
+            parts.append(f"best {seconds(best)} at round {curve.best_round}")
+    if curve.complete:
+        parts.append("stopped early" if curve.stopped_early else "all rounds fitted")
+    return "  ".join(parts) + f"  ({curve.unit})"
+
+
+def merge_curve(curve: TrainingCurve | None, message: CurveMessage) -> TrainingCurve:
+    """The curve after applying one stream message (points already held are not repeated)."""
+    base = curve or TrainingCurve(complete=False)
+    seen = set(base.rounds)
+    rows = [r for r in message.points if int(r[0]) not in seen]  # type: ignore[arg-type]
+    has_val = base.val is not None or any(r[2] is not None for r in rows)
+    rounds = [*base.rounds, *(int(r[0]) for r in rows)]  # type: ignore[arg-type]
+    return TrainingCurve(
+        metric=message.metric,
+        unit=message.unit,
+        n_estimators=message.n_estimators or base.n_estimators,
+        rounds=rounds,
+        train=[*base.train, *(r[1] for r in rows)],
+        val=[*(base.val or [None] * len(base.rounds)), *(r[2] for r in rows)] if has_val else None,
+        best_round=message.best_round if message.final else base.best_round,
+        stopped_early=message.stopped_early if message.final else base.stopped_early,
+        n_rounds=len(rounds),
+        complete=message.final or base.complete,
+    )
 
 
 # ── Models ───────────────────────────────────────────────────────────────────

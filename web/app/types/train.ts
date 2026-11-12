@@ -112,6 +112,21 @@ export interface TrainOptions {
   tracking: boolean
 }
 
+/** One registered frame the builder can train on. `features` lists what a live frame holds; null means no restriction known. */
+export interface TrainDataset {
+  name: string
+  kind: string
+  live: boolean
+  features: string[] | null
+  date_start: string | null
+  date_end: string | null
+  row_count: number | null
+}
+
+export interface TrainDatasets {
+  datasets: TrainDataset[]
+}
+
 export interface TrainRunConfig {
   experiment: string
   overwrite: boolean

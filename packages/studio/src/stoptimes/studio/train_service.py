@@ -16,7 +16,7 @@ from typing import Any
 
 from stoptimes.core.registry import RegistryBackend, open_registry
 from stoptimes.core.tracking import tracking_uri
-from stoptimes.studio import experiments, models_cli
+from stoptimes.studio import experiments, models_cli, train_datasets
 from stoptimes.studio.jobs.registry import CLI_PREFIX
 from stoptimes.studio.jobs.train_run import train_installed
 from stoptimes.studio.models_service import registry_info
@@ -27,6 +27,7 @@ from stoptimes.studio.schemas import (
     NamedOption,
     ParamOption,
     RegistryInfo,
+    TrainDatasets,
     TrainOptions,
 )
 
@@ -161,7 +162,8 @@ class TrainService:
 
     async def plan(self, name: str) -> ExperimentPlan:
         path = experiments.path_of(name)
-        experiments.get_experiment(name)  # 404 / 409 before spawning anything
+        doc = experiments.get_experiment(name)  # 404 / 409 before spawning anything
+        await asyncio.to_thread(train_datasets.check_features, doc.experiment)
         try:
             outcome = await models_cli.run_cli(plan_argv(path), PLAN_TIMEOUT_S)
             plan = _parse_plan(outcome.stdout)
@@ -198,3 +200,12 @@ class TrainService:
                 "tracking": tracking_uri() is not None,
             }
         )
+
+    async def datasets(self) -> TrainDatasets:
+        try:
+            found = await asyncio.to_thread(train_datasets.trainable_datasets)
+        except (OSError, ValueError) as exc:
+            raise experiments.ExperimentError(
+                500, f"the data catalog cannot be read: {exc}"
+            ) from None
+        return TrainDatasets(datasets=found)

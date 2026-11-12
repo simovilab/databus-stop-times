@@ -7,6 +7,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from stoptimes.studio.api.deps import current_user, get_runner
+from stoptimes.studio.jobs import curve as curves
 from stoptimes.studio.jobs import files
 from stoptimes.studio.jobs.registry import JobConfigError
 from stoptimes.studio.jobs.runner import (
@@ -16,7 +17,7 @@ from stoptimes.studio.jobs.runner import (
     JobUnavailableError,
 )
 from stoptimes.studio.jobs.store import JobRecord
-from stoptimes.studio.schemas import Job, JobCreate, JobKind, JobList, JobState, Me
+from stoptimes.studio.schemas import CurveResponse, Job, JobCreate, JobKind, JobList, JobState, Me
 
 router = APIRouter(prefix="/api/jobs", tags=["jobs"])
 
@@ -93,3 +94,11 @@ async def get_log(
     path = runner.job_dir(job_id) / files.LOG_FILENAME
     text, next_offset = files.read_log(path, offset, limit)
     return LogChunk(offset=offset, text=text, next_offset=next_offset)
+
+
+@router.get("/{job_id}/curve", response_model=CurveResponse)
+async def get_curve(job_id: str, runner: Runner) -> CurveResponse:
+    """The training curve a job has reported so far (null when it has reported none)."""
+    _get(runner, job_id)
+    path = runner.job_dir(job_id) / files.EVENTS_FILENAME
+    return CurveResponse(curve=curves.read_curve(path))

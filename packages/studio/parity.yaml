@@ -14,7 +14,7 @@ features:
     tui: stoptimes.studio.tui.screens_jobs.JobsScreen
   - id: job-detail
     title: Job detail and live log
-    api: ["GET /api/jobs/{job_id}", "GET /api/jobs/{job_id}/log"]
+    api: ["GET /api/jobs/{job_id}", "GET /api/jobs/{job_id}/log", "GET /api/jobs/{job_id}/curve"]
     web: jobs/[id].vue
     tui: stoptimes.studio.tui.screens_jobs.JobDetailScreen
   - id: job-cancel
@@ -64,7 +64,7 @@ features:
     tui: stoptimes.studio.tui.screens_train.TrainScreen
   - id: experiment-builder
     title: Build and save an experiment
-    api: ["GET /api/experiments/{name}", "PUT /api/experiments/{name}", "GET /api/train/options"]
+    api: ["GET /api/experiments/{name}", "PUT /api/experiments/{name}", "GET /api/train/options", "GET /api/train/datasets"]
     web: train/[name].vue
     tui: stoptimes.studio.tui.screens_builder.BuilderScreen
   - id: experiment-delete
@@ -94,7 +94,7 @@ features:
     tui: stoptimes.studio.tui.screens_models.ModelsScreen
   - id: model-card
     title: Model card
-    api: ["GET /api/models/{artifact_id}"]
+    api: ["GET /api/models/{artifact_id}", "GET /api/models/{artifact_id}/curve"]
     web: models/[id].vue
     tui: stoptimes.studio.tui.screens_card.ModelCardScreen
   - id: pins

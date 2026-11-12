@@ -8,6 +8,7 @@ registry does network I/O) and are cached for `CACHE_TTL_S` per registry URI.
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import re
 import time
@@ -21,6 +22,7 @@ from stoptimes.core.contracts.artifact import METADATA_FILENAME, ArtifactMetadat
 from stoptimes.core.registry import FilesystemRegistry, RegistryBackend, open_registry
 from stoptimes.studio import models_cli, profiles
 from stoptimes.studio.schemas import (
+    CurveResponse,
     HorizonScoreOut,
     ModelDetail,
     ModelList,
@@ -33,11 +35,13 @@ from stoptimes.studio.schemas import (
     RegistryInfo,
     RollbackRequest,
     RollbackResult,
+    TrainingCurve,
 )
 
 logger = logging.getLogger(__name__)
 
 CACHE_TTL_S = 30.0
+CURVE_FILENAME = "training_curve.json"  # written by stoptimes.train.curve
 MLFLOW_PREFIX = "mlflow+"
 NOT_A_DIRECTORY = (
     "promote and rollback edit agency profiles next to a registry directory, like the CLI; "
@@ -208,6 +212,24 @@ class ModelsService:
         if meta is None:
             raise ModelsError(404, f"no artifact {artifact_id!r} in the registry")
         return await self._call(lambda: _detail(meta, reg), "card")  # type: ignore[arg-type,return-value]
+
+    async def curve(self, artifact_id: str) -> CurveResponse:
+        """The training curve saved with the artifact; `curve` is null when it has none."""
+        check_artifact_id(artifact_id)
+        reg = await self.registry()
+        meta = await self._call(lambda: reg.get(artifact_id), "get")
+        if meta is None:
+            raise ModelsError(404, f"no artifact {artifact_id!r} in the registry")
+
+        def _read() -> CurveResponse:
+            path = artifact_dir(reg.local_root(meta), artifact_id) / CURVE_FILENAME  # type: ignore[arg-type]
+            try:
+                raw = json.loads(path.read_text("utf-8"))
+                return CurveResponse(curve=TrainingCurve.model_validate(raw))
+            except (OSError, ValueError):  # absent (another family, an older run) or unreadable
+                return CurveResponse()
+
+        return await self._call(_read, "curve")  # type: ignore[return-value]
 
     async def pins(self, source: str | None) -> PinList:
         directory = profiles.sources_dir()

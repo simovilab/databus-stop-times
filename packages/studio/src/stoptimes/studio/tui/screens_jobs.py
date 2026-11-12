@@ -6,6 +6,7 @@ from rich.text import Text
 from stoptimes.studio.client import describe_error
 from stoptimes.studio.schemas import (
     TERMINAL_STATES,
+    CurveMessage,
     Job,
     JobState,
     LogMessage,
@@ -160,12 +161,14 @@ class JobDetailScreen(Screen):
         super().__init__()
         self.job = job
         self._partial = ""
+        self._curve = None
 
     def compose(self) -> ComposeResult:
         yield Header()
         with Vertical():
             yield Static("", id="job-head", classes="panel")
             yield Static("", id="job-progress")
+            yield Static("", id="job-curve")
             yield RichLog(id="job-log", wrap=True, markup=False, highlight=False)
             yield Static("", id="job-result")
             yield Static("", id="status-line")
@@ -221,6 +224,9 @@ class JobDetailScreen(Screen):
                     self._write_log(msg.text)
                 elif isinstance(msg, StateMessage):
                     self._show_job(msg.job)
+                elif isinstance(msg, CurveMessage):
+                    self._curve = fmt.merge_curve(self._curve, msg)
+                    self.query_one("#job-curve", Static).update(fmt.curve_line(self._curve))
                 elif isinstance(msg, ProgressMessage):
                     self.query_one("#job-progress", Static).update(fmt.progress_line(msg.progress))
         except Exception as exc:  # noqa: BLE001 - shown to the user, not raised

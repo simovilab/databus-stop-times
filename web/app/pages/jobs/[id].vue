@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Job } from '~/types/api'
+import type { Job, TrainingCurve } from '~/types/api'
 import { ApiError } from '~/composables/useApi'
 
 const route = useRoute()
@@ -13,7 +13,21 @@ const { data: fetched, error: fetchError, refresh } = useAsyncData<Job | null>(
   { default: () => null }
 )
 
+// A train.run job draws its loss curve. The stream replays every point on each (re)connect;
+// this first fetch only fills the chart before the socket is up.
+const isTrain = computed(() => (fetched.value?.kind ?? stream.job.value?.kind) === 'train.run')
+const { data: fetchedCurve } = useAsyncData<TrainingCurve | null>(
+  () => `job-curve:${id.value}`,
+  () => api.getJobCurve(id.value).then((r) => r.curve).catch(() => null),
+  { default: () => null, watch: [id] }
+)
+
 const stream = useJobStream(id)
+const curve = computed<TrainingCurve | null>(() => {
+  const live = stream.curve.value
+  const first = fetchedCurve.value
+  return live && (!first || live.rounds.length >= first.rounds.length) ? live : first
+})
 onMounted(() => stream.start())
 watch(id, () => {
   stream.reset()
@@ -72,6 +86,8 @@ const { isViewer } = useSession()
         <JobsCancelControl v-else-if="live" :job-id="job.id" @cancelled="onCancelled" @gone="() => refresh()" />
       </header>
 
+      <JobsTrainingCurve v-if="isTrain" :curve="curve" :live="live" :waiting="job.state === 'queued'" class="jd__curve" />
+
       <div class="jd__grid">
         <div class="jd__side">
           <section class="panel p-3">
@@ -117,6 +133,7 @@ const { isViewer } = useSession()
 .jd__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px 16px; margin-bottom: 12px; }
 .jd__title { font-size: 18px; color: var(--color-bright); font-weight: 600; overflow-wrap: anywhere; }
 .jd__sub { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 3px; font-size: 11px; color: var(--color-dim); }
+.jd__curve { margin-bottom: 12px; }
 .jd__grid { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
 .jd__side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .jd__log { height: 70vh; min-height: 320px; min-width: 0; }

@@ -152,3 +152,60 @@ def test_no_val_days_without_an_explicit_round_count_is_an_error(frame_dir, tmp_
             registry_dir=tmp_path / "r",
             dataset_dir=frame_dir,
         )
+
+
+def test_training_curve_is_persisted_and_streamed(frame_dir, tmp_path, monkeypatch):
+    import json
+
+    from stoptimes.train.curve import CURVE_FILENAME
+
+    events = tmp_path / "events.jsonl"
+    monkeypatch.setenv("STOPTIMES_JOB_EVENTS", str(events))
+    registry = tmp_path / "registry"
+    meta = run_experiment(_experiment(), registry_dir=registry, dataset_dir=frame_dir)
+    curve = json.loads((registry / meta.artifact_id / CURVE_FILENAME).read_text())
+    n = curve["n_rounds"]
+    assert curve["metric"] == "mae" and curve["rounds"] == list(range(1, n + 1))
+    assert len(curve["train"]) == len(curve["val"]) == n and curve["n_estimators"] == 40
+    assert curve["best_round"] == int(meta.metrics["best_iteration"]) + 1
+    assert curve["val"][curve["best_round"] - 1] == pytest.approx(
+        meta.metrics["val_mae_seconds"], rel=1e-3
+    )
+    lines = [json.loads(x) for x in events.read_text().splitlines()]
+    batches = [x["curve"] for x in lines if "curve" in x]
+    streamed = [p for b in batches for p in b["points"]]
+    assert [p[0] for p in streamed] == curve["rounds"]  # nothing lost, nothing repeated
+    assert batches[-1]["final"] is True and batches[-1]["best_round"] == curve["best_round"]
+    assert curve["stopped_early"] == (n < 40)
+    with open(registry / meta.artifact_id / "model.pkl", "rb") as fh:
+        assert pickle.load(fh).get_params()["callbacks"] is None
+
+
+def test_curve_without_val_days_has_only_the_train_loss(frame_dir, tmp_path):
+    from stoptimes.train.curve import read_curve
+
+    frame = pd.read_parquet(frame_dir / "live.parquet")
+    frame[frame.split == "train"].to_parquet(frame_dir / "live.parquet", index=False)
+    exp = _experiment()
+    exp.model.params["early_stopping_rounds"] = 0
+    meta = run_experiment(exp, registry_dir=tmp_path / "r", dataset_dir=frame_dir)
+    curve = read_curve(tmp_path / "r" / meta.artifact_id)
+    assert curve["val"] is None and curve["best_round"] is None
+    assert curve["n_rounds"] == 40 and not curve["stopped_early"]
+
+
+def test_recorder_throttles_and_always_sends_the_last_round():
+    from stoptimes.train.curve import CurveRecorder
+
+    sent = []
+    now = [0.0]
+    rec = CurveRecorder(
+        100, has_val=True, interval_s=1.0, sink=lambda *a, **k: sent.append((a, k)), clock=lambda: now[0]
+    )
+    for i in range(100):
+        now[0] += 0.1
+        rec.after_iteration(None, i, {"validation_0": {"mae": [1.0]}, "validation_1": {"mae": [2.0]}})
+    curve = rec.finish(97, early_stopping=True)
+    assert 5 < len(sent) < 20  # ~ one per simulated second, not one per round
+    assert sent[-1][1]["curve"]["final"] and sum(len(k["curve"]["points"]) for _, k in sent) == 100
+    assert curve["best_round"] == 98 and not curve["stopped_early"]

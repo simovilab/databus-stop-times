@@ -17,6 +17,7 @@ from stoptimes.studio.schemas import (
     ExperimentPlan,
     ExperimentPut,
     Me,
+    TrainDatasets,
     TrainOptions,
 )
 from stoptimes.studio.train_service import TrainService
@@ -85,5 +86,13 @@ async def experiment_plan(name: str, service: Service) -> ExperimentPlan:
 async def train_options(service: Service) -> TrainOptions:
     try:
         return await service.options()
+    except experiments.ExperimentError as exc:
+        raise _fail(exc) from None
+
+
+@router.get("/train/datasets", response_model=TrainDatasets)
+async def train_datasets(service: Service) -> TrainDatasets:
+    try:
+        return await service.datasets()
     except experiments.ExperimentError as exc:
         raise _fail(exc) from None

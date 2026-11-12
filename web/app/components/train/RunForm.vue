@@ -20,7 +20,7 @@ onMounted(async () => {
   try {
     plan.value = await api.getExperimentPlan(props.name)
   } catch (e) {
-    loadError.value = e instanceof ApiError ? e.message : 'Could not read the plan.'
+    loadError.value = e instanceof ApiError ? ((e.status === 422 && detailText(e.detail)) || e.message) : 'Could not read the plan.'
   }
 })
 

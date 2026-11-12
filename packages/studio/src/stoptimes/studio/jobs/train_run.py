@@ -15,10 +15,11 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
+import yaml
 from pydantic import ValidationError
 from stoptimes.core.registry import FilesystemRegistry, open_registry
 from stoptimes.core.tracking import tracking_uri
-from stoptimes.studio import experiments
+from stoptimes.studio import experiments, train_datasets
 from stoptimes.studio.config import experiments_dir
 from stoptimes.studio.jobs.files import LOG_FILENAME
 from stoptimes.studio.jobs.registry import CLI_PREFIX, BuildContext, BuiltCommand, JobConfigError
@@ -70,6 +71,20 @@ def _read_experiment(ctx: BuildContext, name: str) -> str:
     return source.read_text(encoding="utf-8")
 
 
+def _check_features(text: str) -> None:
+    """Refuse features the experiment's live frame lacks, before a job is created."""
+    try:
+        raw = yaml.safe_load(text)
+    except yaml.YAMLError:
+        return  # the CLI reports a file it cannot read
+    if not isinstance(raw, dict):
+        return
+    try:
+        train_datasets.check_features(raw)
+    except experiments.ExperimentError as exc:
+        raise JobConfigError(exc.detail) from None
+
+
 def build_train_run(config: Mapping[str, Any], ctx: BuildContext) -> BuiltCommand:
     try:
         cfg = TrainRunConfig.model_validate(dict(config))
@@ -78,6 +93,7 @@ def build_train_run(config: Mapping[str, Any], ctx: BuildContext) -> BuiltComman
     root = _registry_directory(ctx)
     track = _track_args(cfg.track)
     text = _read_experiment(ctx, cfg.experiment)
+    _check_features(text)
     copy = Path(ctx.job_dir) / EXPERIMENT_COPY
     argv = [*CLI_PREFIX, "train", "run", str(copy), "--registry", str(root), "--json", *track]
     if cfg.overwrite:

@@ -11,6 +11,9 @@ const router = useRouter()
 const route = useRoute()
 const { isViewer } = useSession()
 const { data: list } = useExperimentList()
+const { data: datasetList, status: datasetStatus } = useTrainDatasets()
+const datasets = computed(() => datasetList.value?.datasets ?? null)
+const availability = computed(() => featureAvailability(draft.value.data.datasets, datasets.value))
 
 const isNew = computed(() => props.doc === null)
 const draft = ref<ExperimentJson>(cloneDeep(props.doc?.experiment ?? blankExperiment(props.options)))
@@ -63,7 +66,7 @@ async function checkPlan() {
   try {
     plan.value = await api.getExperimentPlan(props.doc.name)
   } catch (e) {
-    planError.value = e instanceof ApiError ? e.message : 'Could not read the plan.'
+    planError.value = e instanceof ApiError ? ((e.status === 422 && detailText(e.detail)) || e.message) : 'Could not read the plan.'
   } finally {
     planBusy.value = false
   }
@@ -121,9 +124,9 @@ function started(job: Job) {
 
     <div class="bld__grid">
       <form class="bld__main" novalidate @submit.prevent="save">
-        <TrainDataFields v-model="draft" :name-locked="!isNew" :readonly="readonly" :targets="options.targets" :errors="fields" :name-error="nameError" />
+        <TrainDataFields v-model="draft" :datasets="datasets" :datasets-loading="datasetStatus === 'pending'" :name-locked="!isNew" :readonly="readonly" :targets="options.targets" :errors="fields" :name-error="nameError" />
         <TrainModelFields v-model="draft.model" :families="options.families" :readonly="readonly" :errors="fields.model ?? none" />
-        <TrainFeatureFields v-model="draft.features" :all="options.features" :readonly="readonly" :errors="fields.features ?? none" />
+        <TrainFeatureFields v-model="draft.features" :all="options.features" :availability="availability" :readonly="readonly" :errors="fields.features ?? none" />
         <TrainSplitFields v-model="draft" :split-kinds="options.split_kinds" :baselines="options.baselines" :readonly="readonly" :errors="fields" />
       </form>
       <TrainSidePanel :yaml="yaml" :plan="plan" :plan-error="planError" :plan-busy="planBusy" :can-plan="!isNew" @plan="checkPlan" />

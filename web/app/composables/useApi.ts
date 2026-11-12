@@ -8,6 +8,7 @@ import type {
   CreateRunResponse,
   ApiErrorShape,
   Capabilities,
+  CurveResponse,
   Job,
   JobCreate,
   JobKind,
@@ -27,6 +28,7 @@ import type {
   ExperimentJson,
   ExperimentList,
   ExperimentPlan,
+  TrainDatasets,
   TrainOptions,
   DatasetList,
   DatasetDetail,
@@ -144,6 +146,9 @@ export function useApi() {
     createJob: (body: JobCreate) => request<Job>('/api/jobs', { method: 'POST', body }),
     cancelJob: (id: string) =>
       request<Job>(`/api/jobs/${encodeURIComponent(id)}/cancel`, { method: 'POST' }),
+    getJobCurve: (id: string) => request<CurveResponse>(`/api/jobs/${encodeURIComponent(id)}/curve`),
+    getModelCurve: (artifactId: string) =>
+      request<CurveResponse>(`/api/models/${encodeURIComponent(artifactId)}/curve`),
     getJobLog: (id: string, offset = 0, limit?: number) =>
       request<LogChunk>(`/api/jobs/${encodeURIComponent(id)}/log`, { query: { offset, limit } }),
 
@@ -167,6 +172,7 @@ export function useApi() {
     },
     getExperimentPlan: (name: string) => request<ExperimentPlan>(`/api/experiments/${encodeURIComponent(name)}/plan`),
     getTrainOptions: () => request<TrainOptions>('/api/train/options'),
+    getTrainDatasets: () => request<TrainDatasets>('/api/train/datasets'),
 
     // ── Data (phase 4) ──
     listDatasets: () => request<DatasetList>('/api/datasets'),

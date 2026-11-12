@@ -296,7 +296,7 @@ def _train_and_score(
     es = test if fold.es_is_test else frame[frame["split"] == "es"]
     if fit.empty or es.empty or test.empty:
         raise ValueError(f"fold {fold.name}: empty fit/early-stopping/test rows")
-    model = _fit(fit, es, features, params, seed)
+    model, _ = _fit(fit, es, features, params, seed)
     pred = np.asarray(model.predict(test[features]), dtype=float)
     row: dict[str, Any] = {
         "fold": fold.name,

@@ -41,6 +41,7 @@ from stoptimes.core.contracts.artifact import (
 from stoptimes.core.contracts.experiment import DataSelection, Experiment
 from stoptimes.core.features.live import LIVE_FEATURES
 from stoptimes.core.jobevents import emit
+from stoptimes.train.curve import CurveRecorder, write_curve
 from stoptimes.train.live_frame import LIVE_ASSETS_MANIFEST, TARGET_COLUMN
 
 __all__ = ["HORIZON_EDGES_S", "locate_live_frame", "run_live_experiment"]
@@ -102,13 +103,25 @@ def _verified_assets(assets_dir: Path, manifest: dict[str, Any]) -> dict[str, by
 
 
 def _fit(
-    train: pd.DataFrame, val: pd.DataFrame, features: list[str], params: dict[str, Any], seed: int
-) -> Any:
+    train: pd.DataFrame,
+    val: pd.DataFrame,
+    features: list[str],
+    params: dict[str, Any],
+    seed: int,
+    *,
+    record: bool = False,
+) -> tuple[Any, dict[str, Any] | None]:
+    """The fitted model and, with *record*, its training curve (train and val MAE per round)."""
     from xgboost import XGBRegressor
 
     rest, cap, patience, n_jobs = _split_params(params)
     rest.setdefault("objective", "reg:absoluteerror")
+    y_train = train[TARGET_COLUMN].to_numpy(np.float32)
     eval_set = [] if val.empty else [(val[features], val[TARGET_COLUMN].to_numpy(np.float32))]
+    recorder = None
+    if record:
+        recorder = CurveRecorder(cap, has_val=bool(eval_set), objective=str(rest["objective"]))
+        eval_set = [(train[features], y_train), *eval_set]  # early stopping watches the last set
     model = XGBRegressor(
         n_estimators=cap,
         early_stopping_rounds=patience if patience > 0 else None,
@@ -116,15 +129,15 @@ def _fit(
         tree_method="hist",
         random_state=seed,
         n_jobs=n_jobs if n_jobs is not None else 4,
+        callbacks=[recorder] if recorder is not None else None,
         **rest,
     )
-    model.fit(
-        train[features],
-        train[TARGET_COLUMN].to_numpy(np.float32),
-        eval_set=eval_set or None,
-        verbose=False,
-    )
-    return model
+    model.fit(train[features], y_train, eval_set=eval_set or None, verbose=False)
+    if recorder is None:
+        return model, None
+    model.set_params(callbacks=None)  # the artifact is pickled: it must not carry the recorder
+    best = int(model.best_iteration) if patience > 0 and not val.empty else None
+    return model, recorder.finish(best, early_stopping=patience > 0)
 
 
 def run_live_experiment(
@@ -171,7 +184,7 @@ def run_live_experiment(
         raise ValueError(f"features {features} need assets {absent} missing from {assets_dir}")
 
     emit("fit")
-    model = _fit(train, val, features, params, experiment.seed)
+    model, curve = _fit(train, val, features, params, experiment.seed, record=True)
     model.required_features = features
     scalar: dict[str, float] = {}
     emit("score")
@@ -238,7 +251,7 @@ def run_live_experiment(
 
     card = render_card(meta, baseline_metrics={}, notes=notes)
     emit("write artifact")
-    _write_live_artifact(model, meta, assets, registry, card, overwrite=overwrite)
+    _write_live_artifact(model, meta, assets, registry, card, overwrite=overwrite, curve=curve)
     log_training(tracker, meta, registry, card=card, experiment=experiment)
     return meta
 
@@ -309,6 +322,7 @@ def _write_live_artifact(
     card: str,
     *,
     overwrite: bool = False,
+    curve: dict[str, Any] | None = None,
 ) -> None:
     with registry.staged(meta.artifact_id, overwrite=overwrite) as tmp_dir:
         with open(tmp_dir / meta.model_filename, "wb") as fh:
@@ -317,3 +331,5 @@ def _write_live_artifact(
             write_asset(tmp_dir, meta.assets[name].file, data)
         write_metadata(meta, tmp_dir)
         (tmp_dir / "card.md").write_text(card, encoding="utf-8")
+        if curve is not None:
+            write_curve(tmp_dir, curve)

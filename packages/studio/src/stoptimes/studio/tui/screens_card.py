@@ -66,6 +66,7 @@ class ModelCardScreen(Screen):
         with VerticalScroll():
             yield Static("loading...", id="card-facts", classes="panel")
             yield Static("", id="card-actions")
+            yield Static("", id="card-curve")
             yield Static("SCORES BY HORIZON (MAE, seconds)", classes="micro-label")
             yield DataTable(id="scores-table", cursor_type="none", zebra_stripes=False)
             yield Markdown("", id="card-markdown")
@@ -92,8 +93,17 @@ class ModelCardScreen(Screen):
         self.detail = detail
         self.query_one("#card-facts", Static).update(facts_text(detail))
         self._fill_scores(detail)
+        await self._show_curve()
         text = detail.card or "_This model has no card._"
         await self.query_one(Markdown).update(text)
+
+    async def _show_curve(self) -> None:
+        try:
+            curve = (await self.app.client.get_model_curve(self.artifact_id)).curve  # type: ignore[attr-defined]
+        except Exception:  # noqa: BLE001 - the curve is a bonus; the card stands without it
+            curve = None
+        line = fmt.curve_line(curve)
+        self.query_one("#card-curve", Static).update(f"training: {line}" if line else "")
 
     def _fill_scores(self, detail: ModelDetail) -> None:
         table = self.query_one(DataTable)
