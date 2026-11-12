@@ -57,15 +57,6 @@ async def test_section_navigation_and_help(fake_client):
         assert not isinstance(app.screen, HelpScreen)
 
 
-async def test_placeholders_name_their_phase(fake_client):
-    app = StudioApp(client=fake_client)
-    async with app.run_test() as pilot:
-        for key, phase in (("2", "phase 4"),):
-            await pilot.press(key)
-            await pilot.pause()
-            assert phase in str(app.screen.query_one("#placeholder", Static).render())
-
-
 async def test_validate_opens_val_console(fake_client):
     from stoptimes.val.tui.screens import ConsoleScreen, TelemetryScreen
 

@@ -7,6 +7,7 @@ from typing import Any
 from stoptimes.studio.client import describe_error
 from stoptimes.studio.schemas import JobState
 from stoptimes.studio.tui import access
+from stoptimes.studio.tui.screens_data import DataScreen
 from stoptimes.studio.tui.screens_models import ModelsScreen
 from stoptimes.studio.tui.screens_train import TrainScreen
 from textual.app import ComposeResult
@@ -108,10 +109,6 @@ class PlaceholderScreen(Screen):
         yield Footer()
 
 
-class DataScreen(PlaceholderScreen):
-    SECTION, PHASE = "Data", 4
-
-
 class HelpScreen(ModalScreen[None]):
     BINDINGS = [Binding("escape,question_mark,q", "dismiss", "Close")]
 
@@ -122,6 +119,11 @@ class HelpScreen(ModalScreen[None]):
             f"{sections}\n\nValidate\n  {VALIDATE_KEYS}\n\n"
             "Jobs\n  Enter open job   n new job   s state filter   r refresh\n"
             "  In a job: c cancel   End jump to latest   Esc back\n\n"
+            "Data\n  Enter open   n register   d remove   b build   c recorders   r refresh\n"
+            "  In a dataset: g diagnose   r refresh   Esc back\n"
+            "  In build: F5 arrivals   F6 frame   Ctrl+S start   In recorders: c compact\n"
+            "  Remove asks you to type the name; only the catalog entry goes.\n"
+            "  Compact is a dry run unless you untick it; a real run writes to the store.\n\n"
             "Train\n  Enter open   n new   d delete   p plan   t run   R runs   r refresh\n"
             "  In the builder: Ctrl+S save   Esc back   In runs: Enter job   m model card\n"
             "  Delete asks you to type the name. A viewer token can look, not change.\n\n"

@@ -12,7 +12,7 @@ from stoptimes.studio.schemas import (
     ProgressMessage,
     StateMessage,
 )
-from stoptimes.studio.tui import fmt
+from stoptimes.studio.tui import data_render, fmt
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Vertical
@@ -190,6 +190,9 @@ class JobDetailScreen(Screen):
         if job.error:
             result.update(f"error: {job.error}")
             result.set_classes("status-err")
+        elif (text := data_render.result_text(job)) is not None:
+            result.update(text)
+            result.set_classes("status-ok")
         elif job.result:
             result.update("result: " + ", ".join(f"{k}={v}" for k, v in job.result.items()))
             result.set_classes("status-ok")

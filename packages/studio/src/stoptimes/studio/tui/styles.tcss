@@ -70,7 +70,7 @@ HelpScreen, ConfirmScreen {
     height: auto;
 }
 
-PromoteModal, RollbackModal, RunModal, DeleteExperimentModal {
+PromoteModal, RollbackModal, RunModal, DeleteExperimentModal, RemoveDatasetModal {
     align: center middle;
 }
 
@@ -89,4 +89,33 @@ PromoteModal, RollbackModal, RunModal, DeleteExperimentModal {
 #action-buttons {
     height: auto;
     margin-top: 1;
+}
+
+#datasets-table, #recorders-table {
+    height: 1fr;
+}
+
+#recorders-table {
+    max-height: 12;
+}
+
+#recorder-detail {
+    height: 1fr;
+    padding: 0 1;
+}
+
+#coverage-table {
+    height: auto;
+}
+
+#ds-spark {
+    color: $et-accent;
+}
+
+#build-tabs {
+    height: 1fr;
+}
+
+.build-form {
+    padding: 0 1;
 }
