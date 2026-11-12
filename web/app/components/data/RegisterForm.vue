@@ -8,8 +8,9 @@ import { DATASET_NAME_PATTERN, RESERVED_DATASET_NAMES } from '~/types/api'
 const emit = defineEmits<{ registered: [name: string]; close: [] }>()
 const api = useApi()
 const { data: options } = useDataOptions()
+const { data: caps } = useCapabilities()
 
-const FIELDS = ['name', 'location', 'source', 'kind', 'format', 'observation_kind', 'mapping', 'start_date', 'end_date', 'overwrite'] as const
+const FIELDS = ['name', 'location', 'url', 'file', 'source', 'kind', 'format', 'observation_kind', 'mapping', 'start_date', 'end_date', 'overwrite'] as const
 const FIELD_UI = { label: 'field-label !mb-1', help: 'text-[10px] text-dim', error: 'text-[11px]' }
 
 const KINDS = [
@@ -20,6 +21,11 @@ const KINDS = [
 const OBS_KINDS = [
   { label: 'Vehicle positions', value: 'vehicle_position' },
   { label: 'Trip updates', value: 'trip_update' }
+] as const
+const WAYS = [
+  { label: 'Server path', value: 'path' },
+  { label: 'Upload a zip', value: 'upload' },
+  { label: 'From a URL', value: 'url' }
 ] as const
 const AUTO = 'auto'
 
@@ -39,6 +45,13 @@ const formats = computed(() => [{ label: 'Detect from the location', value: AUTO
 const sources = computed(() => options.value?.sources ?? [])
 watch(sources, (s) => { if (!draft.value.source && s.length) draft.value.source = s[0]! }, { immediate: true })
 
+const way = ref<'path' | 'upload' | 'url'>('path')
+const zip = ref<File | null>(null)
+const zipUrl = ref('')
+const progress = ref<number | null>(null)
+const intake = ref<{ tooBig: string | null } | null>(null)
+const isStatic = computed(() => draft.value.kind === 'static')
+const byPath = computed(() => !isStatic.value || way.value === 'path')
 const isObs = computed(() => draft.value.kind === 'observations')
 const showMapping = computed(() => isObs.value && draft.value.format === 'avl_csv')
 const showDates = computed(() => isObs.value && draft.value.format === 'archive_parquet')
@@ -75,12 +88,30 @@ function body(): Record<string, unknown> {
   return b
 }
 
+async function create() {
+  const d = draft.value
+  const opts = { source: d.source.trim(), overwrite: d.overwrite }
+  if (isStatic.value && way.value === 'upload' && zip.value) {
+    progress.value = 0
+    return api.uploadDataset(d.name.trim(), zip.value, opts, (f) => { progress.value = f })
+  }
+  if (isStatic.value && way.value === 'url') {
+    return api.fetchDataset({ name: d.name.trim(), source: opts.source, url: zipUrl.value.trim(), overwrite: d.overwrite })
+  }
+  return api.registerDataset(body() as unknown as DatasetRegister)
+}
+
 async function submit() {
   if (busy.value || nameProblem.value) return
-  busy.value = true
   errors.value = { fields: {}, general: [] }
+  if (isStatic.value && way.value === 'upload' && !zip.value) {
+    errors.value = { fields: { file: ['Choose a zip file first.'] }, general: [] }
+    return
+  }
+  if (isStatic.value && way.value === 'upload' && intake.value?.tooBig) return
+  busy.value = true
   try {
-    const created = await api.registerDataset(body() as unknown as DatasetRegister)
+    const created = await create()
     await refreshDatasets()
     emit('registered', created.name)
   } catch (e) {
@@ -88,6 +119,7 @@ async function submit() {
     else errors.value = { fields: {}, general: [e instanceof ApiError ? e.message : 'Could not register the dataset.'] }
   } finally {
     busy.value = false
+    progress.value = null
   }
 }
 </script>
@@ -98,13 +130,23 @@ async function submit() {
       <UInput v-model="draft.name" size="sm" autocomplete="off" spellcheck="false" class="w-full" />
     </UFormField>
 
-    <UFormField :ui="FIELD_UI" label="Location" name="location" required :error="err('location')" help="A path, an s3:// URI or a feed URL. It is read from there; nothing is copied.">
+    <UFormField v-if="isStatic" :ui="FIELD_UI" name="way">
+      <URadioGroup v-model="way" :items="[...WAYS]" orientation="horizontal" size="sm" legend="How to add the static GTFS" />
+    </UFormField>
+
+    <UFormField v-if="byPath" :ui="FIELD_UI" label="Location" name="location" required :error="err('location')" help="A path, an s3:// URI or a feed URL. It is read from there; nothing is copied.">
       <UInput v-model="draft.location" size="sm" autocomplete="off" spellcheck="false" class="w-full" />
     </UFormField>
+
+    <DataStaticIntake
+      v-if="isStatic && !byPath" ref="intake" v-model:file="zip" v-model:url="zipUrl" :mode="way as 'upload' | 'url'"
+      :max-mb="way === 'upload' ? (caps?.max_upload_mb ?? null) : null" :file-error="err('file')" :url-error="err('url')" :progress="progress"
+    />
 
     <UFormField :ui="FIELD_UI" label="Source" name="source" required :error="err('source')" help="The agency this data belongs to.">
       <USelect v-if="sources.length" v-model="draft.source" size="sm" :items="sources" class="w-full" />
       <UInput v-else v-model="draft.source" size="sm" autocomplete="off" spellcheck="false" class="w-full" />
+      <p v-if="!sources.length && options" class="rg__none">No agencies yet. <NuxtLink to="/data/agencies" class="text-accent hover:underline">Add one</NuxtLink>, or type a name.</p>
     </UFormField>
 
     <div class="rg__row">
@@ -145,7 +187,7 @@ async function submit() {
 
     <div class="rg__actions">
       <UButton label="Close" color="neutral" variant="ghost" size="sm" @click="emit('close')" />
-      <UButton type="submit" label="Register" icon="i-lucide-database" size="sm" :loading="busy" :disabled="!!nameProblem" />
+      <UButton type="submit" :label="isStatic && way !== 'path' ? (way === 'upload' ? 'Upload' : 'Fetch') : 'Register'" :icon="isStatic && way === 'upload' ? 'i-lucide-upload' : 'i-lucide-database'" size="sm" :loading="busy" :disabled="!!nameProblem" />
     </div>
   </form>
 </template>
@@ -156,6 +198,7 @@ async function submit() {
 @media (max-width: 480px) { .rg__row { grid-template-columns: 1fr; } }
 .rg__check { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--color-main); cursor: pointer; }
 .rg__box { accent-color: var(--color-accent); }
+.rg__none { margin-top: 4px; font-size: 10px; color: var(--color-dim); }
 .rg__bad { font-size: 11px; color: var(--color-err); border-left: 2px solid var(--color-err); padding: 4px 10px; }
 .rg__actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 6px; border-top: 1px solid var(--color-hair); }
 </style>

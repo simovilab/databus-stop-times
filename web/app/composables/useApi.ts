@@ -35,6 +35,10 @@ import type {
   DatasetDiagnosis,
   DatasetSummary,
   DatasetRegister,
+  DatasetFetch,
+  SourceDoc,
+  FeedCheck,
+  FeedCheckRequest,
   DataOptions,
   RecorderList,
   RecorderStatus
@@ -90,6 +94,39 @@ function getFetcher(baseURL: string): Fetcher {
     cached = { base: baseURL, fetcher: $fetch.create({ baseURL }) }
   }
   return cached.fetcher
+}
+
+function uploadZip(
+  baseURL: string,
+  token: string | null,
+  name: string,
+  file: File,
+  q: { source: string; overwrite: boolean },
+  onProgress?: (fraction: number) => void
+): Promise<DatasetSummary> {
+  const query = new URLSearchParams({ source: q.source, overwrite: String(q.overwrite) })
+  const url = `${baseURL.replace(/\/$/, '')}/api/datasets/${encodeURIComponent(name)}/file?${query}`
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open('PUT', url)
+    xhr.setRequestHeader('Content-Type', 'application/zip')
+    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`)
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total) }
+    xhr.onerror = () => reject(new ApiError({ status: null, message: 'API unreachable', detail: null, url }))
+    xhr.onload = () => {
+      let body: unknown = null
+      try { body = JSON.parse(xhr.responseText) } catch { /* not JSON */ }
+      if (xhr.status >= 200 && xhr.status < 300) return resolve(body as DatasetSummary)
+      const detail = (body as { detail?: unknown } | null)?.detail ?? body
+      const message =
+        xhr.status === 403 ? 'Your access is read-only, so the server refused this action.'
+        : xhr.status === 413 ? (typeof detail === 'string' ? detail : 'The upload is larger than the server allows.')
+        : typeof detail === 'string' ? detail
+        : `${xhr.statusText || 'request failed'} (${xhr.status})`
+      reject(new ApiError({ status: xhr.status, message, detail, url }))
+    }
+    xhr.send(file)
+  })
 }
 
 /**
@@ -187,6 +224,23 @@ export function useApi() {
     },
     getDataOptions: () => request<DataOptions>('/api/data/options'),
     listRecorders: () => request<RecorderList>('/api/recorders'),
+    // ── Agencies and static GTFS intake ──
+    getSource: (name: string) => request<SourceDoc>(`/api/sources/${encodeURIComponent(name)}`),
+    createSource: (config: Record<string, unknown>) => request<SourceDoc>('/api/sources', { method: 'POST', body: config }),
+    saveSource: (name: string, config: Record<string, unknown>) =>
+      request<SourceDoc>(`/api/sources/${encodeURIComponent(name)}`, { method: 'PUT', body: config }),
+    deleteSource: async (name: string): Promise<void> => {
+      await request(`/api/sources/${encodeURIComponent(name)}`, { method: 'DELETE' })
+    },
+    checkFeed: (body: FeedCheckRequest) => request<FeedCheck>('/api/sources/check', { method: 'POST', body }),
+    fetchDataset: (body: DatasetFetch) => request<DatasetSummary>('/api/datasets/fetch', { method: 'POST', body }),
+    /** The zip goes up as the raw body; XMLHttpRequest is used because fetch cannot report upload progress. */
+    uploadDataset: (
+      name: string,
+      file: File,
+      q: { source: string; overwrite: boolean },
+      onProgress?: (fraction: number) => void
+    ) => uploadZip(baseURL, token.value, name, file, q, onProgress),
     getRecorder: (name: string) => request<RecorderStatus>(`/api/recorders/${encodeURIComponent(name)}`)
   }
 }

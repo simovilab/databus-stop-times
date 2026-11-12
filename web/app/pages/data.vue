@@ -8,6 +8,7 @@ useDataOptions()
 const TABS = [
   { to: '/data', label: 'Sources' },
   { to: '/data/build', label: 'Build' },
+  { to: '/data/agencies', label: 'Agencies' },
   { to: '/data/recorder', label: 'Recorder' }
 ] as const
 

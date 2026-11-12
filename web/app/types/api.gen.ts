@@ -4,146 +4,6 @@
  */
 
 export interface paths {
-    "/api/capabilities": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Capabilities */
-        get: operations["capabilities_api_capabilities_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/data/options": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Data Options */
-        get: operations["data_options_api_data_options_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/datasets": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Datasets */
-        get: operations["list_datasets_api_datasets_get"];
-        put?: never;
-        /** Register Dataset */
-        post: operations["register_dataset_api_datasets_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/datasets/{name}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Dataset Detail */
-        get: operations["dataset_detail_api_datasets__name__get"];
-        put?: never;
-        post?: never;
-        /** Remove Dataset */
-        delete: operations["remove_dataset_api_datasets__name__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/datasets/{name}/diagnosis": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Dataset Diagnosis */
-        get: operations["dataset_diagnosis_api_datasets__name__diagnosis_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/experiments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Experiments */
-        get: operations["list_experiments_api_experiments_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/experiments/{name}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Experiment */
-        get: operations["get_experiment_api_experiments__name__get"];
-        /** Put Experiment */
-        put: operations["put_experiment_api_experiments__name__put"];
-        post?: never;
-        /** Delete Experiment */
-        delete: operations["delete_experiment_api_experiments__name__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/experiments/{name}/plan": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Experiment Plan */
-        get: operations["experiment_plan_api_experiments__name__plan_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -164,171 +24,21 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/jobs": {
+    "/api/sources": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List Jobs */
-        get: operations["list_jobs_api_jobs_get"];
+        /**
+         * Sources
+         * @description List all configured GTFS-RT sources.
+         */
+        get: operations["sources_api_sources_get"];
         put?: never;
-        /** Create Job */
-        post: operations["create_job_api_jobs_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/jobs/{job_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Job */
-        get: operations["get_job_api_jobs__job_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/jobs/{job_id}/cancel": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Cancel Job */
-        post: operations["cancel_job_api_jobs__job_id__cancel_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/jobs/{job_id}/log": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Log */
-        get: operations["get_log_api_jobs__job_id__log_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/me": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Me */
-        get: operations["me_api_me_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/models": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Models */
-        get: operations["list_models_api_models_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/models/{artifact_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Model */
-        get: operations["get_model_api_models__artifact_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/models/{artifact_id}/promote": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Promote */
-        post: operations["promote_api_models__artifact_id__promote_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/pins": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Pins */
-        get: operations["list_pins_api_pins_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/pins/rollback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Rollback */
-        post: operations["rollback_api_pins_rollback_post"];
+        /** Create Source */
+        post: operations["create_source_api_sources_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -351,40 +61,6 @@ export interface paths {
          *     the server doesn't answer within `MLFLOW_LIST_TIMEOUT_S`).
          */
         get: operations["predictors_api_predictors_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/recorders": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Recorders */
-        get: operations["list_recorders_api_recorders_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/recorders/{name}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Recorder Status */
-        get: operations["recorder_status_api_recorders__name__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -494,26 +170,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/sources": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Sources
-         * @description List all configured GTFS-RT sources.
-         */
-        get: operations["sources_api_sources_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/telemetry": {
         parameters: {
             query?: never;
@@ -554,6 +210,284 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Jobs */
+        get: operations["list_jobs_api_jobs_get"];
+        put?: never;
+        /** Create Job */
+        post: operations["create_job_api_jobs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Job */
+        get: operations["get_job_api_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{job_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Job */
+        post: operations["cancel_job_api_jobs__job_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{job_id}/log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Log */
+        get: operations["get_log_api_jobs__job_id__log_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{job_id}/curve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Curve
+         * @description The training curve a job has reported so far (null when it has reported none).
+         */
+        get: operations["get_curve_api_jobs__job_id__curve_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/capabilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Capabilities */
+        get: operations["capabilities_api_capabilities_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Me */
+        get: operations["me_api_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Models */
+        get: operations["list_models_api_models_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/{artifact_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Model */
+        get: operations["get_model_api_models__artifact_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/{artifact_id}/curve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Curve */
+        get: operations["get_curve_api_models__artifact_id__curve_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/{artifact_id}/promote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Promote */
+        post: operations["promote_api_models__artifact_id__promote_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Pins */
+        get: operations["list_pins_api_pins_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pins/rollback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rollback */
+        post: operations["rollback_api_pins_rollback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/experiments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Experiments */
+        get: operations["list_experiments_api_experiments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/experiments/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Experiment */
+        get: operations["get_experiment_api_experiments__name__get"];
+        /** Put Experiment */
+        put: operations["put_experiment_api_experiments__name__put"];
+        post?: never;
+        /** Delete Experiment */
+        delete: operations["delete_experiment_api_experiments__name__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/experiments/{name}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Experiment Plan */
+        get: operations["experiment_plan_api_experiments__name__plan_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/train/options": {
         parameters: {
             query?: never;
@@ -571,6 +505,203 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/train/datasets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Train Datasets */
+        get: operations["train_datasets_api_train_datasets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/datasets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Datasets */
+        get: operations["list_datasets_api_datasets_get"];
+        put?: never;
+        /** Register Dataset */
+        post: operations["register_dataset_api_datasets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/datasets/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dataset Detail */
+        get: operations["dataset_detail_api_datasets__name__get"];
+        put?: never;
+        post?: never;
+        /** Remove Dataset */
+        delete: operations["remove_dataset_api_datasets__name__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/datasets/{name}/diagnosis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dataset Diagnosis */
+        get: operations["dataset_diagnosis_api_datasets__name__diagnosis_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/datasets/{name}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Upload Static
+         * @description The static GTFS zip as the raw request body; stored, validated and registered.
+         */
+        put: operations["upload_static_api_datasets__name__file_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/datasets/fetch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fetch Static
+         * @description Download a static GTFS zip from a URL, then store, validate and register it.
+         */
+        post: operations["fetch_static_api_datasets_fetch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Data Options */
+        get: operations["data_options_api_data_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recorders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Recorders */
+        get: operations["list_recorders_api_recorders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recorders/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recorder Status */
+        get: operations["recorder_status_api_recorders__name__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sources/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check Source */
+        post: operations["check_source_api_sources_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sources/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Source */
+        get: operations["get_source_api_sources__name__get"];
+        /** Put Source */
+        put: operations["put_source_api_sources__name__put"];
+        post?: never;
+        /** Delete Source */
+        delete: operations["delete_source_api_sources__name__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -582,16 +713,21 @@ export interface components {
         AuthMode: "local" | "token";
         /** Capabilities */
         Capabilities: {
+            /** Packages */
+            packages: {
+                [key: string]: boolean;
+            };
             /** Extras */
             extras: {
                 [key: string]: boolean;
             };
             /** Jobs */
             jobs: components["schemas"]["KindCapability"][];
-            /** Packages */
-            packages: {
-                [key: string]: boolean;
-            };
+            sources: components["schemas"]["SourcesCapability"];
+            /** Max Upload Mb */
+            max_upload_mb: number;
+            /** Max Fetch Mb */
+            max_fetch_mb: number;
         };
         /**
          * Coverage
@@ -602,66 +738,74 @@ export interface components {
          *     `date_range` and `per_day`. A field the kind does not have stays None.
          */
         Coverage: {
-            /** Date Range */
-            date_range?: string[] | null;
-            /** Gap Count */
-            gap_count?: number | null;
             /** Kind */
             kind: string;
+            /** Rows */
+            rows?: number | null;
+            /** Date Range */
+            date_range?: string[] | null;
+            /** Trips Seen */
+            trips_seen?: number | null;
+            /** Routes Seen */
+            routes_seen?: number | null;
+            /** Usable Timestamp Share */
+            usable_timestamp_share?: number | null;
+            /** Usable Position Share */
+            usable_position_share?: number | null;
+            /** Gap Count */
+            gap_count?: number | null;
             /** Max Gap S */
             max_gap_s?: number | null;
+            trips_matched_static?: components["schemas"]["TripsMatched"] | null;
+            /** Tables */
+            tables?: string[];
             /** Missing Required */
             missing_required?: string[];
             /** Note */
             note?: string | null;
             /** Per Day */
             per_day?: components["schemas"]["DayCount"][];
-            /** Routes Seen */
-            routes_seen?: number | null;
-            /** Rows */
-            rows?: number | null;
-            /** Tables */
-            tables?: string[];
-            trips_matched_static?: components["schemas"]["TripsMatched"] | null;
-            /** Trips Seen */
-            trips_seen?: number | null;
-            /** Usable Position Share */
-            usable_position_share?: number | null;
-            /** Usable Timestamp Share */
-            usable_timestamp_share?: number | null;
+        };
+        /**
+         * CurveResponse
+         * @description `GET /api/jobs/{id}/curve` and `GET /api/models/{id}/curve`; `curve` is null when the
+         *     job or model has none (another family, a job not started, an artifact trained before curves).
+         */
+        CurveResponse: {
+            curve?: components["schemas"]["TrainingCurve"] | null;
         };
         /**
          * DataOptions
          * @description `GET /api/data/options`: what the Data forms offer.
          */
         DataOptions: {
-            /** Arrivals */
-            arrivals: string[];
-            /** Data Dir */
-            data_dir: string;
-            /** Formats */
-            formats: ("gtfsrt_json" | "gtfsrt_pb" | "archive_parquet" | "avl_csv")[];
-            /** Frames */
-            frames: string[];
-            /** Kinds */
-            kinds: ("observations" | "arrivals" | "static" | "frame")[];
-            /** Observations */
-            observations: string[];
-            /** Recorder Feeds */
-            recorder_feeds: string[];
             /** Sources */
             sources: string[];
-            /** Spool Dir */
-            spool_dir: boolean;
+            /** Observations */
+            observations: string[];
             /** Static */
             static: string[];
+            /** Arrivals */
+            arrivals: string[];
+            /** Frames */
+            frames: string[];
+            /** Formats */
+            formats: ("gtfsrt_json" | "gtfsrt_pb" | "archive_parquet" | "avl_csv")[];
+            /** Kinds */
+            kinds: ("observations" | "arrivals" | "static" | "frame")[];
+            /** Recorder Feeds */
+            recorder_feeds: string[];
+            /** Spool Dir */
+            spool_dir: boolean;
+            /** Data Dir */
+            data_dir: string;
         };
         /** DatasetCheck */
         DatasetCheck: {
-            /** Found */
-            found: boolean;
             /** Name */
             name: string;
+            /** Found */
+            found: boolean;
             /** Where */
             where?: string | null;
         };
@@ -670,21 +814,21 @@ export interface components {
          * @description `GET /api/datasets/{name}?static=<static dataset>&gap_threshold_s=300`.
          */
         DatasetDetail: {
-            /** Cached */
-            cached: boolean;
-            /** Compute Seconds */
-            compute_seconds: number;
+            dataset: components["schemas"]["DatasetSummary"];
+            coverage: components["schemas"]["Coverage"];
+            /** Static */
+            static?: string | null;
+            /** Gap Threshold S */
+            gap_threshold_s: number;
             /**
              * Computed At
              * Format: date-time
              */
             computed_at: string;
-            coverage: components["schemas"]["Coverage"];
-            dataset: components["schemas"]["DatasetSummary"];
-            /** Gap Threshold S */
-            gap_threshold_s: number;
-            /** Static */
-            static?: string | null;
+            /** Cached */
+            cached: boolean;
+            /** Compute Seconds */
+            compute_seconds: number;
         };
         /**
          * DatasetDiagnosis
@@ -695,6 +839,23 @@ export interface components {
             /** Dataset */
             dataset: string;
             report?: components["schemas"]["DiagnosisReport"] | null;
+        };
+        /**
+         * DatasetFetch
+         * @description `POST /api/datasets/fetch` (operator): download a static GTFS zip and register it.
+         */
+        DatasetFetch: {
+            /** Name */
+            name: string;
+            /** Source */
+            source: string;
+            /** Url */
+            url: string;
+            /**
+             * Overwrite
+             * @default false
+             */
+            overwrite: boolean;
         };
         /**
          * DatasetList
@@ -710,58 +871,47 @@ export interface components {
          *     rejected; problems come back as 422 with FastAPI's `detail` list.
          */
         DatasetRegister: {
-            /** End Date */
-            end_date?: string | null;
-            /** Format */
-            format?: ("gtfsrt_json" | "gtfsrt_pb" | "archive_parquet" | "avl_csv") | null;
+            /** Name */
+            name: string;
+            /** Location */
+            location: string;
+            /** Source */
+            source: string;
             /**
              * Kind
              * @default observations
              * @enum {string}
              */
             kind: "observations" | "arrivals" | "static";
-            /** Location */
-            location: string;
-            /** Mapping */
-            mapping?: string | null;
-            /** Name */
-            name: string;
+            /** Format */
+            format?: ("gtfsrt_json" | "gtfsrt_pb" | "archive_parquet" | "avl_csv") | null;
             /**
              * Observation Kind
              * @default vehicle_position
              * @enum {string}
              */
             observation_kind: "vehicle_position" | "trip_update";
+            /** Mapping */
+            mapping?: string | null;
+            /** Start Date */
+            start_date?: string | null;
+            /** End Date */
+            end_date?: string | null;
             /**
              * Overwrite
              * @default false
              */
             overwrite: boolean;
-            /** Source */
-            source: string;
-            /** Start Date */
-            start_date?: string | null;
         };
         /**
          * DatasetSummary
          * @description One row of the data catalog (`stoptimes.core.catalog.DatasetEntry`).
          */
         DatasetSummary: {
-            /**
-             * Added At
-             * Format: date-time
-             */
-            added_at: string;
-            /** Date End */
-            date_end?: string | null;
-            /** Date Start */
-            date_start?: string | null;
-            /** Derived From */
-            derived_from?: {
-                [key: string]: unknown;
-            };
-            /** Format */
-            format?: ("gtfsrt_json" | "gtfsrt_pb" | "archive_parquet" | "avl_csv") | null;
+            /** Name */
+            name: string;
+            /** Source Id */
+            source_id?: string | null;
             /**
              * Kind
              * @enum {string}
@@ -769,14 +919,25 @@ export interface components {
             kind: "observations" | "arrivals" | "static" | "frame";
             /** Location */
             location: string;
-            /** Name */
-            name: string;
-            /** Observation Kind */
-            observation_kind?: ("vehicle_position" | "trip_update") | null;
+            /** Date Start */
+            date_start?: string | null;
+            /** Date End */
+            date_end?: string | null;
             /** Row Count */
             row_count?: number | null;
-            /** Source Id */
-            source_id?: string | null;
+            /**
+             * Added At
+             * Format: date-time
+             */
+            added_at: string;
+            /** Format */
+            format?: ("gtfsrt_json" | "gtfsrt_pb" | "archive_parquet" | "avl_csv") | null;
+            /** Observation Kind */
+            observation_kind?: ("vehicle_position" | "trip_update") | null;
+            /** Derived From */
+            derived_from?: {
+                [key: string]: unknown;
+            };
         };
         /**
          * DayCount
@@ -793,30 +954,17 @@ export interface components {
          * @description The stored `diagnose --json` report of one run.
          */
         DiagnosisReport: {
+            /** Job Id */
+            job_id: string;
             /**
              * Generated At
              * Format: date-time
              */
             generated_at: string;
-            /** Groups */
-            groups?: components["schemas"]["FindingGroup"][];
-            /** Job Id */
-            job_id: string;
-            /** Params */
-            params?: {
-                [key: string]: unknown;
+            /** Window */
+            window?: {
+                [key: string]: string | null;
             };
-            /** Static Present */
-            static_present: boolean;
-            /** Static Tables */
-            static_tables?: string[];
-            /** Tu Present */
-            tu_present: boolean;
-            /**
-             * Tu Rows
-             * @default 0
-             */
-            tu_rows: number;
             /** Verdict */
             verdict: string;
             /**
@@ -824,36 +972,49 @@ export interface components {
              * @enum {string}
              */
             verdict_severity: "blocker" | "degraded" | "info";
+            /** Static Present */
+            static_present: boolean;
             /** Vp Present */
             vp_present: boolean;
+            /** Tu Present */
+            tu_present: boolean;
+            /** Static Tables */
+            static_tables?: string[];
             /**
              * Vp Rows
              * @default 0
              */
             vp_rows: number;
-            /** Window */
-            window?: {
-                [key: string]: string | null;
+            /**
+             * Tu Rows
+             * @default 0
+             */
+            tu_rows: number;
+            /** Params */
+            params?: {
+                [key: string]: unknown;
             };
+            /** Groups */
+            groups?: components["schemas"]["FindingGroup"][];
         };
         /**
          * ExperimentDoc
          * @description `GET /api/experiments/{name}` and the answer to `PUT`.
          */
         ExperimentDoc: {
+            /** Name */
+            name: string;
             /** Experiment */
             experiment: {
                 [key: string]: unknown;
             };
+            /** Yaml */
+            yaml: string;
             /**
              * Modified At
              * Format: date-time
              */
             modified_at: string;
-            /** Name */
-            name: string;
-            /** Yaml */
-            yaml: string;
         };
         /**
          * ExperimentList
@@ -870,21 +1031,21 @@ export interface components {
          *     and viewers may read it.)
          */
         ExperimentPlan: {
-            /** Artifact Exists */
-            artifact_exists: boolean;
-            /** Artifact Id */
-            artifact_id: string;
-            /** Can Run */
-            can_run: boolean;
-            /** Datasets */
-            datasets?: components["schemas"]["DatasetCheck"][];
             /** Plan */
             plan: {
                 [key: string]: unknown;
             };
+            /** Artifact Id */
+            artifact_id: string;
+            /** Artifact Exists */
+            artifact_exists: boolean;
+            registry: components["schemas"]["RegistryInfo"];
+            /** Can Run */
+            can_run: boolean;
             /** Reason */
             reason?: string | null;
-            registry: components["schemas"]["RegistryInfo"];
+            /** Datasets */
+            datasets?: components["schemas"]["DatasetCheck"][];
         };
         /**
          * ExperimentPut
@@ -900,93 +1061,128 @@ export interface components {
         };
         /** ExperimentSummary */
         ExperimentSummary: {
-            /** Datasets */
-            datasets?: string[];
+            /** Name */
+            name: string;
             /** Family */
             family?: string | null;
+            /** Target */
+            target?: string | null;
+            /** Sources */
+            sources?: string[];
+            /** Datasets */
+            datasets?: string[];
+            /**
+             * N Features
+             * @default 0
+             */
+            n_features: number;
+            /** Split Kind */
+            split_kind?: string | null;
             /**
              * Modified At
              * Format: date-time
              */
             modified_at: string;
             /**
-             * N Features
-             * @default 0
-             */
-            n_features: number;
-            /** Name */
-            name: string;
-            /** Problem */
-            problem?: string | null;
-            /** Sources */
-            sources?: string[];
-            /** Split Kind */
-            split_kind?: string | null;
-            /** Target */
-            target?: string | null;
-            /**
              * Valid
              * @default true
              */
             valid: boolean;
+            /** Problem */
+            problem?: string | null;
         };
         /** FamilyOption */
         FamilyOption: {
+            /** Name */
+            name: string;
             /**
              * Description
              * @default
              */
             description: string;
-            /** Name */
-            name: string;
             /** Params */
             params?: components["schemas"]["ParamOption"][];
+        };
+        /**
+         * FeedCheck
+         * @description What a URL returned. Nothing is stored.
+         */
+        FeedCheck: {
+            /** Host */
+            host: string;
+            /** Status */
+            status: number;
+            /** Content Type */
+            content_type?: string | null;
+            /** Size Bytes */
+            size_bytes: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "gtfs_realtime" | "gtfs_static" | "unknown";
+            /** Recognised */
+            recognised: boolean;
+            /** Summary */
+            summary: string;
+            realtime?: components["schemas"]["RealtimeFindings"] | null;
+            static?: components["schemas"]["StaticFindings"] | null;
+        };
+        /**
+         * FeedCheckRequest
+         * @description `POST /api/sources/check` (operator): fetch a URL and report what it is.
+         */
+        FeedCheckRequest: {
+            /** Url */
+            url: string;
+            /** Kind */
+            kind?: ("realtime" | "static") | null;
         };
         /**
          * Finding
          * @description One diagnosis finding (`stoptimes.core.diagnose.models.Finding`).
          */
         Finding: {
+            /** Id */
+            id: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "blocker" | "degraded" | "info";
+            /** Title */
+            title: string;
+            /** Explanation */
+            explanation: string;
             /** Blocks */
             blocks: string;
+            /** Recommendation */
+            recommendation: string;
             /**
              * Count
              * @default 0
              */
             count: number;
+            /** Total */
+            total?: number | null;
+            /** Share */
+            share?: number | null;
+            /** Samples */
+            samples?: string[];
             /** Detail */
             detail?: {
                 [key: string]: unknown;
             };
-            /** Explanation */
-            explanation: string;
-            /** Id */
-            id: string;
-            /** Recommendation */
-            recommendation: string;
-            /** Samples */
-            samples?: string[];
-            /**
-             * Severity
-             * @enum {string}
-             */
-            severity: "blocker" | "degraded" | "info";
-            /** Share */
-            share?: number | null;
-            /** Title */
-            title: string;
-            /** Total */
-            total?: number | null;
         };
         /** FindingGroup */
         FindingGroup: {
-            /** Findings */
-            findings: components["schemas"]["Finding"][];
             /**
              * Severity
              * @enum {string}
              */
             severity: "blocker" | "degraded" | "info";
+            /** Findings */
+            findings: components["schemas"]["Finding"][];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -995,72 +1191,72 @@ export interface components {
         };
         /** HorizonScoreOut */
         HorizonScoreOut: {
-            /** Horizon Max S */
-            horizon_max_s?: number | null;
             /** Horizon Min S */
             horizon_min_s: number;
-            /** Mae S */
-            mae_s: number;
-            /** Median Ae S */
-            median_ae_s?: number | null;
+            /** Horizon Max S */
+            horizon_max_s?: number | null;
             /** N */
             n: number;
+            /** Mae S */
+            mae_s: number;
             /** Rmse S */
             rmse_s?: number | null;
+            /** Median Ae S */
+            median_ae_s?: number | null;
         };
         /** Job */
         Job: {
-            /** Argv */
-            argv: string[];
+            /** Id */
+            id: string;
+            kind: components["schemas"]["JobKind"];
+            state: components["schemas"]["JobState"];
+            /** Label */
+            label?: string | null;
             /** Config */
             config: {
                 [key: string]: unknown;
             };
+            /** Argv */
+            argv: string[];
             /**
              * Created At
              * Format: date-time
              */
             created_at: string;
-            /** Error */
-            error?: string | null;
-            /** Exit Code */
-            exit_code?: number | null;
-            /** Finished At */
-            finished_at?: string | null;
-            /** Id */
-            id: string;
-            kind: components["schemas"]["JobKind"];
-            /** Label */
-            label?: string | null;
-            /**
-             * Log Bytes
-             * @default 0
-             */
-            log_bytes: number;
-            progress?: components["schemas"]["JobProgress"] | null;
-            /** Result */
-            result?: {
-                [key: string]: unknown;
-            } | null;
             /** Started At */
             started_at?: string | null;
+            /** Finished At */
+            finished_at?: string | null;
+            /** Exit Code */
+            exit_code?: number | null;
             /**
              * Started By
              * @default local
              */
             started_by: string;
-            state: components["schemas"]["JobState"];
+            progress?: components["schemas"]["JobProgress"] | null;
+            /** Result */
+            result?: {
+                [key: string]: unknown;
+            } | null;
+            /** Error */
+            error?: string | null;
+            /**
+             * Log Bytes
+             * @default 0
+             */
+            log_bytes: number;
         };
         /**
          * JobCreate
          * @description `POST /api/jobs`. The server builds the command line; clients never send one.
          */
         JobCreate: {
+            kind: components["schemas"]["JobKind"];
             /** Config */
             config?: {
                 [key: string]: unknown;
             };
-            kind: components["schemas"]["JobKind"];
             /** Label */
             label?: string | null;
         };
@@ -1076,10 +1272,10 @@ export interface components {
         };
         /** JobProgress */
         JobProgress: {
-            /** Done */
-            done?: number | null;
             /** Stage */
             stage: string;
+            /** Done */
+            done?: number | null;
             /** Total */
             total?: number | null;
         };
@@ -1090,33 +1286,33 @@ export interface components {
         JobState: "queued" | "running" | "succeeded" | "failed" | "cancelled" | "lost";
         /** KindCapability */
         KindCapability: {
+            kind: components["schemas"]["JobKind"];
             /** Available */
             available: boolean;
             /** Heavy */
             heavy: boolean;
-            kind: components["schemas"]["JobKind"];
             /** Reason */
             reason?: string | null;
         };
         /** LogChunk */
         LogChunk: {
-            /** Next Offset */
-            next_offset: number;
             /** Offset */
             offset: number;
             /** Text */
             text: string;
+            /** Next Offset */
+            next_offset: number;
         };
         /**
          * Me
          * @description `GET /api/me`. In token mode a missing or unknown token is a 401, not a `Me`.
          */
         Me: {
-            /** @default local */
-            auth: components["schemas"]["AuthMode"];
             /** Name */
             name: string;
             role: components["schemas"]["Role"];
+            /** @default local */
+            auth: components["schemas"]["AuthMode"];
         };
         /**
          * MetricsResponse
@@ -1131,10 +1327,14 @@ export interface components {
          *     byte-identical to the pre-stats contract.
          */
         MetricsResponse: {
-            /** Calibration */
-            calibration?: {
+            /** Per Predictor */
+            per_predictor: {
                 [key: string]: unknown;
-            }[] | null;
+            }[];
+            /** Horizon Buckets */
+            horizon_buckets: {
+                [key: string]: unknown;
+            }[];
             /** Convergence */
             convergence: {
                 [key: string]: unknown;
@@ -1143,64 +1343,60 @@ export interface components {
             head_to_head: {
                 [key: string]: unknown;
             }[];
-            /** Horizon Buckets */
-            horizon_buckets: {
-                [key: string]: unknown;
-            }[];
-            /** Per Predictor */
-            per_predictor: {
-                [key: string]: unknown;
-            }[];
-            /** Seed */
-            seed?: number | null;
             /** Significance */
             significance?: {
                 [key: string]: unknown;
             }[] | null;
+            /** Calibration */
+            calibration?: {
+                [key: string]: unknown;
+            }[] | null;
+            /** Seed */
+            seed?: number | null;
         };
         /**
          * ModelDetail
          * @description `GET /api/models/{artifact_id}`: the summary plus what the card is built from.
          */
         ModelDetail: {
-            /** Card */
-            card?: string | null;
-            /** Data */
-            data?: {
-                [key: string]: unknown;
-            };
-            /** Features */
-            features?: string[];
+            summary: components["schemas"]["ModelSummary"];
+            /** Target */
+            target: string;
             /** Format */
             format: string;
-            /** Location */
-            location: string;
-            /** Metrics */
-            metrics?: {
-                [key: string]: number | null;
-            };
+            /** Features */
+            features?: string[];
             /** Params */
             params?: {
+                [key: string]: unknown;
+            };
+            /** Data */
+            data?: {
                 [key: string]: unknown;
             };
             /** Provenance */
             provenance?: {
                 [key: string]: unknown;
             };
-            registry: components["schemas"]["RegistryInfo"];
+            /** Metrics */
+            metrics?: {
+                [key: string]: number | null;
+            };
             /** Scores By Horizon */
             scores_by_horizon?: components["schemas"]["HorizonScoreOut"][];
-            summary: components["schemas"]["ModelSummary"];
             /** Tags */
             tags?: string[];
-            /** Target */
-            target: string;
+            /** Card */
+            card?: string | null;
+            /** Location */
+            location: string;
+            registry: components["schemas"]["RegistryInfo"];
         };
         /** ModelList */
         ModelList: {
+            registry: components["schemas"]["RegistryInfo"];
             /** Models */
             models: components["schemas"]["ModelSummary"][];
-            registry: components["schemas"]["RegistryInfo"];
             /** Skipped */
             skipped?: string[];
         };
@@ -1211,115 +1407,115 @@ export interface components {
         ModelSummary: {
             /** Artifact Id */
             artifact_id: string;
+            /** Family */
+            family: string;
+            /** Scope */
+            scope: string;
+            /** Source Id */
+            source_id?: string | null;
+            /** Routes */
+            routes?: string[];
+            /** Metric */
+            metric?: number | null;
             /**
              * Created
              * Format: date-time
              */
             created: string;
-            /** Family */
-            family: string;
-            /** Metric */
-            metric?: number | null;
             /** Pinned As */
             pinned_as?: components["schemas"]["PinRef"][];
-            /** Routes */
-            routes?: string[];
-            /** Scope */
-            scope: string;
-            /** Source Id */
-            source_id?: string | null;
         };
         /** NamedOption */
         NamedOption: {
+            /** Name */
+            name: string;
             /**
              * Description
              * @default
              */
             description: string;
-            /** Name */
-            name: string;
             /** Tags */
             tags?: string[];
         };
         /** ParamOption */
         ParamOption: {
-            /** Default */
-            default?: unknown;
-            /**
-             * Description
-             * @default
-             */
-            description: string;
             /** Name */
             name: string;
-            /**
-             * Tunable
-             * @default false
-             */
-            tunable: boolean;
+            /** Default */
+            default?: unknown;
             /**
              * Type Hint
              * @default
              */
             type_hint: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Tunable
+             * @default false
+             */
+            tunable: boolean;
         };
         /**
          * Pin
          * @description The same facts as `stoptimes models pins --json`, plus whether the artifact exists.
          */
         Pin: {
-            /**
-             * Artifact Exists
-             * @default true
-             */
-            artifact_exists: boolean;
-            /** Artifact Id */
-            artifact_id?: string | null;
-            /**
-             * Can Rollback
-             * @default false
-             */
-            can_rollback: boolean;
+            /** Source */
+            source: string;
             /** Pin */
             pin: string;
-            /** Previous Artifact Id */
-            previous_artifact_id?: string | null;
+            /** Artifact Id */
+            artifact_id?: string | null;
             /**
              * Promotions
              * @default 0
              */
             promotions: number;
-            /** Source */
-            source: string;
+            /**
+             * Can Rollback
+             * @default false
+             */
+            can_rollback: boolean;
+            /** Previous Artifact Id */
+            previous_artifact_id?: string | null;
+            /**
+             * Artifact Exists
+             * @default true
+             */
+            artifact_exists: boolean;
         };
         /**
          * PinList
          * @description `GET /api/pins?source=<id>`; without `source`, every agency profile that exists.
          */
         PinList: {
-            /** Pins */
-            pins: components["schemas"]["Pin"][];
             /** Sources */
             sources: string[];
+            /** Pins */
+            pins: components["schemas"]["Pin"][];
         };
         /** PinRef */
         PinRef: {
-            /** Pin */
-            pin: string;
             /** Source */
             source: string;
+            /** Pin */
+            pin: string;
         };
         /**
          * PromoteRequest
          * @description `POST /api/models/{artifact_id}/promote`. Operator only.
          */
         PromoteRequest: {
-            /** Confirm */
-            confirm: string;
-            /** Pin */
-            pin: string;
             /** Source */
             source: string;
+            /** Pin */
+            pin: string;
+            /** Confirm */
+            confirm: string;
         };
         /**
          * PromoteResult
@@ -1328,16 +1524,38 @@ export interface components {
         PromoteResult: {
             /** Artifact Id */
             artifact_id: string;
-            /** History Path */
-            history_path: string;
             /** Pin */
             pin: string;
-            /** Profile Path */
-            profile_path: string;
-            /** Promotions For Pin */
-            promotions_for_pin: number;
             /** Source */
             source: string;
+            /** Profile Path */
+            profile_path: string;
+            /** History Path */
+            history_path: string;
+            /** Promotions For Pin */
+            promotions_for_pin: number;
+        };
+        /** RealtimeFindings */
+        RealtimeFindings: {
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "json" | "pb";
+            /** Version */
+            version?: string | null;
+            /** Header Timestamp */
+            header_timestamp?: string | null;
+            /** Age S */
+            age_s?: number | null;
+            /** Entities */
+            entities: number;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Sample Route Ids */
+            sample_route_ids?: string[];
         };
         /**
          * RecorderFeedStats
@@ -1345,133 +1563,133 @@ export interface components {
          */
         RecorderFeedStats: {
             /**
-             * Errors
-             * @default 0
-             */
-            errors: number;
-            /** Last Error */
-            last_error?: string | null;
-            /** Last Poll Utc */
-            last_poll_utc?: string | null;
-            /** Last Success Utc */
-            last_success_utc?: string | null;
-            /**
              * Polls
              * @default 0
              */
             polls: number;
+            /**
+             * Written
+             * @default 0
+             */
+            written: number;
             /**
              * Skipped Unchanged
              * @default 0
              */
             skipped_unchanged: number;
             /**
-             * Written
+             * Errors
              * @default 0
              */
-            written: number;
+            errors: number;
+            /** Last Poll Utc */
+            last_poll_utc?: string | null;
+            /** Last Success Utc */
+            last_success_utc?: string | null;
+            /** Last Error */
+            last_error?: string | null;
         };
         /**
          * RecorderList
          * @description `GET /api/recorders`.
          */
         RecorderList: {
-            /** Recorders */
-            recorders: components["schemas"]["RecorderSummary"][];
             /** Status Dir */
             status_dir: string;
+            /** Recorders */
+            recorders: components["schemas"]["RecorderSummary"][];
         };
         /**
          * RecorderStatus
          * @description `GET /api/recorders/{name}`: what the status files and spools really hold.
          */
         RecorderStatus: {
+            summary: components["schemas"]["RecorderSummary"];
+            /** Run Id */
+            run_id?: string | null;
             /** Error */
             error?: string | null;
+            /** Stopped Reason */
+            stopped_reason?: string | null;
             /** Feeds */
             feeds?: {
                 [key: string]: components["schemas"]["RecorderFeedStats"];
             };
+            /** Spools */
+            spools?: components["schemas"]["SpoolStats"][];
+            /** Spool Error */
+            spool_error?: string | null;
             /** Last Event */
             last_event?: string | null;
             /** Raw */
             raw?: {
                 [key: string]: unknown;
             };
-            /** Run Id */
-            run_id?: string | null;
-            /** Spool Error */
-            spool_error?: string | null;
-            /** Spools */
-            spools?: components["schemas"]["SpoolStats"][];
-            /** Stopped Reason */
-            stopped_reason?: string | null;
-            summary: components["schemas"]["RecorderSummary"];
         };
         /**
          * RecorderSummary
          * @description One recorder, named as its status file (`<status dir>/<name>.json`).
          */
         RecorderSummary: {
-            /**
-             * Has Status
-             * @default true
-             */
-            has_status: boolean;
-            /** Last Poll Age S */
-            last_poll_age_s?: number | null;
-            /** Last Poll Utc */
-            last_poll_utc?: string | null;
             /** Name */
             name: string;
             /** State */
             state?: string | null;
             /** Updated At */
             updated_at?: string | null;
+            /** Last Poll Utc */
+            last_poll_utc?: string | null;
+            /** Last Poll Age S */
+            last_poll_age_s?: number | null;
+            /**
+             * Has Status
+             * @default true
+             */
+            has_status: boolean;
         };
         /** RegistryInfo */
         RegistryInfo: {
-            /** Can Promote */
-            can_promote: boolean;
+            /** Uri */
+            uri: string;
             /**
              * Kind
              * @enum {string}
              */
             kind: "directory" | "mlflow";
+            /** Can Promote */
+            can_promote: boolean;
             /** Reason */
             reason?: string | null;
-            /** Uri */
-            uri: string;
         };
         /**
          * ResultRow
          * @description One ValidationResult row, for GET /api/runs/{id}/results.
          */
         ResultRow: {
-            /** Actual Arrival Epoch */
-            actual_arrival_epoch: number;
-            /** Dist Remaining M */
-            dist_remaining_m?: number | null;
-            /** Error S */
-            error_s: number;
-            /** Horizon S */
-            horizon_s: number;
-            /** Made At Epoch */
-            made_at_epoch: number;
-            /** Predicted Arrival Epoch */
-            predicted_arrival_epoch: number;
+            /** Trip Key */
+            trip_key: string;
             /** Predictor Id */
             predictor_id: string;
-            /** Route Id */
-            route_id?: string | null;
             /** Stop Id */
             stop_id: string;
             /** Stop Sequence */
             stop_sequence: number;
+            /** Route Id */
+            route_id?: string | null;
+            /** Error S */
+            error_s: number;
+            /** Horizon S */
+            horizon_s: number;
+            /** Dist Remaining M */
+            dist_remaining_m?: number | null;
             /** Stops Remaining */
             stops_remaining?: number | null;
-            /** Trip Key */
-            trip_key: string;
+            /** Predicted Arrival Epoch */
+            predicted_arrival_epoch: number;
+            /** Actual Arrival Epoch */
+            actual_arrival_epoch: number;
+            /** Made At Epoch */
+            made_at_epoch: number;
         };
         /**
          * Role
@@ -1483,28 +1701,28 @@ export interface components {
          * @description `POST /api/pins/rollback`. Operator only.
          */
         RollbackRequest: {
-            /** Confirm */
-            confirm: string;
-            /** Pin */
-            pin: string;
             /** Source */
             source: string;
+            /** Pin */
+            pin: string;
+            /** Confirm */
+            confirm: string;
         };
         /**
          * RollbackResult
          * @description The CLI's `models rollback --json` output, plus the CLI's warning if it printed one.
          */
         RollbackResult: {
-            /** History Path */
-            history_path: string;
             /** Pin */
             pin: string;
-            /** Profile Path */
-            profile_path: string;
-            /** Restored Artifact Id */
-            restored_artifact_id: string;
             /** Source */
             source: string;
+            /** Restored Artifact Id */
+            restored_artifact_id: string;
+            /** Profile Path */
+            profile_path: string;
+            /** History Path */
+            history_path: string;
             /** Warning */
             warning?: string | null;
         };
@@ -1513,41 +1731,38 @@ export interface components {
          * @description Response body for GET /api/runs and GET /api/runs/{id}.
          */
         RunInfo: {
-            /** Db Path */
-            db_path: string;
-            /** Ended At */
-            ended_at?: number | null;
-            /** Error */
-            error?: string | null;
             /** Id */
             id: string;
             /** Params */
             params: {
                 [key: string]: unknown;
             };
-            /** Provenance */
-            provenance?: {
-                [key: string]: unknown;
-            } | null;
-            /** Started At */
-            started_at: number;
             /** Status */
             status: string;
             /** Summary */
             summary?: {
                 [key: string]: unknown;
             } | null;
+            /** Provenance */
+            provenance?: {
+                [key: string]: unknown;
+            } | null;
+            /** Db Path */
+            db_path: string;
+            /** Started At */
+            started_at: number;
+            /** Ended At */
+            ended_at?: number | null;
+            /** Error */
+            error?: string | null;
         };
         /**
          * RunRequest
          * @description Body for POST /api/runs.
          */
         RunRequest: {
-            /**
-             * Duration
-             * @default 30m
-             */
-            duration: string;
+            /** Source */
+            source: string;
             /**
              * Predictors
              * @default []
@@ -1558,10 +1773,50 @@ export interface components {
              * @default []
              */
             routes: string[];
+            /**
+             * Duration
+             * @default 30m
+             */
+            duration: string;
             /** Seed */
             seed?: number | null;
-            /** Source */
-            source: string;
+        };
+        /**
+         * SourceDoc
+         * @description `GET/POST/PUT /api/sources/{name}`: the parsed agency file and its YAML text. A viewer
+         *     gets `headers` and `auth` values hidden and no YAML (they can hold API keys).
+         */
+        SourceDoc: {
+            /** Name */
+            name: string;
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+            /** Yaml */
+            yaml?: string | null;
+            /**
+             * Modified At
+             * Format: date-time
+             */
+            modified_at: string;
+            /**
+             * Redacted
+             * @default false
+             */
+            redacted: boolean;
+        };
+        /**
+         * SourcesCapability
+         * @description Whether agency files can be written through the API, and where they live.
+         */
+        SourcesCapability: {
+            /** Can Edit */
+            can_edit: boolean;
+            /** Directory */
+            directory: string;
+            /** Reason */
+            reason?: string | null;
         };
         /**
          * SpoolStats
@@ -1569,19 +1824,62 @@ export interface components {
          *     directory (`STUDIO_SPOOL_DIR`).
          */
         SpoolStats: {
-            /** Bytes */
-            bytes: number;
             /**
              * Feed
              * @enum {string}
              */
             feed: "vehicle_positions" | "trip_updates";
-            /** Newest Ts */
-            newest_ts?: string | null;
-            /** Oldest Ts */
-            oldest_ts?: string | null;
             /** Rows */
             rows: number;
+            /** Oldest Ts */
+            oldest_ts?: string | null;
+            /** Newest Ts */
+            newest_ts?: string | null;
+            /** Bytes */
+            bytes: number;
+        };
+        /** StaticFindings */
+        StaticFindings: {
+            /** Size Bytes */
+            size_bytes: number;
+            /** Members */
+            members: number;
+            /** Tables */
+            tables: string[];
+            /** Missing Required */
+            missing_required: string[];
+        };
+        /**
+         * TrainDataset
+         * @description One registered frame the builder can train on. A live frame (`data frame --live`) holds
+         *     only some features: `features` lists them. None means the dataset is not restricted here.
+         */
+        TrainDataset: {
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Live
+             * @default false
+             */
+            live: boolean;
+            /** Features */
+            features?: string[] | null;
+            /** Date Start */
+            date_start?: string | null;
+            /** Date End */
+            date_end?: string | null;
+            /** Row Count */
+            row_count?: number | null;
+        };
+        /**
+         * TrainDatasets
+         * @description `GET /api/train/datasets`.
+         */
+        TrainDatasets: {
+            /** Datasets */
+            datasets: components["schemas"]["TrainDataset"][];
         };
         /**
          * TrainOptions
@@ -1591,28 +1889,70 @@ export interface components {
         TrainOptions: {
             /** Available */
             available: boolean;
-            /** Baselines */
-            baselines?: components["schemas"]["NamedOption"][];
-            /** Can Run */
-            can_run: boolean;
-            /** Default Baselines */
-            default_baselines?: string[];
-            /** Families */
-            families?: components["schemas"]["FamilyOption"][];
-            /** Features */
-            features?: components["schemas"]["NamedOption"][];
             /** Reason */
             reason?: string | null;
-            registry: components["schemas"]["RegistryInfo"];
-            /** Split Kinds */
-            split_kinds?: string[];
             /** Targets */
             targets?: components["schemas"]["NamedOption"][];
+            /** Families */
+            families?: components["schemas"]["FamilyOption"][];
+            /** Baselines */
+            baselines?: components["schemas"]["NamedOption"][];
+            /** Default Baselines */
+            default_baselines?: string[];
+            /** Features */
+            features?: components["schemas"]["NamedOption"][];
+            /** Split Kinds */
+            split_kinds?: string[];
+            registry: components["schemas"]["RegistryInfo"];
+            /** Can Run */
+            can_run: boolean;
             /**
              * Tracking
              * @default false
              */
             tracking: boolean;
+        };
+        /**
+         * TrainingCurve
+         * @description Loss per boosting round (rounds count from 1). `val` is null when no validation days
+         *     were held out. `complete` is false while the fit is still running.
+         */
+        TrainingCurve: {
+            /**
+             * Metric
+             * @default mae
+             */
+            metric: string;
+            /**
+             * Unit
+             * @default seconds
+             */
+            unit: string;
+            /** N Estimators */
+            n_estimators?: number | null;
+            /** Rounds */
+            rounds?: number[];
+            /** Train */
+            train?: (number | null)[];
+            /** Val */
+            val?: (number | null)[] | null;
+            /** Best Round */
+            best_round?: number | null;
+            /**
+             * Stopped Early
+             * @default false
+             */
+            stopped_early: boolean;
+            /**
+             * N Rounds
+             * @default 0
+             */
+            n_rounds: number;
+            /**
+             * Complete
+             * @default true
+             */
+            complete: boolean;
         };
         /**
          * TripsMatched
@@ -1621,23 +1961,23 @@ export interface components {
         TripsMatched: {
             /** Matched */
             matched: number;
-            /** Share */
-            share: number;
             /** Total */
             total: number;
+            /** Share */
+            share: number;
         };
         /** ValidationError */
         ValidationError: {
-            /** Context */
-            ctx?: Record<string, never>;
-            /** Input */
-            input?: unknown;
             /** Location */
             loc: (string | number)[];
             /** Message */
             msg: string;
             /** Error Type */
             type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
         };
     };
     responses: never;
@@ -1648,340 +1988,6 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    capabilities_api_capabilities_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Capabilities"];
-                };
-            };
-        };
-    };
-    data_options_api_data_options_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DataOptions"];
-                };
-            };
-        };
-    };
-    list_datasets_api_datasets_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DatasetList"];
-                };
-            };
-        };
-    };
-    register_dataset_api_datasets_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DatasetRegister"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DatasetSummary"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    dataset_detail_api_datasets__name__get: {
-        parameters: {
-            query?: {
-                /** @description static dataset for trip match */
-                static?: string | null;
-                gap_threshold_s?: number;
-            };
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DatasetDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    remove_dataset_api_datasets__name__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    dataset_diagnosis_api_datasets__name__diagnosis_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DatasetDiagnosis"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_experiments_api_experiments_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExperimentList"];
-                };
-            };
-        };
-    };
-    get_experiment_api_experiments__name__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExperimentDoc"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    put_experiment_api_experiments__name__put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExperimentPut"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExperimentDoc"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_experiment_api_experiments__name__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    experiment_plan_api_experiments__name__plan_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExperimentPlan"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     health_api_health_get: {
         parameters: {
             query?: never;
@@ -2004,13 +2010,9 @@ export interface operations {
             };
         };
     };
-    list_jobs_api_jobs_get: {
+    sources_api_sources_get: {
         parameters: {
-            query?: {
-                kind?: components["schemas"]["JobKind"] | null;
-                state?: components["schemas"]["JobState"] | null;
-                limit?: number;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -2023,21 +2025,14 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["JobList"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
                 };
             };
         };
     };
-    create_job_api_jobs_post: {
+    create_source_api_sources_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -2046,7 +2041,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["JobCreate"];
+                "application/json": {
+                    [key: string]: unknown;
+                };
             };
         };
         responses: {
@@ -2056,287 +2053,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Job"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_job_api_jobs__job_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                job_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Job"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    cancel_job_api_jobs__job_id__cancel_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                job_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Job"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_log_api_jobs__job_id__log_get: {
-        parameters: {
-            query?: {
-                offset?: number;
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                job_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LogChunk"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    me_api_me_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Me"];
-                };
-            };
-        };
-    };
-    list_models_api_models_get: {
-        parameters: {
-            query?: {
-                source?: string | null;
-                route?: string | null;
-                family?: string | null;
-                refresh?: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ModelList"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_model_api_models__artifact_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                artifact_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ModelDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    promote_api_models__artifact_id__promote_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                artifact_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PromoteRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PromoteResult"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_pins_api_pins_get: {
-        parameters: {
-            query?: {
-                source?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PinList"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    rollback_api_pins_rollback_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RollbackRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RollbackResult"];
+                    "application/json": components["schemas"]["SourceDoc"];
                 };
             };
             /** @description Validation Error */
@@ -2366,57 +2083,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": string[];
-                };
-            };
-        };
-    };
-    list_recorders_api_recorders_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RecorderList"];
-                };
-            };
-        };
-    };
-    recorder_status_api_recorders__name__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RecorderStatus"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -2607,28 +2273,6 @@ export interface operations {
             };
         };
     };
-    sources_api_sources_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
-                };
-            };
-        };
-    };
     telemetry_api_telemetry_get: {
         parameters: {
             query?: never;
@@ -2684,6 +2328,580 @@ export interface operations {
             };
         };
     };
+    list_jobs_api_jobs_get: {
+        parameters: {
+            query?: {
+                kind?: components["schemas"]["JobKind"] | null;
+                state?: components["schemas"]["JobState"] | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_job_api_jobs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_job_api_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_job_api_jobs__job_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_log_api_jobs__job_id__log_get: {
+        parameters: {
+            query?: {
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogChunk"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_curve_api_jobs__job_id__curve_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurveResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    capabilities_api_capabilities_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Capabilities"];
+                };
+            };
+        };
+    };
+    me_api_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    list_models_api_models_get: {
+        parameters: {
+            query?: {
+                source?: string | null;
+                route?: string | null;
+                family?: string | null;
+                refresh?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_model_api_models__artifact_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                artifact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_curve_api_models__artifact_id__curve_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                artifact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurveResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    promote_api_models__artifact_id__promote_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                artifact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromoteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromoteResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_pins_api_pins_get: {
+        parameters: {
+            query?: {
+                source?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PinList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rollback_api_pins_rollback_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RollbackRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RollbackResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_experiments_api_experiments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExperimentList"];
+                };
+            };
+        };
+    };
+    get_experiment_api_experiments__name__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExperimentDoc"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_experiment_api_experiments__name__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExperimentPut"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExperimentDoc"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_experiment_api_experiments__name__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    experiment_plan_api_experiments__name__plan_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExperimentPlan"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     train_options_api_train_options_get: {
         parameters: {
             query?: never;
@@ -2700,6 +2918,442 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TrainOptions"];
+                };
+            };
+        };
+    };
+    train_datasets_api_train_datasets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainDatasets"];
+                };
+            };
+        };
+    };
+    list_datasets_api_datasets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetList"];
+                };
+            };
+        };
+    };
+    register_dataset_api_datasets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatasetRegister"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dataset_detail_api_datasets__name__get: {
+        parameters: {
+            query?: {
+                /** @description static dataset for trip match */
+                static?: string | null;
+                gap_threshold_s?: number;
+            };
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_dataset_api_datasets__name__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dataset_diagnosis_api_datasets__name__diagnosis_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetDiagnosis"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_static_api_datasets__name__file_put: {
+        parameters: {
+            query: {
+                source: string;
+                overwrite?: boolean;
+            };
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fetch_static_api_datasets_fetch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatasetFetch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    data_options_api_data_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataOptions"];
+                };
+            };
+        };
+    };
+    list_recorders_api_recorders_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecorderList"];
+                };
+            };
+        };
+    };
+    recorder_status_api_recorders__name__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecorderStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_source_api_sources_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedCheck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_source_api_sources__name__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceDoc"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_source_api_sources__name__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceDoc"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_source_api_sources__name__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

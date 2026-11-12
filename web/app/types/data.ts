@@ -11,6 +11,11 @@ export type DatasetSummary = S['DatasetSummary']
 export type DatasetList = S['DatasetList']
 export type DatasetDetail = S['DatasetDetail']
 export type DatasetRegister = S['DatasetRegister']
+export type DatasetFetch = S['DatasetFetch']
+export type SourceDoc = S['SourceDoc']
+export type FeedCheck = S['FeedCheck']
+export type FeedCheckRequest = S['FeedCheckRequest']
+export type SourcesCapability = S['SourcesCapability']
 export type DatasetDiagnosis = S['DatasetDiagnosis']
 export type DiagnosisReport = S['DiagnosisReport']
 export type Finding = S['Finding']
@@ -28,7 +33,7 @@ export type DatasetKindName = DatasetSummary['kind']
 export type SeverityName = Finding['severity']
 
 /** The Data pages that sit beside `/data/<name>`; a dataset cannot take these names in the UI. */
-export const RESERVED_DATASET_NAMES: readonly string[] = ['build', 'recorder']
+export const RESERVED_DATASET_NAMES: readonly string[] = ['build', 'recorder', 'agencies']
 export const DATASET_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/
 export const DAY_RANGE_PATTERN = /^\d{4}-\d{2}-\d{2}:\d{4}-\d{2}-\d{2}$/
 

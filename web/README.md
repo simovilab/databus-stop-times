@@ -11,7 +11,7 @@ Six sections, in the order of the nav (`app/utils/sections.ts`):
 | Section | What it is |
 |---|---|
 | Overview | Tiles for data, training, models and the latest validation result |
-| Data | Catalog and coverage, diagnosis, building arrivals and frames, recorders |
+| Data | Catalog and coverage, diagnosis, building arrivals and frames, recorders, agencies (create, edit, check a feed), static GTFS by path, upload or URL |
 | Train | Saved experiments, the experiment builder, training runs |
 | Models | Registry, model cards, pins, promote and rollback |
 | Validate | Live and replay runs, leaderboard, results explorer, telemetry |

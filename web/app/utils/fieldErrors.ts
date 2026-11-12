@@ -9,7 +9,7 @@ export interface FormErrors {
   general: readonly string[]
 }
 
-const WRAPPERS = new Set(['body', 'config'])
+const WRAPPERS = new Set(['body', 'config', 'query', 'path'])
 
 function fieldOf(loc: unknown, known: readonly string[]): string | null {
   if (!Array.isArray(loc)) return null
