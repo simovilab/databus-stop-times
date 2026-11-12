@@ -23,8 +23,6 @@ const RESULT_BUFFER = 200 // keep last N accumulated results
 export function useRunStream(runId: string) {
   const config = useRuntimeConfig()
   const apiBase = config.public.apiBase as string
-  // Derive WebSocket base: http(s)://… → ws(s)://…
-  const wsBase = apiBase.replace(/^https?/, (m) => (m === 'https' ? 'wss' : 'ws'))
 
   const status = ref<RunStatus>('pending')
   const summary = ref<RunSummary>({
@@ -44,7 +42,7 @@ export function useRunStream(runId: string) {
 
   function start() {
     if (!import.meta.client) return
-    const url = `${wsBase}/api/runs/${runId}/stream`
+    const url = wsUrl(apiBase, `/api/runs/${runId}/stream`)
 
     try {
       ws = new WebSocket(url, wsProtocols())

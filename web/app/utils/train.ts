@@ -145,12 +145,34 @@ export function unavailableFeatures(chosen: readonly string[], avail: FeatureAva
   return avail ? chosen.filter((n) => !avail.names.has(n)) : []
 }
 
+const LIVE_REFUSAL = /^not available in live frame (\S+): (.+?); a live frame has: (.+)$/s
+
+function joinNames(names: readonly string[]): string {
+  return names.length < 3 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+}
+
+/**
+ * A server problem in plain words. The live-frame refusal ("not available in live frame X: a, b;
+ * a live frame has: ...") becomes a sentence that says what to do; the long list of valid names is
+ * already in the feature picker, so only its length is kept. Anything else passes through, capitalised.
+ */
+export function plainProblem(msg: string): string {
+  const m = LIVE_REFUSAL.exec(msg.trim())
+  if (m) {
+    const bad = m[2]!.split(',').map((x) => x.trim()).filter(Boolean)
+    const have = m[3]!.split(',').length
+    return `${joinNames(bad)} ${bad.length === 1 ? 'is' : 'are'} not in the live frame ${m[1]}. A live frame holds ${have} features, listed under Features; remove ${bad.length === 1 ? 'this one' : 'these'} there or pick another dataset.`
+  }
+  const t = msg.trim()
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) : t
+}
+
 /** A 422 detail (a string or {msg}[]) as one line; null when it holds nothing to show. */
 export function detailText(detail: unknown): string | null {
-  if (typeof detail === 'string') return detail
+  if (typeof detail === 'string') return plainProblem(detail)
   if (!Array.isArray(detail)) return null
   const msgs = detail.map((d) => (d as { msg?: unknown })?.msg).filter((m): m is string => typeof m === 'string')
-  return msgs.length ? msgs.join('; ') : null
+  return msgs.length ? msgs.map(plainProblem).join(' ') : null
 }
 
 /** One line for a dataset in a picker: kind, live, rows and days when known. */

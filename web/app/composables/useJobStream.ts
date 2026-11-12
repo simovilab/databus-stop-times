@@ -13,7 +13,6 @@ const MAX_BACKOFF_MS = 10_000
  */
 export function useJobStream(jobId: MaybeRefOrGetter<string>) {
   const baseURL = useRuntimeConfig().public.apiBase as string
-  const wsBase = baseURL.replace(/^http/, 'ws')
 
   // The log lives in a plain line buffer (see utils/logLines); `lineCount` is the
   // reactive signal. A string ref would be re-copied on every chunk.
@@ -62,7 +61,7 @@ export function useJobStream(jobId: MaybeRefOrGetter<string>) {
 
   function open() {
     if (stopped) return
-    const url = `${wsBase}/api/jobs/${encodeURIComponent(toValue(jobId))}/stream?offset=${logOffset.value}`
+    const url = wsUrl(baseURL, `/api/jobs/${encodeURIComponent(toValue(jobId))}/stream?offset=${logOffset.value}`)
     ws = new WebSocket(url, wsProtocols())
     ws.onopen = () => {
       connected.value = true

@@ -86,7 +86,7 @@ const { isViewer } = useSession()
         <JobsCancelControl v-else-if="live" :job-id="job.id" @cancelled="onCancelled" @gone="() => refresh()" />
       </header>
 
-      <JobsTrainingCurve v-if="isTrain" :curve="curve" :live="live" :waiting="job.state === 'queued'" class="jd__curve" />
+      <JobsTrainingCurve v-if="isTrain" :curve="curve" :live="live" :waiting="job.state === 'queued'" :stage="progress?.stage" class="jd__curve" />
 
       <div class="jd__grid">
         <div class="jd__side">

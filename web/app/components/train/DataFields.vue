@@ -67,7 +67,7 @@ const routes = computed({
         <div v-else-if="datasets?.length" class="bf__sugg" role="group" aria-label="Datasets">
           <button v-for="d in datasets" :key="d.name" type="button" class="chip" :class="{ on: chosenDatasets.includes(d.name) }"
             :title="datasetNote(d)" :aria-pressed="chosenDatasets.includes(d.name)" :disabled="readonly" @click="toggleDataset(d.name)">
-            {{ d.name }}<span class="df__kind">{{ d.live ? 'live' : d.kind }}</span>
+            {{ d.name }}<span class="df__kind">{{ d.live ? 'live' : d.kind }}</span><span class="sr-only">, {{ datasetNote(d) }}</span>
           </button>
           <button v-for="n in unregistered" :key="n" type="button" class="chip on df__off" title="Not a registered frame. Click to remove."
             aria-pressed="true" :disabled="readonly" @click="toggleDataset(n)">

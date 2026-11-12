@@ -88,3 +88,54 @@ export function tableRows(rows: CurveRow[], best: number | null, count = 12): Cu
   if (b) picked.set(b.round, b)
   return [...picked.values()].sort((a, c) => a.round - c.round)
 }
+
+/** A loss with a sensible precision: one decimal, grouped thousands. */
+export function fmtLoss(v: number | null | undefined): string {
+  if (v === null || v === undefined || !Number.isFinite(v)) return '—'
+  return v.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+}
+
+/** Axis tick decimals so neighbouring ticks never read the same: 0 for wide spans, more for narrow ones. */
+export function tickDecimals(lo: number, hi: number): number {
+  const span = Math.abs(hi - lo)
+  if (!Number.isFinite(span) || span >= 10) return 0
+  return span >= 1 ? 1 : 2
+}
+
+/** Round, evenly spaced x ticks (1, 2, 5 times a power of ten) from 0 to `end`, about `count` of them. */
+export function niceTicks(end: number, count = 6): number[] {
+  if (!(end > 0)) return [0]
+  const raw = end / Math.max(1, count - 1)
+  const mag = 10 ** Math.floor(Math.log10(raw))
+  const step = ([1, 2, 5, 10].find((m) => m * mag >= raw) ?? 10) * mag
+  const out: number[] = []
+  for (let v = 0; v <= end + 1e-9; v += step) out.push(Math.round(v))
+  return out
+}
+
+/** "58 s", "2 min 10 s", "1 h 05 min": a duration in whole seconds, short. */
+export function fmtEta(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds))
+  if (s < 60) return `${s} s`
+  const m = Math.floor(s / 60)
+  if (m < 60) return `${m} min ${String(s % 60).padStart(2, '0')} s`
+  return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min`
+}
+
+export interface RateSample {
+  t: number
+  round: number
+}
+
+/**
+ * Rounds per second over the samples (oldest first, `t` in ms), or null while the window is too
+ * short or nothing moved. Needs at least 1.5 s of history so the first round's burst is not a rate.
+ */
+export function roundsPerSecond(samples: readonly RateSample[]): number | null {
+  if (samples.length < 2) return null
+  const a = samples[0]!
+  const b = samples[samples.length - 1]!
+  const dt = (b.t - a.t) / 1000
+  if (dt < 1.5 || b.round <= a.round) return null
+  return (b.round - a.round) / dt
+}

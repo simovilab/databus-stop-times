@@ -43,7 +43,7 @@ async function submit() {
   } catch (e) {
     if (e instanceof ApiError && e.status === 422) {
       const f = toFormErrors(e.detail, ['experiment', 'overwrite', 'track'])
-      problem.value = [...f.general, ...Object.values(f.fields).flat()].join('; ')
+      problem.value = [...f.general, ...Object.values(f.fields).flat()].map(plainProblem).join(' ')
     } else problem.value = e instanceof ApiError ? e.message : 'Could not start the run.'
   } finally {
     busy.value = false
