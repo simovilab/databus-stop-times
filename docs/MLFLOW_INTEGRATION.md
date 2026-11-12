@@ -153,6 +153,8 @@ They're independent except I5 (needs I4) and I2's promote path (needs U7 done).
 
 ### I1 · Tracking sink for `train run`
 
+> **As shipped:** a `Tracker` in `core/tracking.py`, switched on by `--track` or `$STOPTIMES_TRACKING`, not the `TrackingSink` / `outputs.tracking` design below.
+
 **Adds:** an MLflow run per experiment, so modelers get MLflow's run comparison UI next to
 (not instead of) the artifact and card.
 

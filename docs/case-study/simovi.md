@@ -67,17 +67,19 @@ never runs `stoptimes serve`'s standalone publisher. The cutover from databus's 
 prediction code to this toolkit's library is planned as two deploys, not one
 ([`docs/PLAN.md` §8, G2](../PLAN.md#8-phase-4-generality-proof-and-simovi-cutover-sequential)):
 first a one-line import swap with the same function signature (so a rollback is a revert),
-then — once that's proven live — databus supplies its own `ingest`/`publish` pipeline
-overrides and inherits `match`/`features`/`predict`/`postprocess` from the shared pipeline,
-which is what finally makes training and serving compute features the same way instead of
-agreeing only by inspection.
+then databus supplies its own `ingest`/`publish` pipeline overrides and inherits the rest
+from the shared pipeline. That work is paused, not in progress: serving was parked on 11
+November 2026 (see [Project status](../STATUS.md)).
 
 ## What's still agency-specific, on purpose, for now
 
-bUCR's raw AVL feed has no trip IDs — unlike MBTA's standard GTFS-RT, it needs roughly 1,240
-lines of hand-tuned trip-inference logic to become `Observation`s at all. That code is not
-yet a configurable, reusable step; it's `docs/PLAN.md`'s own G1 ("bUCR trip inference...
-deserves its own track") acceptance item for the phase that follows this one, and the reason
-the toolkit doesn't yet claim bUCR-style trip-less AVL as a generally solved input format,
-even though everything else about bUCR — timezone, holidays, ground-truth thresholds,
-serving pins — is configuration exactly like MBTA's.
+bUCR's raw AVL feed has no trip IDs, unlike MBTA's standard GTFS-RT. Trip inference for it
+is now built in `stoptimes-train` (`stoptimes/train/sources/`): `navsat_*` clean and adapt
+the raw trace, `corridor_legs` cuts each vehicle-day into legs along the corridor, and
+`schedule_match` matches each leg to a scheduled trip, so the live features can be
+computed as they are for a feed with trip IDs. It replaces the older `bucr_trip_inference`
+module. The write-up is in
+[`docs/research/SESSION_2026-11-09_BUCR_INFERRED_TRIPS.md`](../research/SESSION_2026-11-09_BUCR_INFERRED_TRIPS.md).
+It is still bUCR code, not a configurable step for any trip-less AVL feed, so the toolkit
+does not claim that input format as generally solved. Everything else about bUCR (timezone,
+holidays, ground-truth thresholds, serving pins) is configuration exactly like MBTA's.

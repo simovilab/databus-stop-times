@@ -1,62 +1,72 @@
-# stoptimes val web UI
+# Stoptimes Studio web app
 
-Nuxt 4 frontend for the `stoptimes val` (formerly `etaval`) ETA validation platform. It talks to
-the `stoptimes.val.api` FastAPI backend only through the REST + WebSocket contract in
-`app/types/api.ts` / `app/composables/useApi.ts` / `app/composables/useRunStream.ts` —
-nothing here names an agency, a file path, or a CLI command outside this README, so it
-needs no changes as the rest of the toolkit (data/train/serve) is built out in later
-phases.
+Nuxt 4 single-page app (Nuxt UI, `nuxt-charts`) for Stoptimes Studio, the web front end of
+`stoptimes studio api` (design: `docs/UI_DESIGN.md`). It also contains the validation pages
+that used to be the `stoptimes val` web UI. It talks to the API only through the REST and
+WebSocket contract in `app/types/api.ts`, `app/composables/useApi.ts`, `useJobStream.ts` and
+`useRunStream.ts`.
+
+Six sections, in the order of the nav (`app/utils/sections.ts`):
+
+| Section | What it is |
+|---|---|
+| Overview | Tiles for data, training, models and the latest validation result |
+| Data | Catalog and coverage, diagnosis, building arrivals and frames, recorders |
+| Train | Saved experiments, the experiment builder, training runs |
+| Models | Registry, model cards, pins, promote and rollback |
+| Validate | Live and replay runs, leaderboard, results explorer, telemetry |
+| Jobs | Every long-running action, with logs and progress |
 
 ## Prerequisites
 
 - Node.js v20+ (developed on v24)
 - pnpm 10 (pinned by `packageManager`; `corepack enable` provides it)
-- The `stoptimes val` API backend (FastAPI), from this same uv workspace
+- A backend from this same uv workspace (below)
 
 ## Quick start
 
 ### 1. Start the backend
 
-From the repo root (the `stoptimes` uv workspace):
+From the repo root:
 
 ```bash
-uv sync --group dev            # once, or `uv sync --extra val` from packages/cli
-uv run --no-sync stoptimes val api
-# → the val API listens on :8010 by default; the web default is the Studio API on :8020,
-#   so either run the Studio API or set ETAVAL_API_PORT=8020 / NUXT_PUBLIC_API_BASE=http://localhost:8010
-# → set ETAVAL_API_PORT to override (see packages/val/src/stoptimes/val/api/config.py)
+uv sync --group dev
+uv run --no-sync stoptimes studio api
+# -> Studio API on http://127.0.0.1:8020 (STUDIO_HOST, STUDIO_PORT)
 ```
 
-### 2. Install frontend dependencies
+To use only the Validate pages against the standalone val API instead:
+
+```bash
+uv run --no-sync stoptimes val api
+# -> http://localhost:8010 (ETAVAL_API_PORT)
+NUXT_PUBLIC_API_BASE=http://localhost:8010 pnpm dev   # from web/
+```
+
+The Data, Train, Models and Jobs sections need the Studio API. In hosted mode
+(`STUDIO_TOKENS_FILE` set) the app asks for a bearer token, which it keeps in
+`sessionStorage` only.
+
+### 2. Install and run
 
 ```bash
 cd web
 pnpm install
-```
-
-### 3. Run the dev server
-
-```bash
 pnpm dev
-# → http://localhost:3000
+# -> http://localhost:3000
 ```
 
-CORS on the backend already allows `http://localhost:3000`, so no proxy is needed.
+Both APIs allow `http://localhost:3000` by default, so no proxy is needed.
 
-### 4. Override the API base URL
+### 3. Point at another host
 
-The default API URL is `http://localhost:8020`.  
-To point at a different host:
+The default API URL is `http://localhost:8020`.
 
 ```bash
 NUXT_PUBLIC_API_BASE=http://my-server:8020 pnpm dev
 ```
 
-Or create a `.env` file:
-
-```env
-NUXT_PUBLIC_API_BASE=http://my-server:8020
-```
+Or put `NUXT_PUBLIC_API_BASE=...` in a `.env` file.
 
 ## Build for production (static single-page app)
 
@@ -73,36 +83,28 @@ pnpm gen:api         # API=http://localhost:8020 -> app/types/api.gen.ts (needs 
 ```
 web/
 ├── app/
-│   ├── app.vue                  # Root component (UApp + top nav)
-│   ├── types/
-│   │   └── api.ts               # TypeScript interfaces matching backend contracts
-│   ├── composables/
-│   │   ├── useApi.ts            # Typed REST wrappers on one $fetch instance (ApiError)
-│   │   ├── useJobStream.ts      # Job log/state WebSocket with offset-resume reconnect
-│   │   └── useRunStream.ts      # WebSocket composable for live run streaming
-│   └── pages/
-│       ├── index.vue            # CONSOLE — create + watch runs
-│       ├── explorer.vue         # EXPLORER — cross-filtered analytics
-│       ├── telemetry.vue        # TELEMETRY — system health + event log
-│       └── runs/
-│           ├── index.vue        # LEADERBOARD — run history
-│           └── [id].vue         # Run detail (live + done + error views)
+│   ├── app.vue, app.config.ts
+│   ├── layouts/default.vue      # Shell: section nav, job indicator, palette picker
+│   ├── pages/                   # index (Overview), data/, train/, models/, jobs/,
+│   │                            # validate/ (runs, explorer, telemetry); /runs,
+│   │                            # /explorer, /telemetry redirect into validate/
+│   ├── components/              # shell, overview, data, train, models, jobs, analytics, ...
+│   ├── composables/             # useApi, useSession, useJobStream, useRunStream, ...
+│   ├── utils/                   # sections.ts, palettes.ts, formatting helpers
+│   ├── types/                   # api.ts (hand-written), api.gen.ts (pnpm gen:api)
+│   └── assets/css/main.css      # Theme tokens, one [data-palette] block per palette
+├── scripts/check-bundle.mjs
 ├── nuxt.config.ts
-├── package.json
-└── README.md
+└── package.json
 ```
 
 ## Design language
 
-The UI is a dark ops-console (dense, monospace, sharp corners, green accent).
-Four views mirror the Textual TUI: CONSOLE, LEADERBOARD, EXPLORER, TELEMETRY.
-Theme tokens live in `app/assets/css/main.css` (`@theme` block) and dark mode is
-forced via the top-level `colorMode` key in `nuxt.config.ts`.
-
-The `runs/[id].vue` done view wires `@unovis/vue` charts (horizon-bucket bars,
-convergence lines, head-to-head scatter, error-distribution histograms) through
-the analytics components under `app/components/analytics/`. Both `@unovis/vue`
-and `@unovis/ts` are installed.
+Dense, monospace, sharp corners, one accent colour. There are six palettes, three dark and
+three light: Signal (the default), Graphite, Nocturne, Sage, Paper and Porcelain. The
+picker is in the shell; the choice is kept in `localStorage`. The ids are in
+`app/utils/palettes.ts` and the colours in `app/assets/css/main.css`. Charts use
+`nuxt-charts` and its `vccs` primitives (`app/components/analytics/`).
 
 ## Accessibility
 

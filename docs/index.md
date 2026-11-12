@@ -37,19 +37,18 @@ configuration.
 | Train | Describe an experiment in one file; get a versioned artifact + model card | `stoptimes-train`, `stoptimes-models` |
 | Serve | A prediction library, plus a standalone publisher for agencies without one — see [What "serving" means](concepts/selection-policy.md#two-things-called-serving) | `stoptimes-serve` |
 | Validate | Score any TripUpdates source against what actually happened | `stoptimes-val` |
+| Studio | A web and terminal app over all of the above: data, training, models, validation, jobs | `stoptimes-studio` |
 
 `stoptimes` isn't on PyPI yet (that's Phase 5) — for now, install it from a clone with
 [uv](https://docs.astral.sh/uv/): `uv pip install './packages/cli[core,record,train,serve,val]'`.
 Install only what you need: `'./packages/cli[serve]'` never pulls training dependencies. See
 the [quickstart's install section](quickstart.md#install) for the full recipe. One command
-ties it together: `stoptimes {data,record,train,models,serve,val,diagnose}`.
+ties it together: `stoptimes {data,record,train,models,serve,val,diagnose,studio}`.
 
 ## Status
 
-This site documents Phase 3 of the toolkit's build-out. Two pages are deliberately thin
-right now and marked as such: [Serve predictions](guides/serve-predictions.md) (serving is
-being rebuilt on the pipeline, with real map-matching, in track U6) and the model-lifecycle
-parts of [Train a model](guides/train-a-model.md) (registry lifecycle — refusing stale
-artifacts, promote/rollback — is being finished in track U7). Everything else on this site
-was run in this checkout while writing it; see the [CLI reference](reference/cli.md) for
-what's generated versus hand-written.
+The toolkit (record, diagnose, build datasets, train, validate, registry) is built, and
+Studio has all five planned phases. Serving is parked: the prediction core stays because
+training and validation use it, and the standalone publisher is frozen. See
+[Project status](STATUS.md) for the details. The [CLI reference](reference/cli.md) is
+generated from the commands' own help text.

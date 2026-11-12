@@ -1,6 +1,6 @@
 # Studio: one UI for data, training, models and validation
 
-Status: **approved 2026-11-11; phase 1 in progress** on `feat/studio`. Serving is out of scope
+Status: **approved 2026-11-11; all five phases built** on `feat/studio` (see [STATUS.md](STATUS.md)). Serving is out of scope
 (decided 2026-11-11).
 
 ## 1. Goal
@@ -75,7 +75,7 @@ A job is one CLI subprocess.
 | Field | Meaning |
 |---|---|
 | `id` | short unique id |
-| `kind` | `train.run`, `data.arrivals`, `data.frame`, `data.diagnose`, `record.compact`, `val.replay`, `val.walk_forward`, `val.figures`, `models.publish` |
+| `kind` | `train.run`, `data.arrivals`, `data.frame`, `data.diagnose`, `record.compact`, `val.replay`, `val.walk_forward`, `val.figures`, `models.publish` (the last three are not available yet: the API lists them in `/api/capabilities` and refuses to start them) |
 | `config` | the YAML or JSON the command runs from, stored with the job |
 | `argv` | the exact command line, built by the server from `kind` + `config`, never sent by a client |
 | `state` | see below |
@@ -128,16 +128,19 @@ Existing validation routes keep their paths (`/api/runs…`, `/api/sources`, `/a
 |---|---|---|
 | Jobs | `GET /api/jobs`, `GET /api/jobs/{id}` | viewer |
 | | `POST /api/jobs` (`kind` + `config`), `POST /api/jobs/{id}/cancel` | operator |
+| | `GET /api/jobs/{id}/log` (log chunk), `GET /api/jobs/{id}/curve` (training curve) | viewer |
 | | `WS /api/jobs/{id}/stream` (logs + progress) | viewer |
 | Data | `GET /api/datasets`, `GET /api/datasets/{name}` (coverage, cached) | viewer |
 | | `POST /api/datasets` (register a source), `DELETE /api/datasets/{name}` | operator |
+| | `GET /api/data/options` (choices for the build forms) | viewer |
 | | `GET /api/datasets/{name}/diagnosis` (latest report) | viewer |
 | Record | `GET /api/recorders`, `GET /api/recorders/{name}` (status files) | viewer |
 | Train | `GET /api/experiments`, `GET /api/experiments/{name}` | viewer |
 | | `PUT /api/experiments/{name}` (validated by the real loader), `DELETE …` | operator |
-| | `POST /api/experiments/{name}/plan` (the `--dry-run` plan) | viewer |
+| | `GET /api/experiments/{name}/plan` (the `--dry-run` plan) | viewer |
 | | `GET /api/train/options` (families, features, split kinds, baselines) | viewer |
-| Models | `GET /api/models`, `GET /api/models/{id}` (card), `GET /api/pins` | viewer |
+| | `GET /api/train/datasets` (registered datasets a run can use) | viewer |
+| Models | `GET /api/models`, `GET /api/models/{id}` (card), `GET /api/models/{id}/curve` (training curve), `GET /api/pins` | viewer |
 | | `POST /api/models/{id}/promote`, `POST /api/pins/rollback` | operator |
 | Meta | `GET /api/capabilities` (which packages and extras are installed), `GET /api/me` | viewer |
 
@@ -176,7 +179,7 @@ exist in both UIs.
 | **Train → Experiments** | list of saved experiments; builder form (port of `train ui`); dry-run plan; "run" starts a job | the existing builder, moved onto the API |
 | **Train → Runs** | training jobs with live log and progress; result: metrics by horizon vs baselines; link to the MLflow run | table + log pane + metrics table |
 | **Models** | registry list; model card (data, features, scores by horizon); pins; promote and rollback | same |
-| **Validate** | the current Console, Leaderboard, run page, Explorer and Telemetry, unchanged; replay, walk-forward and figures as jobs | the current four screens + job forms |
+| **Validate** | the current Console, Leaderboard, run page, Explorer and Telemetry, unchanged; replay as a job (walk-forward and figures as jobs are not available yet) | the current four screens + job forms |
 | **Jobs** | every job, any kind: state, who, duration, log, cancel | same |
 
 Deliberately not built: experiment comparison (MLflow at ml.simovi.org does it; the UI links

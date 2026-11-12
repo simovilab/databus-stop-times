@@ -28,8 +28,9 @@ toolkit; see `docs/MIGRATION_MAP.md`), `stoptimes val` ships:
   streaming live runs, with a process-wide telemetry endpoint (`GET /api/telemetry`,
   `GET /api/telemetry/events`) that surfaces tick health, feed-poll health, and
   swallowed predictor/detector error counts — run it with `stoptimes val api`;
-- a **Nuxt web UI** (`web/`) with four views — a live-run console, a runs list/detail
-  page, a results explorer, and a telemetry dashboard;
+- the **Studio web app** (`web/`), whose Validate section has a live-run console, a runs
+  list/detail page, a results explorer, and a telemetry dashboard (it can also run against
+  this package's API alone, on port 8010);
 - a **Textual TUI** (`stoptimes.val.tui`) for monitoring runs from the terminal —
   run it with `stoptimes val tui`.
 

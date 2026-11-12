@@ -37,8 +37,22 @@ page](docs/concepts/selection-policy.md#two-things-called-serving) for the full 
 | `packages/serve` | Inference and TripUpdates publishing |
 | `packages/record` | Archiving live GTFS-RT feeds |
 | `packages/val` | Validation (formerly etaval): API, TUI, scoring and statistics |
+| `packages/studio` | Studio: one API and terminal UI over data, training, models and validation |
 | `packages/cli` | The `stoptimes` command |
-| `web/` | Validation web console |
+| `web/` | The Studio web app (Nuxt 4), including the validation pages |
+
+## Studio
+
+Studio is the web and terminal app over the toolkit: Overview, Data, Train, Models,
+Validate and Jobs. Start the API, then the web app (see [web/README.md](web/README.md)):
+
+```bash
+uv run --no-sync stoptimes studio api      # http://127.0.0.1:8020
+cd web && pnpm install && pnpm dev         # http://localhost:3000
+uv run --no-sync stoptimes studio tui      # or the terminal UI
+```
+
+Where the project stands: [docs/STATUS.md](docs/STATUS.md).
 
 ## Development
 

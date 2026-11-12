@@ -1,138 +1,54 @@
-# Core Utilities
+# stoptimes-core
 
-Shared infrastructure for the ETA prediction system. Provides centralized configuration, structured logging, input validation, and a consistent exception hierarchy.
+The shared base of the toolkit: GTFS and GTFS-Realtime readers, domain models, contracts,
+features, the model registry and diagnosis. Every other package depends on it; it depends on
+none of them. Imports are `stoptimes.core.<module>`.
 
-## Modules
+## What is in it
 
-### `config.py` - Centralized Configuration
+| Module | What it holds |
+|---|---|
+| `config.py` | Settings from the environment and agency profiles: registry location, timezone, holiday region, pinned models |
+| `contracts/` | The shared data shapes: observations, artifacts and their metadata, experiments, models, pipelines, predictions, trip-to-artifact selection, source configs |
+| `domain/` | Domain models (`SourceConfig`, `TripInstance`, `Stop`, `VehicleState`, `PredictionSample`, `ActualArrival`, `ValidationResult`) |
+| `gtfs/` | GTFS static reader |
+| `realtime/` | GTFS-RT JSON feed pollers |
+| `readers.py` | Unified readers: GTFS-RT protobuf or JSON, archive parquet, AVL CSV with column mapping |
+| `arrivals.py` | Actual stop arrivals derived from vehicle positions |
+| `segments.py` | Shared core of the segment ETA dataset builders |
+| `features/` | Feature registry and the live features (trip state, schedule, identity, temporal, historical prior) |
+| `spatial/` | Haversine, polyline projection and map-matching |
+| `registry/` | Model registry behind one interface: filesystem (default) and MLflow backends |
+| `catalog/` | The local data catalog (`catalog.json`) and dataset inspection |
+| `diagnose/` | Feed-quality checks for static, vehicle-position and trip-update data |
+| `api/` | The CLI's verbs as importable functions, for notebooks |
+| `tracking.py` | Experiment tracking to an MLflow server (`Tracker`) |
+| `jobevents.py` | Structured progress events for Studio jobs |
+| `validation.py`, `exceptions.py`, `logging.py` | Input validation, the `ETAError` exception hierarchy, structured logging |
 
-Eliminates scattered `sys.path` manipulation and provides a single source of truth for all project paths.
+## Environment variables
 
-```python
-from core.config import get_config
+Read by `config.py`, `registry/`, `catalog/`, `tracking.py` and `jobevents.py`:
 
-config = get_config()
-print(config.project_root)         # /path/to/eta_prediction
-print(config.model_registry_dir)   # /path/to/eta_prediction/models/trained
-print(config.default_timezone)     # America/Costa_Rica
-```
+| Variable | Effect |
+|---|---|
+| `STOPTIMES_HOME` | Root for catalog, models and Studio state; unset falls back to `./artifacts` |
+| `STOPTIMES_REGISTRY` | Registry to open by default: a directory, or `mlflow+<tracking uri>` |
+| `STOPTIMES_MODEL_REGISTRY_DIR` | Filesystem registry directory (`MODEL_REGISTRY_DIR` still works) |
+| `STOPTIMES_MLFLOW` | MLflow server that `mlflow:<model>@<alias>` predictor ids refer to |
+| `STOPTIMES_CACHE_DIR` | Local cache for artifacts downloaded from MLflow |
+| `STOPTIMES_TRACKING` | MLflow tracking URI for experiment tracking (same as the `--track` flag) |
+| `STOPTIMES_SOURCES` | Directory of agency profile YAML files |
+| `STOPTIMES_AGENCY`, `STOPTIMES_AGENCY_FILE` | Active agency id, or an explicit profile file |
+| `STOPTIMES_TIMEZONE`, `STOPTIMES_HOLIDAY_REGION` | Override the profile's timezone and holiday region |
+| `STOPTIMES_MODEL_KEY`, `STOPTIMES_MODEL_FALLBACK_KEY` | Override the profile's pinned model |
+| `STOPTIMES_JOB_EVENTS` | File a Studio job appends progress events to; set by Studio, not by hand |
 
-**Environment Variables:**
-- `MODEL_REGISTRY_DIR` - Override model storage path
-- `ETA_TIMEZONE` - Override default timezone
+The old `ETA_*` names (`ETA_AGENCY`, `ETA_TIMEZONE`, ...) are still read, with a
+`DeprecationWarning`. `ETA_DEBUG=1` and `ETA_LOG_JSON=1` control logging.
 
-### `logging.py` - Structured Logging
-
-Consistent logging across all components with support for structured fields.
-
-```python
-from core.logging import get_logger
-
-logger = get_logger("my-component")
-logger.info("Processing vehicle", vehicle_id="V123", route="171")
-logger.warning("Missing stops", route_id="172")
-logger.error("Prediction failed", model_key="xgb_global", exc_info=True)
-```
-
-Output:
-```
-2026-01-20 06:52:12 [I] [my-component] Processing vehicle | vehicle_id=V123 route=171
-```
-
-**Environment Variables:**
-- `ETA_DEBUG=1` - Enable debug logging
-- `ETA_LOG_JSON=1` - Output logs as JSON
-
-### `validation.py` - Input Validation
-
-Validates data at system boundaries (Redis payloads, API inputs).
-
-```python
-from core.validation import validate_vehicle_position, validate_stops_list
-from core.exceptions import InvalidVehiclePositionError
-
-try:
-    vp = validate_vehicle_position({
-        "id": "V123",
-        "lat": 9.93,
-        "lon": -84.08,
-        "timestamp": "2024-01-15T10:00:00Z",
-        "route": "171"
-    })
-    print(f"Vehicle {vp.vehicle_id} at ({vp.lat}, {vp.lon})")
-except InvalidVehiclePositionError as e:
-    print(f"Invalid: {e.message}")
-
-# Validate stops
-stops = validate_stops_list([
-    {"stop_id": "S1", "lat": 9.93, "lon": -84.08},
-    {"stop_id": "S2", "lat": 9.94, "lon": -84.07},
-])
-```
-
-**Features:**
-- Handles multiple field name conventions (`vehicle_id`, `vehicleId`, `id`)
-- Returns typed dataclasses with `.to_dict()` for compatibility
-- Validates coordinate ranges, required fields, timestamps
-
-### `exceptions.py` - Custom Exceptions
-
-Consistent exception hierarchy with error codes and context fields.
-
-```python
-from core.exceptions import ModelNotFoundError, InvalidVehiclePositionError
-
-# Exceptions include context
-raise ModelNotFoundError(model_type="xgboost", route_id="171")
-# Output: [MODEL_NOT_FOUND] No xgboost model found for route 171 (model_type=xgboost, route_id=171)
-
-# Convert to dict for JSON responses
-try:
-    # ... operation
-except InvalidVehiclePositionError as e:
-    return {"error": e.to_dict()}
-```
-
-**Exception Hierarchy:**
-```
-ETAError (base)
-├── ConfigurationError
-│   └── MissingConfigError
-├── ValidationError
-│   ├── InvalidVehiclePositionError
-│   ├── InvalidStopError
-│   └── InvalidRouteError
-├── ModelError
-│   ├── ModelNotFoundError
-│   ├── ModelLoadError
-│   └── ModelMetadataError
-├── PredictionError
-│   └── FeatureExtractionError
-├── DataError
-│   ├── DatasetError
-│   └── MissingDataError
-└── RedisError
-    ├── RedisConnectionError
-    └── RedisKeyError
-```
-
-## Testing
+## Tests
 
 ```bash
-.venv/bin/python -m pytest core/tests/test_core.py -v
-```
-
-## Directory Structure
-
-```
-core/
-├── __init__.py      # Central exports
-├── config.py        # Path management & configuration
-├── logging.py       # Structured logging
-├── validation.py    # Input validation schemas
-├── exceptions.py    # Custom exception hierarchy
-├── README.md        # This file
-└── tests/
-    ├── __init__.py
-    └── test_core.py # 25 test cases
+uv run --no-sync python -m pytest packages/core -q -p no:cacheprovider
 ```
