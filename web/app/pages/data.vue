@@ -1,24 +1,39 @@
 <script setup lang="ts">
-useHead({ title: 'data – stoptimes studio' })
-const PARTS = [
-  { name: 'Sources', does: 'Every registered dataset: archives, GTFS schedules and recordings. Register a new one, or remove one after confirming.' },
-  { name: 'Coverage', does: 'For each dataset, which days it covers, how many trips matched and where the gaps are, as a calendar and a table.' },
-  { name: 'Diagnosis', does: 'The latest dataset check grouped by severity, with a button to run it again as a job.' },
-  { name: 'Build', does: 'Forms that build arrivals and the training frame. Each one starts a job you can follow under Jobs.' },
-  { name: 'Recorder', does: 'Per-feed status of the live recorder: last poll, spool size, last flush. Compacting runs as a job.' }
-]
+// Data: datasets, builds and the recorder, under one sub-navigation.
+// This page owns the dataset list and the form choices, so moving between the children reuses them.
+const route = useRoute()
+useDatasetList()
+useDataOptions()
+
+const TABS = [
+  { to: '/data', label: 'Sources' },
+  { to: '/data/build', label: 'Build' },
+  { to: '/data/recorder', label: 'Recorder' }
+] as const
+
+// Sources also covers the dataset pages (coverage and diagnosis live under /data/<name>).
+const active = computed(() => TABS.find((t) => t.to !== '/data' && route.path === t.to)?.to ?? '/data')
 </script>
 
 <template>
-  <ShellSectionPlaceholder
-    title="Data"
-    :phase="4"
-    summary="The datasets every replay, training run and model depends on, and the jobs that build them."
-    :parts="PARTS"
-  >
-    <template #meanwhile>
-      Datasets are registered from the command line with <code>stoptimes data add</code>. Replay jobs under Jobs
-      already take registered dataset names.
-    </template>
-  </ShellSectionPlaceholder>
+  <div>
+    <nav aria-label="Data" class="data-nav">
+      <NuxtLink v-for="t in TABS" :key="t.to" :to="t.to" class="subnav-link" :class="{ active: active === t.to }" :aria-current="route.path === t.to ? 'page' : undefined">
+        {{ t.label }}
+      </NuxtLink>
+    </nav>
+    <NuxtPage />
+  </div>
 </template>
+
+<style scoped>
+.data-nav {
+  display: flex;
+  align-items: stretch;
+  height: 30px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--color-hair);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+</style>

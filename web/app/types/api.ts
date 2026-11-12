@@ -260,3 +260,4 @@ export interface ApiErrorShape {
 // Phase 2 (access control, Models): hand-written until the generator catches up.
 export * from './models'
 export * from './train'
+export * from './data'

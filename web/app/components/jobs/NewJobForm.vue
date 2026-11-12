@@ -13,9 +13,10 @@ const FIELDS = ['label', 'source', 'archive', 'gtfs', 'archive_tu', 'start', 'en
 const { data: caps, error: capsError } = useAsyncData('capabilities', () => api.getCapabilities())
 const { data: sources } = useAsyncData<Source[]>('sources', () => api.getSources(), { default: () => [] })
 
-// Training runs start from an experiment, on the Train page.
-const availableKinds = computed<KindCapability[]>(() => (caps.value?.jobs ?? []).filter((k) => k.available && k.kind !== 'train.run'))
-const laterKinds = computed<KindCapability[]>(() => (caps.value?.jobs ?? []).filter((k) => !k.available && k.kind !== 'train.run'))
+// Training runs start from an experiment (Train); dataset builds, diagnosis and compaction have forms in Data.
+const DATA_OR_TRAIN: readonly JobKind[] = ['train.run', 'data.arrivals', 'data.frame', 'data.diagnose', 'record.compact']
+const availableKinds = computed<KindCapability[]>(() => (caps.value?.jobs ?? []).filter((k) => k.available && !DATA_OR_TRAIN.includes(k.kind)))
+const laterKinds = computed<KindCapability[]>(() => (caps.value?.jobs ?? []).filter((k) => !k.available && !DATA_OR_TRAIN.includes(k.kind)))
 const kind = ref<JobKind>('val.replay')
 const kindCap = computed(() => availableKinds.value.find((k) => k.kind === kind.value))
 // Form fields in the console's own type scale.
@@ -95,6 +96,10 @@ async function submit() {
       </label>
     </fieldset>
     <p class="nj__later">To train a model, run a saved experiment from <NuxtLink to="/train" class="text-accent hover:underline">Train</NuxtLink>.</p>
+    <p class="nj__later">
+      To build arrivals or a training frame, diagnose a dataset or compact recordings, use
+      <NuxtLink to="/data" class="text-accent hover:underline">Data</NuxtLink>.
+    </p>
     <p v-if="laterKinds.length" class="nj__later">
       Not available on this server yet: {{ laterKinds.map((k) => JOB_KIND_LABEL[k.kind].toLowerCase()).join(', ') }}.
     </p>

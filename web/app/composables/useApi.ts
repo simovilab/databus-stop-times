@@ -27,7 +27,15 @@ import type {
   ExperimentJson,
   ExperimentList,
   ExperimentPlan,
-  TrainOptions
+  TrainOptions,
+  DatasetList,
+  DatasetDetail,
+  DatasetDiagnosis,
+  DatasetSummary,
+  DatasetRegister,
+  DataOptions,
+  RecorderList,
+  RecorderStatus
 } from '~/types/api'
 
 export interface JobQuery {
@@ -158,6 +166,21 @@ export function useApi() {
       await request(`/api/experiments/${encodeURIComponent(name)}`, { method: 'DELETE' })
     },
     getExperimentPlan: (name: string) => request<ExperimentPlan>(`/api/experiments/${encodeURIComponent(name)}/plan`),
-    getTrainOptions: () => request<TrainOptions>('/api/train/options')
+    getTrainOptions: () => request<TrainOptions>('/api/train/options'),
+
+    // ── Data (phase 4) ──
+    listDatasets: () => request<DatasetList>('/api/datasets'),
+    getDataset: (name: string, q: { static?: string; gap_threshold_s?: number } = {}) =>
+      request<DatasetDetail>(`/api/datasets/${encodeURIComponent(name)}`, {
+        query: { static: q.static || undefined, gap_threshold_s: q.gap_threshold_s }
+      }),
+    getDiagnosis: (name: string) => request<DatasetDiagnosis>(`/api/datasets/${encodeURIComponent(name)}/diagnosis`),
+    registerDataset: (body: DatasetRegister) => request<DatasetSummary>('/api/datasets', { method: 'POST', body }),
+    removeDataset: async (name: string): Promise<void> => {
+      await request(`/api/datasets/${encodeURIComponent(name)}`, { method: 'DELETE' })
+    },
+    getDataOptions: () => request<DataOptions>('/api/data/options'),
+    listRecorders: () => request<RecorderList>('/api/recorders'),
+    getRecorder: (name: string) => request<RecorderStatus>(`/api/recorders/${encodeURIComponent(name)}`)
   }
 }
