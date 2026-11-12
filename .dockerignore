@@ -1,0 +1,23 @@
+# Keep the build context small and free of local state and secrets.
+.git
+.venv*
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.ruff_cache
+.env
+.env.*
+**/node_modules
+web/.nuxt
+web/.output
+web/dist
+artifacts
+legacy
+site
+examples/agencies
+*.parquet
+*.sqlite
+*.sqlite3
+*.pkl
+*.joblib
+**/tokens*

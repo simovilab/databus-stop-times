@@ -66,6 +66,7 @@ nav:
       - Train a model: guides/train-a-model.md
       - Serve predictions: guides/serve-predictions.md
       - Validate any feed: guides/validate-a-feed.md
+      - Host Studio: guides/host-studio.md
   - CLI reference: reference/cli.md
   - Contracts: contracts-overview.md
   - Case study — SIMOVI: case-study/simovi.md

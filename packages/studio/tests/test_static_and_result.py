@@ -140,6 +140,14 @@ def test_path_traversal_is_contained(make_client, web_dir: Path) -> None:
             assert "secret" not in c.get(url).text, url
 
 
+def test_cache_headers(make_client, web_dir: Path) -> None:
+    with make_client(web_dir) as c:
+        assert "immutable" in c.get("/_nuxt/app.js").headers["cache-control"]
+        assert c.get("/").headers["cache-control"] == "no-cache"
+        assert c.get("/jobs/abc123").headers["cache-control"] == "no-cache"  # the shell
+        assert c.get("/_nuxt/gone.js").status_code == 404  # never the shell
+
+
 def test_no_static_when_unset(make_client) -> None:
     with make_client(None) as c:
         assert c.get("/").status_code == 404

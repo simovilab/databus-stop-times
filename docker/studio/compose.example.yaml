@@ -1,0 +1,30 @@
+# Example: Studio behind a reverse proxy (docs/guides/host-studio.md).
+# Copy next to a tokens file, then: docker compose -f compose.example.yaml up -d
+services:
+  studio:
+    build:
+      context: ../..
+      dockerfile: docker/studio/Dockerfile
+    image: stoptimes-studio
+    restart: unless-stopped
+    # Publish on loopback only; the reverse proxy is the public side.
+    ports:
+      - "127.0.0.1:8020:8020"
+    environment:
+      STUDIO_TOKENS_FILE: /run/secrets/studio_tokens
+      # Only needed if a browser page on another origin calls the API.
+      # STUDIO_CORS_ORIGINS: https://studio.example.org
+      # STUDIO_MAX_HEAVY_JOBS: "1"
+      # STUDIO_MAX_LIGHT_JOBS: "2"
+    volumes:
+      - studio-data:/data
+    secrets:
+      - studio_tokens
+
+volumes:
+  studio-data:
+
+secrets:
+  studio_tokens:
+    # One `token role name` line per person. Create with `stoptimes studio token new`.
+    file: ./studio_tokens.txt
