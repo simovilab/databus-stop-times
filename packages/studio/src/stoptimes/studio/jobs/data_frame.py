@@ -26,9 +26,9 @@ from stoptimes.studio.schemas import DataFrameConfig
 __all__ = ["build_data_frame", "collect_build"]
 
 
-def _check_days(field: str, spec: str | None) -> None:
+def _check_days(field: str, spec: str | None) -> tuple[date, date] | None:
     if spec is None:
-        return
+        return None
     start, end = spec.split(":")
     try:
         first, last = date.fromisoformat(start), date.fromisoformat(end)
@@ -36,6 +36,7 @@ def _check_days(field: str, spec: str | None) -> None:
         raise JobConfigError(field_errors(field, "expected START:END as YYYY-MM-DD")) from None
     if last < first:
         raise JobConfigError(field_errors(field, "the end is before the start"))
+    return first, last
 
 
 def _check_mode(cfg: DataFrameConfig) -> None:
@@ -52,8 +53,12 @@ def _check_mode(cfg: DataFrameConfig) -> None:
         for field in ("train_days", "val_days", "rows_per_day", "arrival_radius_m"):
             if getattr(cfg, field) is not None:
                 raise JobConfigError(field_errors(field, "only used with live"))
-    _check_days("train_days", cfg.train_days)
-    _check_days("val_days", cfg.val_days)
+    train = _check_days("train_days", cfg.train_days)
+    val = _check_days("val_days", cfg.val_days)
+    if train and val and val[0] <= train[1]:
+        raise JobConfigError(
+            field_errors("val_days", f"must start after the training days end ({train[1]})")
+        )
 
 
 def _live_args(cfg: DataFrameConfig) -> list[str]:

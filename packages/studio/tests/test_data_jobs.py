@@ -114,6 +114,11 @@ def test_frame_refusals(registered: dict[str, Path], ctx: BuildContext) -> None:
         ({"live": True, "train_days": "2026-09-02:2026-09-01"}, "train_days"),
         ({"live": True, "train_days": "2026-13-01:2026-13-02"}, "train_days"),
         ({"live": True, "train_days": "bad"}, "train_days"),
+        (
+            {"live": True, "train_days": "2026-09-01:2026-09-10",
+             "val_days": "2026-09-10:2026-09-12"},
+            "val_days",
+        ),  # validation starts inside the training days
         ({"live": True, "train_days": "2026-09-01:2026-09-02", "arrivals": "arr"}, "arrivals"),
         ({"arrivals": "arr", "max_stops_ahead": 0}, "max_stops_ahead"),
     ]

@@ -122,6 +122,29 @@ def _observed_ids(vp_df: pd.DataFrame | None, tu_df: pd.DataFrame | None, column
     return ids
 
 
+def _trips_on_observed_routes(
+    loader: GtfsStaticLoader, vp_df: pd.DataFrame | None, tu_df: pd.DataFrame | None
+) -> tuple[pd.DataFrame, int | None]:
+    """Scheduled trips on the routes that were observed, and how many routes that is.
+
+    An archive of a few routes must not be judged against the whole network's schedule.
+    With no usable ``route_id`` on either side the full ``trips.txt`` is returned (``None``).
+    """
+    trips = loader.trips
+    if "route_id" not in trips.columns:
+        return trips, None
+    routes = _observed_ids(vp_df, tu_df, "route_id") & set(trips["route_id"].astype(str))
+    if not routes:
+        return trips, None
+    return trips[trips["route_id"].astype(str).isin(routes)], len(routes)
+
+
+def _scope_note(n_routes: int | None) -> str:
+    if n_routes is None:
+        return ""
+    return f" on the {n_routes} observed route{'' if n_routes == 1 else 's'}"
+
+
 def check_trip_id_match(
     loader: GtfsStaticLoader | None,
     vp_df: pd.DataFrame | None,
@@ -155,7 +178,9 @@ def check_trip_id_match(
             )
         )
 
+    scoped, n_routes = _trips_on_observed_routes(loader, vp_df, tu_df)
     if static_trip_ids:
+        static_trip_ids = set(scoped["trip_id"].astype(str))
         never_observed = static_trip_ids - observed
         if never_observed:
             share = len(never_observed) / len(static_trip_ids)
@@ -168,7 +193,7 @@ def check_trip_id_match(
                     id="static_trips_never_observed",
                     severity=severity,
                     title="Scheduled trips never observed in realtime data",
-                    explanation=f"{len(never_observed)} of {len(static_trip_ids)} scheduled trip_ids ({share:.0%}) never appear in the observations.",
+                    explanation=f"{len(never_observed)} of {len(static_trip_ids)} scheduled trip_ids{_scope_note(n_routes)} ({share:.0%}) never appear in the observations.",
                     blocks="These trips get zero training examples; if the observation window doesn't cover every service day, this may simply reflect trips that hadn't run yet rather than a real gap.",
                     recommendation="Confirm the observation window's date coverage before treating this as a recording problem; if it does cover the full schedule, check whether these trips actually operate.",
                     count=len(never_observed),
@@ -248,6 +273,10 @@ def check_stop_coverage(
     if not observed:
         return None
     static_stop_ids = set(loader.stops["stop_id"].astype(str))
+    scoped, n_routes = _trips_on_observed_routes(loader, vp_df, tu_df)
+    if n_routes is not None and {"trip_id", "stop_id"} <= set(loader.stop_times.columns):
+        on_routes = loader.stop_times["trip_id"].astype(str).isin(set(scoped["trip_id"].astype(str)))
+        static_stop_ids &= set(loader.stop_times.loc[on_routes, "stop_id"].astype(str))
     if not static_stop_ids:
         return None
     never_observed = static_stop_ids - observed
@@ -259,7 +288,7 @@ def check_stop_coverage(
         id="static_stops_never_observed",
         severity=severity,
         title="Scheduled stops never seen in realtime data",
-        explanation=f"{len(never_observed)} of {len(static_stop_ids)} scheduled stop_ids ({share:.0%}) never appear as a `stop_id` in the observations.",
+        explanation=f"{len(never_observed)} of {len(static_stop_ids)} scheduled stop_ids{_scope_note(n_routes)} ({share:.0%}) never appear as a `stop_id` in the observations.",
         blocks="These stops get no arrival labels; if used as an evaluation target, error metrics there are undefined, not zero.",
         recommendation="Check whether vehicle-position/trip-update stop_id reporting is enabled for the full network, not just a subset.",
         count=len(never_observed),

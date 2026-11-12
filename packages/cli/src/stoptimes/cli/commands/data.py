@@ -588,6 +588,12 @@ def _data_frame_live(
 
     train = _day_range(train_days, "--train-days")
     val = _day_range(val_days, "--val-days") if val_days else []
+    if train and val and val[0] <= train[-1]:
+        typer.secho(
+            f"✗ --val-days must start after --train-days end ({train[-1]}); got {val[0]}",
+            fg="red", err=True,
+        )
+        raise typer.Exit(2)
     params = LiveFrameParams(
         rows_per_day=rows_per_day, seed=seed, arrival_radius_m=arrival_radius_m
     )

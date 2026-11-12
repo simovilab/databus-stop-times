@@ -344,3 +344,38 @@ def test_max_samples_bounds_sample_list(tmp_path):
     )
     finding = next(f for f in report.findings if f.id == "trip_ids_unmatched_static")
     assert len(finding.samples) == 3
+
+
+def test_never_observed_checks_are_scoped_to_the_observed_routes(tmp_path):
+    """A one-route archive is judged against that route's schedule, not the whole network's."""
+    trips = "route_id,service_id,trip_id\nr1,wk,t1\nr1,wk,t2\n" + "".join(
+        f"r2,wk,x{i}\n" for i in range(20)
+    )
+    stop_times = (
+        "trip_id,arrival_time,departure_time,stop_id,stop_sequence\n"
+        "t1,08:00:00,08:00:00,s1,1\nt1,08:05:00,08:05:00,s2,2\n"
+        "t2,09:00:00,09:00:00,s1,1\nt2,09:05:00,09:05:00,s2,2\n"
+        + "".join(f"x{i},10:00:00,10:00:00,far{i},1\n" for i in range(20))
+    )
+    stops = "stop_id,stop_name,stop_lat,stop_lon\ns1,A,0.0,0.0\ns2,B,0.0,0.01\n" + "".join(
+        f"far{i},F{i},1.0,1.0\n" for i in range(20)
+    )
+    routes = "route_id,route_short_name,route_type\nr1,1,3\nr2,2,3\n"
+    zip_path = _write_zip(
+        tmp_path / "gtfs.zip",
+        {"stops.txt": stops, "trips.txt": trips, "stop_times.txt": stop_times, "routes.txt": routes},
+    )
+    loader = GtfsStaticLoader(zip_path)
+    feed = StaticFeed(source_id="demo", tables=["stops", "trips", "stop_times", "routes"])
+    vp_df = _vp_frame(
+        [
+            {"trip_id": "t1", "route_id": "r1", "vehicle_id": "v1", "lat": 0.0, "lon": 0.0,
+             "ts": "2026-01-01T08:00:00Z", "stop_id": "s1"},
+        ]
+    )
+    by_id = {f.id: f for f in diagnose_feed(vp_df=vp_df, static_loader=loader, static_feed=feed).findings}
+    trips_finding = by_id["static_trips_never_observed"]
+    assert (trips_finding.count, trips_finding.total) == (1, 2)  # t2 of r1's two trips
+    assert "on the 1 observed route" in trips_finding.explanation
+    stops_finding = by_id["static_stops_never_observed"]
+    assert (stops_finding.count, stops_finding.total) == (1, 2)  # s2 of r1's two stops
