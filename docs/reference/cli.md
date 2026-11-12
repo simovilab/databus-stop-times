@@ -29,6 +29,7 @@ Commands:
   record    Record live GTFS-RT feeds into a compacted archive.
   train     Build datasets and train models.
   models    List, inspect and promote trained models.
+  studio    Studio: one API and UI for data, training, models and...
   val       Validate arrival predictions against ground truth (etaval).
 ```
 
@@ -122,30 +123,55 @@ Usage: stoptimes data frame [OPTIONS]
   per (vehicle position, upcoming stop), ready for `train run` (via the
   feature registry, which adds temporal features on top).
 
+  With `--live`, builds the live-feature frame (see the option) for `train run
+  examples/experiments/xgb-live.yaml`.
+
   `--json`: ``{"source", "observations", "arrivals", "rows", "labeled_rows",
   "static_tables", "out", "registered"}``.
 
 Options:
-  --observations <str>     Observations to build from: a catalog dataset name,
-                           or a path/URI.  [required]
-  --arrivals <str>         The Arrival table (target): a catalog dataset name,
-                           or a path/URI to a parquet file.  [required]
-  --static <str>           GTFS static .zip (path or URL).  [required]
-  --source <str>           Source id (agency) these observations/arrivals came
-                           from.  [required]
-  --out <str>              Where to write the training frame parquet.
-                           [required]
-  --max-stops-ahead <int>  Upcoming stops emitted per vehicle-position row.
-                           [default: 5]
-  --keep-unlabeled         Keep rows with no matching arrival (target left
-                           NaN) instead of dropping them.
-  --sources-dir <str>      Directory of agency YAMLs (default:
-                           STOPTIMES_SOURCES -> ./examples/agencies).
-  --register <str>         Also register the result in the catalog under this
-                           name.
-  --overwrite              Replace an existing catalog entry / output file.
-  --json                   Print a machine-readable summary.
-  --help                   Show this message and exit.
+  --observations <str>        Observations to build from: a catalog dataset
+                              name, or a path/URI.  [required]
+  --arrivals <str>            The Arrival table (target): a catalog dataset
+                              name, or a path/URI to a parquet file. Not used
+                              with --live (arrivals are derived from the
+                              pings).
+  --static <str>              GTFS static .zip (path or URL).  [required]
+  --source <str>              Source id (agency) these observations/arrivals
+                              came from.  [required]
+  --out <str>                 Where to write the training frame parquet.
+                              [required]
+  --max-stops-ahead <int>     Upcoming stops emitted per vehicle-position row.
+                              [default: 5]
+  --keep-unlabeled            Keep rows with no matching arrival (target left
+                              NaN) instead of dropping them.
+  --sources-dir <str>         Directory of agency YAMLs (default:
+                              STOPTIMES_SOURCES -> ./examples/agencies).
+  --register <str>            Also register the result in the catalog under
+                              this name.
+  --overwrite                 Replace an existing catalog entry / output file.
+  --json                      Print a machine-readable summary.
+  --live                      Build the live-feature frame instead: archived
+                              VehiclePositions + this one static feed -> the
+                              19 serving features per (prediction instant x
+                              downstream stop), target from interpolated
+                              arrivals, segment statistics fitted out-of-fold.
+                              Needs --train-days; --val-days is optional (omit
+                              it for a final fit on every day with fixed
+                              rounds). Writes <out>.assets/ next to the
+                              parquet (read by `train run`).
+  --train-days <str>          --live: service dates fitting the model,
+                              START:END as YYYY-MM-DD (inclusive).
+  --val-days <str>            --live: service dates for early stopping /
+                              validation, START:END (inclusive); optional.
+  --rows-per-day <int>        --live: uniform random row subsample per day
+                              (default: keep all).
+  --seed <int>                --live: subsampling seed.  [default: 42]
+  --arrival-radius-m <float>  --live: a stop also counts as reached within
+                              this many metres before it along the shape
+                              (buses laying over just short of the final stop;
+                              default: crossing only).
+  --help                      Show this message and exit.
 ```
 
 ### `stoptimes data inspect`
@@ -272,11 +298,14 @@ Options:
   --help  Show this message and exit.
 
 Commands:
-  check    Check the model registry (migrated gtfs-eta check_registry).
-  list     List artifacts in a registry directory (contracts.artifact...
-  card     Show a model card (data, features, scores by horizon).
-  promote  Pin `artifact_id` into `source`'s agency profile...
-  migrate  Migrate a legacy gtfs-eta model registry (`{key}.pkl` +...
+  check     Check the model registry (migrated gtfs-eta check_registry).
+  list      List artifacts in a registry directory (contracts.artifact...
+  card      Show a model card (data, features, scores by horizon).
+  publish   Upload an artifact to an MLflow registry as a new model...
+  promote   Pin `artifact_id` into `source`'s agency profile...
+  rollback  Undo the most recent `promote --as as_pin --source source`:...
+  pins      Show what is live: every pin currently set in `source`'s...
+  migrate   Migrate a legacy gtfs-eta model registry (`{key}.pkl` +...
 ```
 
 ### `stoptimes models card`
@@ -293,10 +322,11 @@ Arguments:
   artifact_id  Artifact id (registry subdirectory name).
 
 Options:
-  --registry <path>  Artifact registry directory.  [default: artifacts/models]
-  --json             Print {'artifact_id', 'card_path', 'card'} as JSON
-                     instead of raw markdown.
-  --help             Show this message and exit.
+  --registry <str>  Artifact registry: a directory, or mlflow+<tracking uri>.
+                    [default: artifacts/models]
+  --json            Print {'artifact_id', 'card_path', 'card'} as JSON instead
+                    of raw markdown.
+  --help            Show this message and exit.
 ```
 
 ### `stoptimes models check`
@@ -322,13 +352,14 @@ Usage: stoptimes models list [OPTIONS]
   "created"}``.
 
 Options:
-  --registry <path>  Artifact registry directory.  [default: artifacts/models]
-  --source <str>     Filter to this Source.id
-                     (contracts.artifact.ModelScope.source_id).
-  --route <str>      Filter to artifacts scoped to this route.
-  --family <str>     Filter to this model family.
-  --json             Print as JSON instead of a table.
-  --help             Show this message and exit.
+  --registry <str>  Artifact registry: a directory, or mlflow+<tracking uri>.
+                    [default: artifacts/models]
+  --source <str>    Filter to this Source.id
+                    (contracts.artifact.ModelScope.source_id).
+  --route <str>     Filter to artifacts scoped to this route.
+  --family <str>    Filter to this model family.
+  --json            Print as JSON instead of a table.
+  --help            Show this message and exit.
 ```
 
 ### `stoptimes models migrate`
@@ -358,6 +389,25 @@ Options:
   --help       Show this message and exit.
 ```
 
+### `stoptimes models pins`
+
+```text
+Usage: stoptimes models pins [OPTIONS]
+
+  Show what is live: every pin currently set in `source`'s profile
+  (`serving.selection.pins`), plus how many promotions are on record for it
+  (so an operator can tell whether `rollback` has somewhere to go).
+
+  `--json`: a list of ``{"pin": str, "artifact_id": str, "promotions": int}``.
+
+Options:
+  --source <str>        Agency id whose profile file to read.  [required]
+  --sources-dir <path>  Agency profile directory. Defaults to
+                        STOPTIMES_SOURCES or ./examples/agencies.
+  --json                Print as JSON instead of a table.
+  --help                Show this message and exit.
+```
+
 ### `stoptimes models promote`
 
 ```text
@@ -366,10 +416,13 @@ Usage: stoptimes models promote [OPTIONS] {artifact_id}
   Pin `artifact_id` into `source`'s agency profile
   (`serving.selection.pins[as_pin]`), per the
   `stoptimes.core.contracts.selection` contract. Refuses if the artifact
-  doesn't exist in `registry`.
+  doesn't exist in `registry`. The previous value of this pin (if any) is
+  retained in a sidecar history file next to the profile, so `stoptimes models
+  rollback` can undo this -- see that command and docs/CONTRACTS.md's
+  promote/rollback section.
 
   `--json`: ``{"artifact_id": str, "pin": str, "source": str, "profile_path":
-  str}``.
+  str, "history_path": str, "promotions_for_pin": int}``.
 
 Arguments:
   artifact_id  Artifact id to promote.  [required]
@@ -384,6 +437,62 @@ Options:
   --sources-dir <path>  Agency profile directory. Defaults to
                         STOPTIMES_SOURCES or ./examples/agencies.
   --json                Print the pin as JSON.
+  --help                Show this message and exit.
+```
+
+### `stoptimes models publish`
+
+```text
+Usage: stoptimes models publish [OPTIONS] {artifact_id}
+
+  Upload an artifact to an MLflow registry as a new model version (one model
+  per agency, `stoptimes-<source_id>`), optionally setting aliases on it.
+
+  `--json`: ``{"name", "version", "artifact_id", "aliases"}``.
+
+Arguments:
+  artifact_id  Artifact id in the source registry.  [required]
+
+Options:
+  --to <str>        Target MLflow registry: mlflow+<tracking uri>.  [required]
+  --registry <str>  Source registry directory holding the artifact.  [default:
+                    artifacts/models]
+  --alias <str>     Point this alias (e.g. staging) at the new version.
+                    Repeatable.
+  --json            Print the new version as JSON.
+  --help            Show this message and exit.
+```
+
+### `stoptimes models rollback`
+
+```text
+Usage: stoptimes models rollback [OPTIONS]
+
+  Undo the most recent `promote --as as_pin --source source`: restores the pin
+  to whatever it pointed at immediately before that promotion, using the
+  sidecar history file `promote` wrote (`<profile>.promotions.json`).
+
+  Refuses with a clear message if there is no earlier promotion recorded for
+  this pin (nothing to roll back to) -- it never guesses or clears the pin
+  silently. Warns, but does not refuse, if the restored artifact no longer
+  exists in `registry`: a pin naming a missing artifact degrades to the
+  metric-ranked choice rather than to no predictions (same rule as
+  `contracts.selection`), so rolling back to a since-deleted artifact is still
+  a safe, honest action.
+
+  `--json`: ``{"pin": str, "source": str, "restored_artifact_id": str,
+  "profile_path": str, "history_path": str}``.
+
+Options:
+  --as <str>            Pin key to roll back (same key space as `promote
+                        --as`): "global", "route:<id>",
+                        "route:<id>/<direction>", or "trip:<id>".  [required]
+  --source <str>        Agency id whose profile file to update.  [required]
+  --registry <path>     Artifact registry directory.  [default:
+                        artifacts/models]
+  --sources-dir <path>  Agency profile directory. Defaults to
+                        STOPTIMES_SOURCES or ./examples/agencies.
+  --json                Print the result as JSON.
   --help                Show this message and exit.
 ```
 
@@ -482,11 +591,15 @@ Options:
   --source <str>        Agency id, e.g. 'mbta' (examples/agencies/<id>.yaml).
   --sources-dir <path>  Directory of agency YAMLs (default: --sources-dir ->
                         STOPTIMES_SOURCES -> ./examples/agencies).
-  --registry <path>     Model registry directory (one artifact.json per
-                        subdir).
+  --registry <str>      Model registry: a directory (one artifact.json per
+                        subdir), or mlflow+<tracking uri>.
   --model <str>         Artifact id, or a BYO spec: pickle:PATH | onnx:PATH |
                         callable:module:func | http(s)://URL.
   --artifact <str>      Alias for --model.
+  --static <path>       GTFS static feed (.zip or URL) used to map-match
+                        vehicle positions onto stops. Defaults to the source's
+                        gtfs_static_url. Without geometry only feeds that
+                        already name a stop (TripUpdates) can be served.
   --pipeline <str>      Custom Pipeline: 'module:attr' or
                         'path/to/file.py:attr'.
   --sink <str>          file:PATH | http(s)://... | mqtt://host/topic
@@ -496,6 +609,90 @@ Options:
   --interval <float>    Seconds between runs; loops until interrupted.
   --json                Print a machine-readable run summary.
   --help                Show this message and exit.
+```
+
+## `stoptimes studio`
+
+```text
+Usage: stoptimes studio [OPTIONS] COMMAND [ARGS]...
+
+  Studio: one API and UI for data, training, models and validation.
+
+Options:
+  --help  Show this message and exit.
+
+Commands:
+  api      Run the studio REST + WebSocket API (STUDIO_HOST, STUDIO_PORT;...
+  tui      Launch the studio terminal UI.
+  openapi  Print the studio API's OpenAPI schema as JSON (no server is...
+  token    Hosted-mode access tokens (STUDIO_TOKENS_FILE).
+```
+
+### `stoptimes studio api`
+
+```text
+Usage: stoptimes studio api [OPTIONS]
+
+  Run the studio REST + WebSocket API (STUDIO_HOST, STUDIO_PORT; default
+  127.0.0.1:8020).
+
+  Local mode by default: loopback only, no login. Set STUDIO_TOKENS_FILE to a
+  file of `token role name` lines (see `stoptimes studio token new`) for
+  hosted mode: every /api request then needs a bearer token, and a non-
+  loopback STUDIO_HOST is allowed.
+
+Options:
+  --help  Show this message and exit.
+```
+
+### `stoptimes studio openapi`
+
+```text
+Usage: stoptimes studio openapi [OPTIONS]
+
+  Print the studio API's OpenAPI schema as JSON (no server is started).
+
+Options:
+  --help  Show this message and exit.
+```
+
+### `stoptimes studio token`
+
+```text
+Usage: stoptimes studio token [OPTIONS] COMMAND [ARGS]...
+
+  Hosted-mode access tokens (STUDIO_TOKENS_FILE).
+
+Options:
+  --help  Show this message and exit.
+
+Commands:
+  new  Print one `token role name` line to append to STUDIO_TOKENS_FILE.
+```
+
+### `stoptimes studio token new`
+
+```text
+Usage: stoptimes studio token new [OPTIONS]
+
+  Print one `token role name` line to append to STUDIO_TOKENS_FILE. Writes no
+  file.
+
+Options:
+  --role <str>  viewer (read only) or operator (everything).  [required]
+  --name <str>  Who holds the token; shown as a job's started_by.  [required]
+  --help        Show this message and exit.
+```
+
+### `stoptimes studio tui`
+
+```text
+Usage: stoptimes studio tui [OPTIONS]
+
+  Launch the studio terminal UI.
+
+Options:
+  --help  Show this message and exit.
 ```
 
 ## `stoptimes train`
@@ -543,8 +740,9 @@ Arguments:
                    (stoptimes.core.contracts.experiment.Experiment).
 
 Options:
-  --registry <path>     Artifact registry directory. Defaults to the
-                        experiment's outputs.registry_dir.
+  --registry <str>      Artifact registry: a directory, or mlflow+<tracking
+                        uri>. Defaults to the experiment's
+                        outputs.registry_dir.
   --dataset-dir <path>  Directory holding named datasets (overrides
                         STOPTIMES_DATASET_DIR / ./datasets).
   --dry-run             Print the resolved plan (data, features, split, model,
@@ -553,6 +751,9 @@ Options:
                         of refusing.
   --json                Print the trained artifact's id/family/metrics as
                         JSON.
+  --track <str>         Log the run to this MLflow tracking server (default
+                        $STOPTIMES_TRACKING; '' turns it off). Best-effort: a
+                        tracking failure is a warning.
   --help                Show this message and exit.
 ```
 
@@ -714,4 +915,4 @@ Options:
 ```
 
 
-<!-- generated 2026-09-18 -->
+<!-- generated 2026-11-12 -->

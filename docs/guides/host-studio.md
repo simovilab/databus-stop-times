@@ -79,8 +79,8 @@ reverse proxy is the only public entry. The container runs as a non-root user, e
 The recorder is not started by Studio. Run `stoptimes record` as its own service (systemd or
 another compose service) against the same data directory; Studio shows its status.
 
-The image installs the core, models, record, train (with xgboost), serve and val parts and
-leaves out the terminal UI (`textual`); use `stoptimes studio tui` from a workstation instead,
+The image installs the core, models, record, train (with xgboost), serve, val and studio
+parts, including the terminal UI. `stoptimes studio tui` also works from a workstation
 pointed at the hosted API.
 
 ## Reverse proxy

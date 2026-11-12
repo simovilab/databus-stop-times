@@ -378,7 +378,8 @@ $ stoptimes val report ./scores.parquet
 
 Two things in that output are worth naming. `val report` prints a second table after this
 one, **Error vs Horizon Bucket** (the same metrics split by how far ahead the prediction
-was) — omitted here, not missing from your run. And `Provenance: etaval unknown[?]` is not
+was) — omitted here, not missing from your run. With two or more predictors it also prints
+a **Head-to-Head Win Rate** table. And `Provenance: etaval unknown[?]` is not
 an error: replay stamps every result file with the git SHA of the code that produced it, and
 `unknown[?]` means it couldn't find one, which is what you get running from an installed
 package rather than a git checkout. The two sidecar files next to `scores.parquet` carry the

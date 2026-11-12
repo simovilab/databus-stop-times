@@ -67,6 +67,8 @@ nav:
       - Serve predictions: guides/serve-predictions.md
       - Validate any feed: guides/validate-a-feed.md
       - Host Studio: guides/host-studio.md
+      - Live features: guides/live-features.md
+      - bUCR live test: guides/bucr-live-test.md
   - CLI reference: reference/cli.md
   - Contracts: contracts-overview.md
   - Case study — SIMOVI: case-study/simovi.md

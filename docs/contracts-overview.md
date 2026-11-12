@@ -11,7 +11,7 @@ needs to satisfy a contract, never to know about the others' implementations.
 rather than duplicating it; the definitive text (including the sign-off history and open
 questions) is there, owned separately from this site.
 
-## The seven contracts, and why each exists
+## The eight contracts, and why each exists
 
 | Contract | Answers | Who reads it |
 |---|---|---|

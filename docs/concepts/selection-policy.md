@@ -9,9 +9,9 @@ file is opened to choose.
 ## The rule, and why it's in this order
 
 1. **Explicit pins first.** `SelectionPolicy.pins` maps a scope key (`"global"`,
-   `"route:22"`, `"route:22/1"`, `"trip:t1"`) to an artifact id. A pin naming a missing
-   artifact is ignored rather than erroring, so a deleted model degrades gracefully to
-   ranking instead of refusing to serve anything.
+   `"route:22"`, `"route:22/1"`, `"trip:t1"`) to an artifact id. A pin is ignored rather than
+   erroring when the artifact is missing, lacks the metric, or its scope doesn't match the trip, so a deleted model
+   degrades gracefully to ranking instead of refusing to serve anything.
 2. **Then the most specific matching scope** in `scope_order` (`trip → direction → route →
    global` by default).
 3. **Within that level, the best `metric`** (default `test_mae_seconds`, lower is better),

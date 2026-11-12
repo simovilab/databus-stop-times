@@ -235,10 +235,11 @@ export ETAVAL_CORS_ORIGINS=http://localhost:3001    # databus's UI already owns 
 uv run --no-sync stoptimes val api
 
 # terminal B: UI on 3001
-cd web && npm install && npm run dev -- --port 3001     # -> http://localhost:3001
+cd web && pnpm install && NUXT_PUBLIC_API_BASE=http://localhost:8010 pnpm dev --port 3001     # -> http://localhost:3001
 ```
 
-The UI talks to `http://localhost:8010` (`NUXT_PUBLIC_API_BASE` overrides it). The CORS
+The web app defaults to the Studio API on `http://localhost:8020`, so setting
+`NUXT_PUBLIC_API_BASE=http://localhost:8010` is required to use the val API. The CORS
 default is `http://localhost:3000`, which is databus's UI when the stack is up. Hence port
 3001 and the explicit `ETAVAL_CORS_ORIGINS`.
 

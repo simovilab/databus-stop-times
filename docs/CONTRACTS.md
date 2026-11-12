@@ -376,15 +376,17 @@ the full shape (`ArtifactMetadata`, `ModelFormat`, `DataWindow`,
 
 ```
 <registry>/<artifact_id>/
-  artifact.json   ArtifactMetadata — schema_version, artifact_id, family, target,
-                  format, features, params, data (DataWindow), provenance,
-                  scope (ModelScope — see §7b), metrics, scores_by_horizon,
-                  tags, legacy (C3 migration only)
+  artifact.json   ArtifactMetadata — schema_version (2), artifact_id, family,
+                  target, format, features, params, data (DataWindow),
+                  provenance, scope (ModelScope — see §7b), metrics,
+                  scores_by_horizon, tags, legacy (C3 migration only),
+                  assets, timezone, holiday_region
   model.<ext>     the fitted model (ext from ModelFormat)
   card.md         human-readable model card (optional)
 ```
 
-C1 added no fields — every field a Phase 2 track needs was already present.
+C1 added no fields. Schema version 2 later added the optional `assets`, `timezone` and
+`holiday_region`; version-1 files load unchanged.
 
 ### Loading refuses on load-critical version drift (U7)
 
@@ -454,8 +456,9 @@ SelectionPolicy                   # on Source.serving, overridable per call
 select_artifact(candidates, policy, *, source_id, route_id=, direction_id=, trip_id=) -> ArtifactMetadata | None
 ```
 
-**Rule:** explicit pins first (a pin naming a missing artifact is ignored, so a
-deleted model degrades to ranking rather than to no predictions); then the most
+**Rule:** explicit pins first (a pin is ignored when the artifact is missing, lacks the
+metric, or its scope doesn't match the trip, so a deleted model degrades to ranking rather
+than to no predictions); then the most
 specific scope in `scope_order` that has a candidate; within that level, the
 best `metric`, ties broken by `artifact_id` so the choice is deterministic.
 Artifacts lacking the metric are never selected, and `None` is a real answer —
@@ -611,6 +614,7 @@ unless you say otherwise. Resolved at integration: the static table set now incl
 
 4. **Fourth arrival method.** *Recommendation:* add `schedule_fallback` now, but never use it as
    ground truth (val and training filter it out). Cheap now, a contract change later.
+   *Not implemented:* the code has only `reported`, `map_matched` and `interpolated`.
 
 5. **BYO model family defaults to `"byo"`.** *Recommendation:* require a caller-chosen `name`
    instead, so two custom models don't merge in reports.

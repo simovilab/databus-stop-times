@@ -1,8 +1,7 @@
 # Arrivals
 
 An `Arrival` is one actual stop arrival — the ground truth everything else is measured
-against. It has a `method` (`reported`, `map_matched`, `interpolated`, or
-`schedule_fallback` — never used as ground truth) and, for derived methods, a `confidence`.
+against. It has a `method` (`reported`, `map_matched` or `interpolated`) and, for derived methods, a `confidence`.
 
 ## Why this exists as its own thing, not just "a TripUpdate you trust"
 

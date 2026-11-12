@@ -62,8 +62,9 @@ stoptimes val report ./scores.parquet
 Run for real against the quickstart's `scores.parquet`, producing a per-predictor metrics
 table and an error-vs-horizon-bucket table (shown in full on the
 [quickstart](../quickstart.md#6-score-it-against-what-actually-happened)) — this is the
-horizon/route/time-of-day breakdown the skeptic story asks for; `--route`/time filters narrow
-either report further. `stoptimes val figures` renders the same breakdown as 300 dpi PNGs for
+horizon breakdown the skeptic story asks for. With two or more predictors it also prints a
+head-to-head win-rate table. `val report` takes only `--sensitivity` and `--db`; the `--route`
+and `--from`/`--to` filters belong to `val replay` and `val run`. `stoptimes val figures` renders the same breakdown as 300 dpi PNGs for
 a paper or a report.
 
 ## Score a live feed instead of a replay

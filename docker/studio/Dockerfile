@@ -25,7 +25,7 @@ WORKDIR /src
 COPY pyproject.toml uv.lock ./
 COPY packages/ packages/
 # Everything Studio's jobs shell out to (record, train with xgboost, serve, val, models),
-# without the dev group and without the terminal UI (textual).
+# without the dev group and with the terminal UI (textual).
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev --no-editable --package stoptimes \
       --extra core --extra models --extra record --extra train --extra serve \

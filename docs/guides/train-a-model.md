@@ -39,7 +39,7 @@ use it to sanity-check paths and split fractions before a real run.
 `ParamValue` accepts a plain scalar, or a `ParamRange` (low/high/step/log) or `ParamChoices`
 (a discrete list) for tuning — see [Contracts §3](../CONTRACTS.md#3-experiment-experimentyaml).
 Building a range/choices value today means writing it into the YAML directly or through
-`stoptimes.train.experiment`'s Python helpers (`make_param_range`/`make_param_choices`); the
+`stoptimes.train.tui.builder`'s Python helpers (`make_param_range`/`make_param_choices`); the
 TUI's compact hyperparameter field (below) only accepts scalars as of this writing.
 
 ## Build one interactively instead
@@ -113,11 +113,9 @@ logged loudly, never the default.
 
 (reproduced against a copy of the quickstart's artifact with its recorded `xgboost` version
 edited to force a drift — the real message and exit code `stoptimes serve` produces today).
-**As shipped, this surfaces as an uncaught Python traceback from `stoptimes serve`/anything
-else calling `load_artifact_model`, not a clean one-line CLI error** — `serve.py` only
-catches `NotImplementedError` around this call today, not `ArtifactVersionDriftError`. At
-2am the signal to look for is `ArtifactVersionDriftError` near the bottom of the traceback,
-not a `✗ ...` message.
+`stoptimes serve` catches `ArtifactRefusalError` (which covers version drift), prints the
+message as a `✗ ...` line and exits with code 1, with no traceback. Other callers of
+`load_artifact_model` get the exception itself.
 
 An artifact with no recorded library versions at all (anything pre-Phase-1) always loads —
 absence of provenance is never treated as evidence of drift.

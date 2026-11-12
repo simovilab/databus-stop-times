@@ -1,8 +1,8 @@
 # Baselines
 
 Every `experiment.yaml` trains its chosen model family plus a set of **baselines** —
-`schedule` (predict the published schedule, unmodified) and `constant_speed` (predict from
-the vehicle's own recent speed, no learning at all) by default — and every report, card, and
+`schedule` (predict the published schedule, unmodified) and `constant_speed` (distance to the
+stop divided by one median speed fitted on the training split) by default — and every report, card, and
 validation run shows the baseline's numbers alongside the trained model's.
 
 ```yaml

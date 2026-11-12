@@ -7,7 +7,7 @@ Studio design; this page says how far each has got.
 ## Where we are
 
 - **Branches.** Work happens on `develop`. `main` is untouched since the scaffold and
-  nothing has been merged into it. `feat/studio` sits 28 commits ahead of `develop` and
+  nothing has been merged into it. `feat/studio` is ahead of `develop` and
   holds all of Studio. It exists only on this machine, as does the last `develop` commit
   (the UI palettes).
 - **The toolkit** (record, diagnose, build datasets, train, validate, registry) is built
@@ -15,7 +15,7 @@ Studio design; this page says how far each has got.
 - **Studio**, the web and terminal app over the toolkit, has all five planned phases done.
 - **Serving** is parked by decision (11 November). The prediction core stays, because
   training and validation use it. The standalone GTFS-RT publisher and the databus engine
-  branches (`feat/databus-sink`, `feat/prediction-engine`) are paused, not abandoned.
+  branch (`feat/databus-sink`) is paused, not abandoned.
 
 ## What has been done
 
@@ -135,8 +135,7 @@ Data:
 ## What could come next
 
 - **Documentation.** A Studio section: a tour, one page per area, the job kinds, token
-  administration. Move the site from MkDocs Material to Zensical, which reads the same
-  `mkdocs.yml`.
+  administration.
 - **Speed.** Make the live frame build fast enough to use on a whole agency.
 - **Training.** Curves for the other model families; cross-validation and sweeps as
   Studio jobs; side-by-side comparison of runs.
