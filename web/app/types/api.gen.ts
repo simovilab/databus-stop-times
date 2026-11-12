@@ -21,6 +21,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/data/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Data Options */
+        get: operations["data_options_api_data_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/datasets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Datasets */
+        get: operations["list_datasets_api_datasets_get"];
+        put?: never;
+        /** Register Dataset */
+        post: operations["register_dataset_api_datasets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/datasets/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dataset Detail */
+        get: operations["dataset_detail_api_datasets__name__get"];
+        put?: never;
+        post?: never;
+        /** Remove Dataset */
+        delete: operations["remove_dataset_api_datasets__name__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/datasets/{name}/diagnosis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dataset Diagnosis */
+        get: operations["dataset_diagnosis_api_datasets__name__diagnosis_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/experiments": {
         parameters: {
             query?: never;
@@ -289,6 +359,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recorders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Recorders */
+        get: operations["list_recorders_api_recorders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recorders/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recorder Status */
+        get: operations["recorder_status_api_recorders__name__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/runs": {
         parameters: {
             query?: never;
@@ -489,6 +593,69 @@ export interface components {
                 [key: string]: boolean;
             };
         };
+        /**
+         * Coverage
+         * @description What `stoptimes data inspect --json` reports, plus the per-day row counts.
+         *
+         *     Which fields are set depends on `kind`: observations fill everything but `tables`;
+         *     `static` fills `tables` and `missing_required`; `arrivals` and `frame` fill rows,
+         *     `date_range` and `per_day`. A field the kind does not have stays None.
+         */
+        Coverage: {
+            /** Date Range */
+            date_range?: string[] | null;
+            /** Gap Count */
+            gap_count?: number | null;
+            /** Kind */
+            kind: string;
+            /** Max Gap S */
+            max_gap_s?: number | null;
+            /** Missing Required */
+            missing_required?: string[];
+            /** Note */
+            note?: string | null;
+            /** Per Day */
+            per_day?: components["schemas"]["DayCount"][];
+            /** Routes Seen */
+            routes_seen?: number | null;
+            /** Rows */
+            rows?: number | null;
+            /** Tables */
+            tables?: string[];
+            trips_matched_static?: components["schemas"]["TripsMatched"] | null;
+            /** Trips Seen */
+            trips_seen?: number | null;
+            /** Usable Position Share */
+            usable_position_share?: number | null;
+            /** Usable Timestamp Share */
+            usable_timestamp_share?: number | null;
+        };
+        /**
+         * DataOptions
+         * @description `GET /api/data/options`: what the Data forms offer.
+         */
+        DataOptions: {
+            /** Arrivals */
+            arrivals: string[];
+            /** Data Dir */
+            data_dir: string;
+            /** Formats */
+            formats: ("gtfsrt_json" | "gtfsrt_pb" | "archive_parquet" | "avl_csv")[];
+            /** Frames */
+            frames: string[];
+            /** Kinds */
+            kinds: ("observations" | "arrivals" | "static" | "frame")[];
+            /** Observations */
+            observations: string[];
+            /** Recorder Feeds */
+            recorder_feeds: string[];
+            /** Sources */
+            sources: string[];
+            /** Spool Dir */
+            spool_dir: boolean;
+            /** Static */
+            static: string[];
+        };
         /** DatasetCheck */
         DatasetCheck: {
             /** Found */
@@ -497,6 +664,177 @@ export interface components {
             name: string;
             /** Where */
             where?: string | null;
+        };
+        /**
+         * DatasetDetail
+         * @description `GET /api/datasets/{name}?static=<static dataset>&gap_threshold_s=300`.
+         */
+        DatasetDetail: {
+            /** Cached */
+            cached: boolean;
+            /** Compute Seconds */
+            compute_seconds: number;
+            /**
+             * Computed At
+             * Format: date-time
+             */
+            computed_at: string;
+            coverage: components["schemas"]["Coverage"];
+            dataset: components["schemas"]["DatasetSummary"];
+            /** Gap Threshold S */
+            gap_threshold_s: number;
+            /** Static */
+            static?: string | null;
+        };
+        /**
+         * DatasetDiagnosis
+         * @description `GET /api/datasets/{name}/diagnosis`: the latest stored report, or `report=None`
+         *     ("none yet") with HTTP 200; run a `data.diagnose` job to create one.
+         */
+        DatasetDiagnosis: {
+            /** Dataset */
+            dataset: string;
+            report?: components["schemas"]["DiagnosisReport"] | null;
+        };
+        /**
+         * DatasetList
+         * @description `GET /api/datasets`, sorted by name.
+         */
+        DatasetList: {
+            /** Datasets */
+            datasets: components["schemas"]["DatasetSummary"][];
+        };
+        /**
+         * DatasetRegister
+         * @description `POST /api/datasets` (operator): the inputs of `stoptimes data add`. Unknown keys are
+         *     rejected; problems come back as 422 with FastAPI's `detail` list.
+         */
+        DatasetRegister: {
+            /** End Date */
+            end_date?: string | null;
+            /** Format */
+            format?: ("gtfsrt_json" | "gtfsrt_pb" | "archive_parquet" | "avl_csv") | null;
+            /**
+             * Kind
+             * @default observations
+             * @enum {string}
+             */
+            kind: "observations" | "arrivals" | "static";
+            /** Location */
+            location: string;
+            /** Mapping */
+            mapping?: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Observation Kind
+             * @default vehicle_position
+             * @enum {string}
+             */
+            observation_kind: "vehicle_position" | "trip_update";
+            /**
+             * Overwrite
+             * @default false
+             */
+            overwrite: boolean;
+            /** Source */
+            source: string;
+            /** Start Date */
+            start_date?: string | null;
+        };
+        /**
+         * DatasetSummary
+         * @description One row of the data catalog (`stoptimes.core.catalog.DatasetEntry`).
+         */
+        DatasetSummary: {
+            /**
+             * Added At
+             * Format: date-time
+             */
+            added_at: string;
+            /** Date End */
+            date_end?: string | null;
+            /** Date Start */
+            date_start?: string | null;
+            /** Derived From */
+            derived_from?: {
+                [key: string]: unknown;
+            };
+            /** Format */
+            format?: ("gtfsrt_json" | "gtfsrt_pb" | "archive_parquet" | "avl_csv") | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "observations" | "arrivals" | "static" | "frame";
+            /** Location */
+            location: string;
+            /** Name */
+            name: string;
+            /** Observation Kind */
+            observation_kind?: ("vehicle_position" | "trip_update") | null;
+            /** Row Count */
+            row_count?: number | null;
+            /** Source Id */
+            source_id?: string | null;
+        };
+        /**
+         * DayCount
+         * @description Rows whose timestamp falls on `day` (UTC). One cell of the calendar heatmap.
+         */
+        DayCount: {
+            /** Day */
+            day: string;
+            /** Rows */
+            rows: number;
+        };
+        /**
+         * DiagnosisReport
+         * @description The stored `diagnose --json` report of one run.
+         */
+        DiagnosisReport: {
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Groups */
+            groups?: components["schemas"]["FindingGroup"][];
+            /** Job Id */
+            job_id: string;
+            /** Params */
+            params?: {
+                [key: string]: unknown;
+            };
+            /** Static Present */
+            static_present: boolean;
+            /** Static Tables */
+            static_tables?: string[];
+            /** Tu Present */
+            tu_present: boolean;
+            /**
+             * Tu Rows
+             * @default 0
+             */
+            tu_rows: number;
+            /** Verdict */
+            verdict: string;
+            /**
+             * Verdict Severity
+             * @enum {string}
+             */
+            verdict_severity: "blocker" | "degraded" | "info";
+            /** Vp Present */
+            vp_present: boolean;
+            /**
+             * Vp Rows
+             * @default 0
+             */
+            vp_rows: number;
+            /** Window */
+            window?: {
+                [key: string]: string | null;
+            };
         };
         /**
          * ExperimentDoc
@@ -603,6 +941,52 @@ export interface components {
             name: string;
             /** Params */
             params?: components["schemas"]["ParamOption"][];
+        };
+        /**
+         * Finding
+         * @description One diagnosis finding (`stoptimes.core.diagnose.models.Finding`).
+         */
+        Finding: {
+            /** Blocks */
+            blocks: string;
+            /**
+             * Count
+             * @default 0
+             */
+            count: number;
+            /** Detail */
+            detail?: {
+                [key: string]: unknown;
+            };
+            /** Explanation */
+            explanation: string;
+            /** Id */
+            id: string;
+            /** Recommendation */
+            recommendation: string;
+            /** Samples */
+            samples?: string[];
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "blocker" | "degraded" | "info";
+            /** Share */
+            share?: number | null;
+            /** Title */
+            title: string;
+            /** Total */
+            total?: number | null;
+        };
+        /** FindingGroup */
+        FindingGroup: {
+            /** Findings */
+            findings: components["schemas"]["Finding"][];
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "blocker" | "degraded" | "info";
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -955,6 +1339,96 @@ export interface components {
             /** Source */
             source: string;
         };
+        /**
+         * RecorderFeedStats
+         * @description Counters of one feed from the last recorder run (`FeedRunStats`).
+         */
+        RecorderFeedStats: {
+            /**
+             * Errors
+             * @default 0
+             */
+            errors: number;
+            /** Last Error */
+            last_error?: string | null;
+            /** Last Poll Utc */
+            last_poll_utc?: string | null;
+            /** Last Success Utc */
+            last_success_utc?: string | null;
+            /**
+             * Polls
+             * @default 0
+             */
+            polls: number;
+            /**
+             * Skipped Unchanged
+             * @default 0
+             */
+            skipped_unchanged: number;
+            /**
+             * Written
+             * @default 0
+             */
+            written: number;
+        };
+        /**
+         * RecorderList
+         * @description `GET /api/recorders`.
+         */
+        RecorderList: {
+            /** Recorders */
+            recorders: components["schemas"]["RecorderSummary"][];
+            /** Status Dir */
+            status_dir: string;
+        };
+        /**
+         * RecorderStatus
+         * @description `GET /api/recorders/{name}`: what the status files and spools really hold.
+         */
+        RecorderStatus: {
+            /** Error */
+            error?: string | null;
+            /** Feeds */
+            feeds?: {
+                [key: string]: components["schemas"]["RecorderFeedStats"];
+            };
+            /** Last Event */
+            last_event?: string | null;
+            /** Raw */
+            raw?: {
+                [key: string]: unknown;
+            };
+            /** Run Id */
+            run_id?: string | null;
+            /** Spool Error */
+            spool_error?: string | null;
+            /** Spools */
+            spools?: components["schemas"]["SpoolStats"][];
+            /** Stopped Reason */
+            stopped_reason?: string | null;
+            summary: components["schemas"]["RecorderSummary"];
+        };
+        /**
+         * RecorderSummary
+         * @description One recorder, named as its status file (`<status dir>/<name>.json`).
+         */
+        RecorderSummary: {
+            /**
+             * Has Status
+             * @default true
+             */
+            has_status: boolean;
+            /** Last Poll Age S */
+            last_poll_age_s?: number | null;
+            /** Last Poll Utc */
+            last_poll_utc?: string | null;
+            /** Name */
+            name: string;
+            /** State */
+            state?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+        };
         /** RegistryInfo */
         RegistryInfo: {
             /** Can Promote */
@@ -1090,6 +1564,26 @@ export interface components {
             source: string;
         };
         /**
+         * SpoolStats
+         * @description Size of one local spool (`record status`). Present only when the server knows the spool
+         *     directory (`STUDIO_SPOOL_DIR`).
+         */
+        SpoolStats: {
+            /** Bytes */
+            bytes: number;
+            /**
+             * Feed
+             * @enum {string}
+             */
+            feed: "vehicle_positions" | "trip_updates";
+            /** Newest Ts */
+            newest_ts?: string | null;
+            /** Oldest Ts */
+            oldest_ts?: string | null;
+            /** Rows */
+            rows: number;
+        };
+        /**
          * TrainOptions
          * @description `GET /api/train/options`: what the builder form offers. `available` is False when the
          *     train package is not installed; the lists are then empty.
@@ -1119,6 +1613,18 @@ export interface components {
              * @default false
              */
             tracking: boolean;
+        };
+        /**
+         * TripsMatched
+         * @description Observed trips that exist in a static feed (`inspect --static`).
+         */
+        TripsMatched: {
+            /** Matched */
+            matched: number;
+            /** Share */
+            share: number;
+            /** Total */
+            total: number;
         };
         /** ValidationError */
         ValidationError: {
@@ -1158,6 +1664,174 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Capabilities"];
+                };
+            };
+        };
+    };
+    data_options_api_data_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataOptions"];
+                };
+            };
+        };
+    };
+    list_datasets_api_datasets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetList"];
+                };
+            };
+        };
+    };
+    register_dataset_api_datasets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatasetRegister"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dataset_detail_api_datasets__name__get: {
+        parameters: {
+            query?: {
+                /** @description static dataset for trip match */
+                static?: string | null;
+                gap_threshold_s?: number;
+            };
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_dataset_api_datasets__name__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dataset_diagnosis_api_datasets__name__diagnosis_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetDiagnosis"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -1692,6 +2366,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": string[];
+                };
+            };
+        };
+    };
+    list_recorders_api_recorders_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecorderList"];
+                };
+            };
+        };
+    };
+    recorder_status_api_recorders__name__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecorderStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

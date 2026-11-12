@@ -18,6 +18,7 @@ from typing import Any
 import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from stoptimes.studio.api import data as data_api
 from stoptimes.studio.api import jobs as jobs_api
 from stoptimes.studio.api import meta as meta_api
 from stoptimes.studio.api import models as models_api
@@ -25,6 +26,7 @@ from stoptimes.studio.api import stream as stream_api
 from stoptimes.studio.api import train as train_api
 from stoptimes.studio.auth import AuthMiddleware, TokensFileError, TokenTable, load_tokens
 from stoptimes.studio.config import StudioSettings, get_settings
+from stoptimes.studio.data_service import DataService
 from stoptimes.studio.jobs.registry import Registry, default_registry
 from stoptimes.studio.jobs.runner import JobRunner
 from stoptimes.studio.jobs.store import JobStore
@@ -93,6 +95,7 @@ def create_app(
     sources_dir: str | Path | None = None,
     models_service: ModelsService | None = None,
     train_service: TrainService | None = None,
+    data_service: DataService | None = None,
 ) -> FastAPI:
     """Build the studio app. Pass `runner` (e.g. with a test registry) to override the default.
 
@@ -107,6 +110,7 @@ def create_app(
     app.description = "Validation routes (unchanged) plus studio jobs (docs/UI_DESIGN.md)."
     app.state.models_service = models_service if models_service is not None else ModelsService()
     app.state.train_service = train_service if train_service is not None else TrainService()
+    app.state.data_service = data_service if data_service is not None else DataService()
     app.add_middleware(AuthMiddleware, tokens=tokens)
     _use_studio_cors(app, settings.cors_origins)  # added after, so it wraps the auth layer
     app.include_router(jobs_api.router)
@@ -114,6 +118,7 @@ def create_app(
     app.include_router(meta_api.router)
     app.include_router(models_api.router)
     app.include_router(train_api.router)
+    app.include_router(data_api.router)
     _with_runner_lifespan(app, runner)
     web_dir = web_dir_from_env()
     if web_dir is not None:

@@ -19,6 +19,12 @@ import websockets
 from pydantic import TypeAdapter, ValidationError
 from stoptimes.studio.schemas import (
     TERMINAL_STATES,
+    DataOptions,
+    DatasetDetail,
+    DatasetDiagnosis,
+    DatasetList,
+    DatasetRegister,
+    DatasetSummary,
     ExperimentDoc,
     ExperimentList,
     ExperimentPlan,
@@ -36,6 +42,8 @@ from stoptimes.studio.schemas import (
     ProgressMessage,
     PromoteRequest,
     PromoteResult,
+    RecorderList,
+    RecorderStatus,
     RollbackRequest,
     RollbackResult,
     StateMessage,
@@ -365,6 +373,61 @@ class StudioClient(ApiClient):
         resp = await self._client.get("/api/train/options")
         _check(resp)
         return TrainOptions.model_validate(resp.json())
+
+    # ── Data and recorders ───────────────────────────────────────────────────
+
+    async def list_datasets(self) -> DatasetList:
+        """GET /api/datasets."""
+        resp = await self._client.get("/api/datasets")
+        _check(resp)
+        return DatasetList.model_validate(resp.json())
+
+    async def get_dataset(
+        self, name: str, static: str | None = None, gap_threshold_s: float = 300.0
+    ) -> DatasetDetail:
+        """GET /api/datasets/{name}: coverage (slow on a large archive; the server caches it)."""
+        params: dict[str, Any] = {"gap_threshold_s": gap_threshold_s}
+        if static:
+            params["static"] = static
+        resp = await self._client.get(f"/api/datasets/{quote(name, safe='')}", params=params)
+        _check(resp)
+        return DatasetDetail.model_validate(resp.json())
+
+    async def dataset_diagnosis(self, name: str) -> DatasetDiagnosis:
+        """GET /api/datasets/{name}/diagnosis; ``report`` is None when none was run yet."""
+        resp = await self._client.get(f"/api/datasets/{quote(name, safe='')}/diagnosis")
+        _check(resp)
+        return DatasetDiagnosis.model_validate(resp.json())
+
+    async def register_dataset(self, body: DatasetRegister) -> DatasetSummary:
+        """POST /api/datasets (operator): 409 when the name is taken, 422 for bad input."""
+        resp = await self._client.post(
+            "/api/datasets", json=body.model_dump(mode="json", exclude_none=True)
+        )
+        _check(resp)
+        return DatasetSummary.model_validate(resp.json())
+
+    async def remove_dataset(self, name: str) -> None:
+        """DELETE /api/datasets/{name} (operator, 204): the catalog entry only."""
+        _check(await self._client.delete(f"/api/datasets/{quote(name, safe='')}"))
+
+    async def data_options(self) -> DataOptions:
+        """GET /api/data/options."""
+        resp = await self._client.get("/api/data/options")
+        _check(resp)
+        return DataOptions.model_validate(resp.json())
+
+    async def list_recorders(self) -> RecorderList:
+        """GET /api/recorders."""
+        resp = await self._client.get("/api/recorders")
+        _check(resp)
+        return RecorderList.model_validate(resp.json())
+
+    async def get_recorder(self, name: str) -> RecorderStatus:
+        """GET /api/recorders/{name}."""
+        resp = await self._client.get(f"/api/recorders/{quote(name, safe='')}")
+        _check(resp)
+        return RecorderStatus.model_validate(resp.json())
 
     # ── Job stream ───────────────────────────────────────────────────────────
 

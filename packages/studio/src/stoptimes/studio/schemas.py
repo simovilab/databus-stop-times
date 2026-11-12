@@ -360,3 +360,330 @@ class TrainResult(BaseModel):
     artifact_id: str
     family: str
     metrics: dict[str, float | None] = Field(default_factory=dict)
+
+
+# ---------------------------------------------------------------------------
+# Phase 4: Data (§4, §6). Datasets, coverage, diagnosis, recorders, the build jobs.
+# ---------------------------------------------------------------------------
+
+#: A catalog dataset name (`stoptimes data add <name>`); also the name a build job registers.
+DATASET_NAME_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9_.:\-]{0,127}$"
+#: A source (agency) id: `<id>.yaml` in `STOPTIMES_SOURCES`.
+SOURCE_ID_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9_.\-]{0,63}$"
+
+DatasetKindName = Literal["observations", "arrivals", "static", "frame"]
+DatasetFormat = Literal["gtfsrt_json", "gtfsrt_pb", "archive_parquet", "avl_csv"]
+ObservationKindName = Literal["vehicle_position", "trip_update"]
+SeverityName = Literal["blocker", "degraded", "info"]
+
+
+class DatasetSummary(BaseModel):
+    """One row of the data catalog (`stoptimes.core.catalog.DatasetEntry`)."""
+
+    name: str
+    source_id: str | None = None
+    kind: DatasetKindName
+    location: str  # a path, s3:// URI or feed URL, as registered
+    date_start: str | None = None  # as stored by the CLI: an ISO timestamp, or None
+    date_end: str | None = None
+    row_count: int | None = None  # None when it was not cheap to count
+    added_at: datetime
+    format: DatasetFormat | None = None  # observations only
+    observation_kind: ObservationKindName | None = None  # observations only
+    derived_from: dict[str, Any] = Field(default_factory=dict)  # `extra` of arrivals/frame entries
+
+
+class DatasetList(BaseModel):
+    """`GET /api/datasets`, sorted by name."""
+
+    datasets: list[DatasetSummary]
+
+
+class DayCount(BaseModel):
+    """Rows whose timestamp falls on `day` (UTC). One cell of the calendar heatmap."""
+
+    day: str  # YYYY-MM-DD
+    rows: int
+
+
+class TripsMatched(BaseModel):
+    """Observed trips that exist in a static feed (`inspect --static`)."""
+
+    matched: int
+    total: int
+    share: float
+
+
+class Coverage(BaseModel):
+    """What `stoptimes data inspect --json` reports, plus the per-day row counts.
+
+    Which fields are set depends on `kind`: observations fill everything but `tables`;
+    `static` fills `tables` and `missing_required`; `arrivals` and `frame` fill rows,
+    `date_range` and `per_day`. A field the kind does not have stays None."""
+
+    kind: str  # "static", "arrivals", "frame", or the observation kind
+    rows: int | None = None
+    date_range: list[str] | None = None  # [first, last] timestamp
+    trips_seen: int | None = None
+    routes_seen: int | None = None
+    usable_timestamp_share: float | None = None
+    usable_position_share: float | None = None
+    gap_count: int | None = None  # gaps wider than `gap_threshold_s`
+    max_gap_s: float | None = None
+    trips_matched_static: TripsMatched | None = None  # only when `static` was given
+    tables: list[str] = Field(default_factory=list)  # static: tables present
+    missing_required: list[str] = Field(default_factory=list)  # static
+    note: str | None = None
+    per_day: list[DayCount] = Field(default_factory=list)  # ascending by day
+
+
+class DatasetDetail(BaseModel):
+    """`GET /api/datasets/{name}?static=<static dataset>&gap_threshold_s=300`."""
+
+    dataset: DatasetSummary
+    coverage: Coverage
+    static: str | None = None  # the static dataset trips were matched against
+    gap_threshold_s: float
+    computed_at: datetime
+    cached: bool  # True: served from the cache (same dataset fingerprint and options)
+    compute_seconds: float  # how long the (original) computation took
+
+
+class DatasetRegister(BaseModel):
+    """`POST /api/datasets` (operator): the inputs of `stoptimes data add`. Unknown keys are
+    rejected; problems come back as 422 with FastAPI's `detail` list."""
+
+    model_config = {"extra": "forbid"}
+
+    name: str = Field(pattern=DATASET_NAME_PATTERN)
+    location: str = Field(min_length=1, max_length=2048)  # path, s3:// URI or feed URL
+    source: str = Field(pattern=SOURCE_ID_PATTERN)  # --source
+    kind: Literal["observations", "arrivals", "static"] = "observations"
+    format: DatasetFormat | None = None  # observations only; auto-detected if omitted
+    observation_kind: ObservationKindName = "vehicle_position"
+    mapping: str | None = Field(default=None, max_length=2048)  # avl_csv column-mapping YAML path
+    start_date: str | None = None  # archive_parquet filter (YYYY-MM-DD)
+    end_date: str | None = None
+    overwrite: bool = False
+
+
+class Finding(BaseModel):
+    """One diagnosis finding (`stoptimes.core.diagnose.models.Finding`)."""
+
+    id: str
+    severity: SeverityName
+    title: str
+    explanation: str
+    blocks: str
+    recommendation: str
+    count: int = 0
+    total: int | None = None
+    share: float | None = None
+    samples: list[str] = Field(default_factory=list)
+    detail: dict[str, Any] = Field(default_factory=dict)
+
+
+class FindingGroup(BaseModel):
+    severity: SeverityName
+    findings: list[Finding]
+
+
+class DiagnosisReport(BaseModel):
+    """The stored `diagnose --json` report of one run."""
+
+    job_id: str  # the data.diagnose job that produced it
+    generated_at: datetime
+    window: dict[str, str | None] = Field(default_factory=dict)  # {"from", "to"}
+    verdict: str
+    verdict_severity: SeverityName
+    static_present: bool
+    vp_present: bool
+    tu_present: bool
+    static_tables: list[str] = Field(default_factory=list)
+    vp_rows: int = 0
+    tu_rows: int = 0
+    params: dict[str, Any] = Field(default_factory=dict)
+    groups: list[FindingGroup] = Field(default_factory=list)  # blocker, degraded, info order;
+    # a severity without findings is left out
+
+
+class DatasetDiagnosis(BaseModel):
+    """`GET /api/datasets/{name}/diagnosis`: the latest stored report, or `report=None`
+    ("none yet") with HTTP 200; run a `data.diagnose` job to create one."""
+
+    dataset: str
+    report: DiagnosisReport | None = None
+
+
+class RecorderFeedStats(BaseModel):
+    """Counters of one feed from the last recorder run (`FeedRunStats`)."""
+
+    polls: int = 0
+    written: int = 0
+    skipped_unchanged: int = 0
+    errors: int = 0
+    last_poll_utc: str | None = None
+    last_success_utc: str | None = None
+    last_error: str | None = None
+
+
+class SpoolStats(BaseModel):
+    """Size of one local spool (`record status`). Present only when the server knows the spool
+    directory (`STUDIO_SPOOL_DIR`)."""
+
+    feed: Literal["vehicle_positions", "trip_updates"]
+    rows: int
+    oldest_ts: str | None = None
+    newest_ts: str | None = None
+    bytes: int
+
+
+class RecorderSummary(BaseModel):
+    """One recorder, named as its status file (`<status dir>/<name>.json`)."""
+
+    name: str
+    state: str | None = None  # starting | stopped | crashed | whatever the writer set
+    updated_at: str | None = None  # `_updated_at_utc` of the status file
+    last_poll_utc: str | None = None
+    last_poll_age_s: float | None = None  # computed when the status file was written
+    has_status: bool = True  # False: a source with an agency file but no status file yet
+
+
+class RecorderList(BaseModel):
+    """`GET /api/recorders`."""
+
+    status_dir: str
+    recorders: list[RecorderSummary]
+
+
+class RecorderStatus(BaseModel):
+    """`GET /api/recorders/{name}`: what the status files and spools really hold."""
+
+    summary: RecorderSummary
+    run_id: str | None = None
+    error: str | None = None
+    stopped_reason: str | None = None
+    feeds: dict[str, RecorderFeedStats] = Field(default_factory=dict)  # by feed kind
+    spools: list[SpoolStats] = Field(default_factory=list)
+    spool_error: str | None = None  # a spool exists but could not be read (e.g. locked)
+    last_event: str | None = None  # last line of `<name>.events.log`
+    raw: dict[str, Any] = Field(default_factory=dict)  # the whole status JSON
+
+
+class DataOptions(BaseModel):
+    """`GET /api/data/options`: what the Data forms offer."""
+
+    sources: list[str]  # agency ids (`<id>.yaml` in the sources search path)
+    observations: list[str]  # registered observation datasets
+    static: list[str]
+    arrivals: list[str]
+    frames: list[str]
+    formats: list[DatasetFormat]
+    kinds: list[DatasetKindName]
+    recorder_feeds: list[str]  # feeds `record.compact` accepts
+    spool_dir: bool  # True when spool sizes are available
+    data_dir: str  # where build jobs write parquet files (never chosen by a client)
+
+
+_DAY_RANGE = r"^\d{4}-\d{2}-\d{2}:\d{4}-\d{2}-\d{2}$"
+
+
+class DataArrivalsConfig(BaseModel):
+    """Config of a `data.arrivals` job: `stoptimes data arrivals … --register <name> --json`.
+    The parquet goes to `<data_dir>/<name>.parquet`; clients never send a path."""
+
+    model_config = {"extra": "forbid"}
+
+    observations: str = Field(pattern=DATASET_NAME_PATTERN)  # registered observations dataset
+    static: str = Field(pattern=DATASET_NAME_PATTERN)  # registered static dataset
+    source: str = Field(pattern=SOURCE_ID_PATTERN)
+    name: str = Field(pattern=DATASET_NAME_PATTERN)  # the arrivals dataset to register
+    overwrite: bool = False
+
+
+class DataFrameConfig(BaseModel):
+    """Config of a `data.frame` job. `live=False`: needs `arrivals`. `live=True`: needs
+    `train_days`; `arrivals` must be omitted. The result is registered as kind `frame` under
+    `name`, which is what an experiment's `data.datasets` names."""
+
+    model_config = {"extra": "forbid"}
+
+    observations: str = Field(pattern=DATASET_NAME_PATTERN)
+    static: str = Field(pattern=DATASET_NAME_PATTERN)
+    source: str = Field(pattern=SOURCE_ID_PATTERN)
+    name: str = Field(pattern=DATASET_NAME_PATTERN)
+    arrivals: str | None = Field(default=None, pattern=DATASET_NAME_PATTERN)
+    max_stops_ahead: int = Field(default=5, ge=1, le=100)
+    keep_unlabeled: bool = False
+    overwrite: bool = False
+    live: bool = False
+    train_days: str | None = Field(default=None, pattern=_DAY_RANGE)  # START:END, inclusive
+    val_days: str | None = Field(default=None, pattern=_DAY_RANGE)
+    rows_per_day: int | None = Field(default=None, ge=1)
+    seed: int = 42
+    arrival_radius_m: float | None = Field(default=None, gt=0)
+
+
+class DataDiagnoseConfig(BaseModel):
+    """Config of a `data.diagnose` job: `stoptimes diagnose … --json`. The report is stored for
+    `GET /api/datasets/{dataset}/diagnosis`. At least one of `dataset`, `trip_updates`, `static`
+    is required; the report is stored under `dataset` (else `trip_updates`, else `static`).
+    There is no `source`: with one, the CLI would fetch the agency's live feeds."""
+
+    model_config = {"extra": "forbid"}
+
+    dataset: str | None = Field(default=None, pattern=DATASET_NAME_PATTERN)  # vehicle positions
+    trip_updates: str | None = Field(default=None, pattern=DATASET_NAME_PATTERN)
+    static: str | None = Field(default=None, pattern=DATASET_NAME_PATTERN)
+    start: str | None = None  # --from (YYYY-MM-DD or ISO 8601)
+    end: str | None = None  # --to
+    gap_threshold_s: float = Field(default=300.0, gt=0)
+    stale_threshold_s: float = Field(default=120.0, gt=0)
+    majority_threshold: float = Field(default=0.5, ge=0, le=1)
+    max_samples: int = Field(default=10, ge=1, le=1000)
+
+
+class RecordCompactConfig(BaseModel):
+    """Config of a `record.compact` job: `stoptimes record compact …`. The S3 endpoint is the
+    server's own (mc alias / environment); clients can only choose the alias and bucket."""
+
+    model_config = {"extra": "forbid"}
+
+    feeds: list[Literal["mbta_vp", "bucr_navsat"]] = Field(default_factory=list, max_length=2)
+    since: str | None = None  # ISO date, inclusive
+    until: str | None = None
+    dry_run: bool = False
+    force: bool = False
+    workers: int | None = Field(default=None, ge=1, le=64)
+    alias: str | None = Field(default=None, pattern=r"^[A-Za-z0-9][A-Za-z0-9_.\-]{0,63}$")
+    bucket: str | None = Field(default=None, pattern=r"^[a-z0-9][a-z0-9.\-]{2,62}$")
+
+
+class DiagnoseResult(BaseModel):
+    """`Job.result` of a succeeded `data.diagnose` job (the full report is stored separately)."""
+
+    dataset: str
+    verdict: str
+    verdict_severity: SeverityName
+    counts: dict[str, int] = Field(default_factory=dict)  # findings by severity
+
+
+class BuildResult(BaseModel):
+    """`Job.result` of `data.arrivals` / `data.frame`: the CLI's `--json` summary. Fields a
+    command does not report stay None (the live frame has no `observations`/`arrivals`)."""
+
+    source: str
+    observations: int | None = None
+    arrivals: int | None = None
+    rows: int | None = None  # data.frame
+    labeled_rows: int | None = None  # data.frame, not live
+    by_method: dict[str, int] = Field(default_factory=dict)  # data.arrivals
+    train_rows: int | None = None  # data.frame --live
+    val_rows: int | None = None
+    train_days: int | None = None
+    val_days: int | None = None
+    skipped: Any = None
+    assets: str | None = None
+    asset_sha256: dict[str, str] = Field(default_factory=dict)
+    out: str
+    registered: str | None = None

@@ -8,6 +8,7 @@ available yet" so `/api/capabilities` can say so and `POST /api/jobs` refuses it
 
 from __future__ import annotations
 
+import importlib.util
 import sys
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
@@ -113,8 +114,40 @@ def _train_spec() -> JobSpec:
     )
 
 
+def _installed(module: str) -> bool:
+    try:
+        return importlib.util.find_spec(module) is not None
+    except (ImportError, ValueError):
+        return False
+
+
+def _data_specs() -> dict[JobKind, JobSpec]:
+    """The Data area's kinds (phase 4): build, diagnose and compact."""
+    from stoptimes.studio.jobs.data_arrivals import build_data_arrivals, collect_build
+    from stoptimes.studio.jobs.data_diagnose import build_data_diagnose, collect_data_diagnose
+    from stoptimes.studio.jobs.data_frame import build_data_frame
+    from stoptimes.studio.jobs.record_compact import build_record_compact
+
+    def spec(kind: JobKind, builder: Builder, collector: Collector | None = None) -> JobSpec:
+        return JobSpec(kind=kind, heavy=kind in HEAVY_KINDS, builder=builder, collector=collector)
+
+    compact = (
+        spec(JobKind.RECORD_COMPACT, build_record_compact)
+        if _installed("stoptimes.record")
+        else not_available(JobKind.RECORD_COMPACT, "not available: stoptimes.record is missing")
+    )
+    return {
+        JobKind.DATA_ARRIVALS: spec(JobKind.DATA_ARRIVALS, build_data_arrivals, collect_build),
+        JobKind.DATA_FRAME: spec(JobKind.DATA_FRAME, build_data_frame, collect_build),
+        JobKind.DATA_DIAGNOSE: spec(
+            JobKind.DATA_DIAGNOSE, build_data_diagnose, collect_data_diagnose
+        ),
+        JobKind.RECORD_COMPACT: compact,
+    }
+
+
 def default_registry() -> dict[JobKind, JobSpec]:
-    """Every `JobKind`; `val.replay` and (with `stoptimes.train` installed) `train.run` run."""
+    """Every `JobKind`; `val.replay`, the Data kinds and `train.run` (if installed) run."""
     from stoptimes.studio.jobs.val_replay import build_val_replay, collect_val_replay
 
     registry = {kind: not_available(kind, "not available yet (later phase)") for kind in JobKind}
@@ -126,6 +159,7 @@ def default_registry() -> dict[JobKind, JobSpec]:
             builder=build_val_replay,
             collector=collect_val_replay,
         ),
+        **_data_specs(),
         JobKind.TRAIN_RUN: _train_spec(),
     }
 

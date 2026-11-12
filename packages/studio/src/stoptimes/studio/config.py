@@ -8,6 +8,7 @@
 | `STUDIO_MAX_HEAVY_JOBS` | `1` |
 | `STUDIO_MAX_LIGHT_JOBS` | `2` |
 | `STUDIO_TOKENS_FILE` | unset (local mode); set: hosted mode with bearer tokens (`auth.py`) |
+| `STUDIO_SPOOL_DIR` | unset; set: recorder spool sizes are shown in `/api/recorders/{name}` |
 
 Jobs live in `$STOPTIMES_HOME/studio/jobs`, falling back to
 `./artifacts/studio/jobs` exactly as the data catalog falls back to
@@ -72,6 +73,21 @@ def stoptimes_root() -> Path:
 def experiments_dir() -> Path:
     """Saved experiments: `$STOPTIMES_HOME/experiments/<name>.yaml`."""
     return stoptimes_root() / "experiments"
+
+
+def data_dir() -> Path:
+    """Where build jobs write parquet files: `<root>/studio/data/<name>.parquet`."""
+    return stoptimes_root() / "studio" / "data"
+
+
+def diagnosis_dir() -> Path:
+    """Latest stored `diagnose` report per dataset: `<root>/studio/diagnosis/<name>.json`."""
+    return stoptimes_root() / "studio" / "diagnosis"
+
+
+def spool_dir() -> Path | None:
+    """`STUDIO_SPOOL_DIR`: where the recorder's spools live, if the server may read them."""
+    return _optional_path("STUDIO_SPOOL_DIR")
 
 
 def default_jobs_dir() -> Path:

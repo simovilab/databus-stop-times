@@ -102,5 +102,5 @@ async def test_heavy_jobs_queue_behind_the_limit(runner: JobRunner) -> None:
 
 async def test_unavailable_kind_is_refused(runner: JobRunner) -> None:
     with pytest.raises(JobUnavailableError, match="not available yet"):
-        runner.submit(JobCreate(kind=JobKind.DATA_ARRIVALS, config={}))
+        runner.submit(JobCreate(kind=JobKind.VAL_WALK_FORWARD, config={}))
     assert runner.store.list() == []

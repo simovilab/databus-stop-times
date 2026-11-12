@@ -119,3 +119,19 @@ unused_ok:
     reason: liveness probe for the host, not a screen
   - op: "DELETE /api/runs/{run_id}"
     reason: no screen deletes a run in phase 1
+  - op: "GET /api/datasets"
+    reason: Data backend only (phase 4); the Data screens claim it in their features
+  - op: "GET /api/datasets/{name}"
+    reason: Data backend only (phase 4); the Data screens claim it in their features
+  - op: "GET /api/datasets/{name}/diagnosis"
+    reason: Data backend only (phase 4); the Data screens claim it in their features
+  - op: "POST /api/datasets"
+    reason: Data backend only (phase 4); the Data screens claim it in their features
+  - op: "DELETE /api/datasets/{name}"
+    reason: Data backend only (phase 4); the Data screens claim it in their features
+  - op: "GET /api/data/options"
+    reason: Data backend only (phase 4); the Data screens claim it in their features
+  - op: "GET /api/recorders"
+    reason: Data backend only (phase 4); the Data screens claim it in their features
+  - op: "GET /api/recorders/{name}"
+    reason: Data backend only (phase 4); the Data screens claim it in their features
