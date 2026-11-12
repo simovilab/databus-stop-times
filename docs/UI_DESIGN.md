@@ -132,6 +132,9 @@ Existing validation routes keep their paths (`/api/runs…`, `/api/sources`, `/a
 | | `WS /api/jobs/{id}/stream` (logs + progress) | viewer |
 | Data | `GET /api/datasets`, `GET /api/datasets/{name}` (coverage, cached) | viewer |
 | | `POST /api/datasets` (register a source), `DELETE /api/datasets/{name}` | operator |
+| | `PUT /api/datasets/{name}/file?source=` (raw static GTFS zip body), `POST /api/datasets/fetch` (static GTFS by URL) | operator |
+| Sources | `GET /api/sources/{name}` (viewer: secrets hidden), `POST /api/sources`, `PUT` and `DELETE /api/sources/{name}` | viewer / operator |
+| | `POST /api/sources/check` (fetch a feed URL and report what it is) | operator |
 | | `GET /api/data/options` (choices for the build forms) | viewer |
 | | `GET /api/datasets/{name}/diagnosis` (latest report) | viewer |
 | Record | `GET /api/recorders`, `GET /api/recorders/{name}` (status files) | viewer |

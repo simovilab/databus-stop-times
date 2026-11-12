@@ -122,6 +122,18 @@ features:
     api: ["POST /api/datasets", "GET /api/data/options"]
     web: data/index.vue
     tui: stoptimes.studio.tui.screens_data_register.RegisterScreen
+  - id: agencies
+    title: Add, edit and delete agencies
+    api: ["GET /api/sources/{name}", "POST /api/sources", "PUT /api/sources/{name}", "DELETE /api/sources/{name}", "POST /api/sources/check"]
+    web: data/agencies.vue
+    tui: stoptimes.studio.tui.screens_agencies.AgenciesScreen
+    tui_pending: backend routes first; screens follow
+  - id: data-static-upload
+    title: Add static GTFS by upload or URL
+    api: ["PUT /api/datasets/{name}/file", "POST /api/datasets/fetch"]
+    web: data/index.vue
+    tui: stoptimes.studio.tui.screens_data_register.RegisterScreen
+    tui_pending: the terminal registers by path or URL only
   - id: data-remove
     title: Remove a dataset from the catalog
     api: ["DELETE /api/datasets/{name}"]

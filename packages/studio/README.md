@@ -38,6 +38,9 @@ uv run --no-sync stoptimes studio token new --role operator --name alice
 | `STUDIO_MAX_HEAVY_JOBS`, `STUDIO_MAX_LIGHT_JOBS` | `1`, `2` |
 | `STUDIO_TOKENS_FILE` | unset: local mode, no login. Set: every `/api` request needs a bearer token |
 | `STUDIO_SPOOL_DIR` | unset; set to show recorder spool sizes |
+| `STUDIO_MAX_UPLOAD_MB` | `200`; largest static GTFS zip accepted by upload |
+| `STUDIO_MAX_FETCH_MB` | `200`; largest download the server makes from a URL (feed check, static by URL) |
+| `STUDIO_ALLOW_PRIVATE_FETCH` | unset; `1` lets hosted mode fetch private and loopback addresses (local mode always may) |
 | `STUDIO_WEB_DIR` | unset; set to a `nuxt generate` output to serve the web app from the API |
 | `STUDIO_API_URL`, `STUDIO_TOKEN` | Read by the client and TUI: API address (default `http://localhost:8020`) and token |
 

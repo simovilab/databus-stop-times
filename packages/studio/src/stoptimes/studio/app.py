@@ -22,6 +22,7 @@ from stoptimes.studio.api import data as data_api
 from stoptimes.studio.api import jobs as jobs_api
 from stoptimes.studio.api import meta as meta_api
 from stoptimes.studio.api import models as models_api
+from stoptimes.studio.api import sources as sources_api
 from stoptimes.studio.api import stream as stream_api
 from stoptimes.studio.api import train as train_api
 from stoptimes.studio.auth import AuthMiddleware, TokensFileError, TokenTable, load_tokens
@@ -108,6 +109,7 @@ def create_app(
     app = create_val_app(run_manager=run_manager, sources_dir=sources_dir)
     app.title = "stoptimes studio API"
     app.description = "Validation routes (unchanged) plus studio jobs (docs/UI_DESIGN.md)."
+    app.state.sources_dir = Path(sources_dir) if sources_dir is not None else None
     app.state.models_service = models_service if models_service is not None else ModelsService()
     app.state.train_service = train_service if train_service is not None else TrainService()
     app.state.data_service = data_service if data_service is not None else DataService()
@@ -119,6 +121,7 @@ def create_app(
     app.include_router(models_api.router)
     app.include_router(train_api.router)
     app.include_router(data_api.router)
+    app.include_router(sources_api.router)
     _with_runner_lifespan(app, runner)
     web_dir = web_dir_from_env()
     if web_dir is not None:

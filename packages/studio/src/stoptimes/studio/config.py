@@ -9,7 +9,11 @@
 | `STUDIO_MAX_LIGHT_JOBS` | `2` |
 | `STUDIO_TOKENS_FILE` | unset (local mode); set: hosted mode with bearer tokens (`auth.py`) |
 | `STUDIO_SPOOL_DIR` | unset; set: recorder spool sizes are shown in `/api/recorders/{name}` |
+| `STUDIO_MAX_UPLOAD_MB` | `200` (largest static GTFS zip accepted by upload) |
+| `STUDIO_MAX_FETCH_MB` | `200` (largest download the server makes from a URL) |
+| `STUDIO_ALLOW_PRIVATE_FETCH` | unset; `1`: hosted mode may fetch private addresses too |
 
+Uploaded static GTFS zips live in `$STOPTIMES_HOME/studio/uploads/<name>.zip`.
 Jobs live in `$STOPTIMES_HOME/studio/jobs`, falling back to
 `./artifacts/studio/jobs` exactly as the data catalog falls back to
 `./artifacts/catalog.json` (`stoptimes.core.catalog.store.catalog_path`).
@@ -28,6 +32,8 @@ DEFAULT_PORT = 8020
 DEFAULT_CORS_ORIGINS = "http://localhost:3000"
 DEFAULT_MAX_HEAVY_JOBS = 1
 DEFAULT_MAX_LIGHT_JOBS = 2
+DEFAULT_MAX_UPLOAD_MB = 200
+DEFAULT_MAX_FETCH_MB = 200
 TOKENS_FILE_ENV = "STUDIO_TOKENS_FILE"
 
 
@@ -44,6 +50,14 @@ class StudioSettings:
     max_heavy_jobs: int
     max_light_jobs: int
     tokens_file: Path | None = None
+    max_upload_mb: int = DEFAULT_MAX_UPLOAD_MB
+    max_fetch_mb: int = DEFAULT_MAX_FETCH_MB
+    allow_private_fetch: bool = False
+
+    @property
+    def hosted(self) -> bool:
+        """Hosted mode: bearer tokens are on, so callers are not all the local operator."""
+        return self.tokens_file is not None
 
     @property
     def db_path(self) -> Path:
@@ -85,6 +99,11 @@ def diagnosis_dir() -> Path:
     return stoptimes_root() / "studio" / "diagnosis"
 
 
+def uploads_dir() -> Path:
+    """Uploaded or downloaded static GTFS zips: `<root>/studio/uploads/<name>.zip`."""
+    return stoptimes_root() / "studio" / "uploads"
+
+
 def spool_dir() -> Path | None:
     """`STUDIO_SPOOL_DIR`: where the recorder's spools live, if the server may read them."""
     return _optional_path("STUDIO_SPOOL_DIR")
@@ -111,4 +130,7 @@ def get_settings() -> StudioSettings:
         max_heavy_jobs=_positive_int("STUDIO_MAX_HEAVY_JOBS", DEFAULT_MAX_HEAVY_JOBS),
         max_light_jobs=_positive_int("STUDIO_MAX_LIGHT_JOBS", DEFAULT_MAX_LIGHT_JOBS),
         tokens_file=_optional_path(TOKENS_FILE_ENV),
+        max_upload_mb=_positive_int("STUDIO_MAX_UPLOAD_MB", DEFAULT_MAX_UPLOAD_MB),
+        max_fetch_mb=_positive_int("STUDIO_MAX_FETCH_MB", DEFAULT_MAX_FETCH_MB),
+        allow_private_fetch=os.environ.get("STUDIO_ALLOW_PRIVATE_FETCH", "").strip() == "1",
     )

@@ -744,3 +744,78 @@ class BuildResult(BaseModel):
     asset_sha256: dict[str, str] = Field(default_factory=dict)
     out: str
     registered: str | None = None
+
+
+# ---------------------------------------------------------------------------
+# Adding agencies and datasets from the UI: agency files, feed check, static GTFS by upload/URL.
+# ---------------------------------------------------------------------------
+
+
+class SourceDoc(BaseModel):
+    """`GET/POST/PUT /api/sources/{name}`: the parsed agency file and its YAML text. A viewer
+    gets `headers` and `auth` values hidden and no YAML (they can hold API keys)."""
+
+    name: str
+    config: dict[str, Any]
+    yaml: str | None = None
+    modified_at: datetime
+    redacted: bool = False
+
+
+class SourcesCapability(BaseModel):
+    """Whether agency files can be written through the API, and where they live."""
+
+    can_edit: bool
+    directory: str
+    reason: str | None = None
+
+
+class FeedCheckRequest(BaseModel):
+    """`POST /api/sources/check` (operator): fetch a URL and report what it is."""
+
+    model_config = {"extra": "forbid"}
+
+    url: str = Field(min_length=1, max_length=2048)
+    kind: Literal["realtime", "static"] | None = None  # a hint about what to try first
+
+
+class RealtimeFindings(BaseModel):
+    format: Literal["json", "pb"]
+    version: str | None = None
+    header_timestamp: datetime | None = None
+    age_s: float | None = None
+    entities: int
+    counts: dict[str, int]  # vehicle_positions, trip_updates, alerts
+    sample_route_ids: list[str] = Field(default_factory=list)
+
+
+class StaticFindings(BaseModel):
+    size_bytes: int
+    members: int
+    tables: list[str]
+    missing_required: list[str]
+
+
+class FeedCheck(BaseModel):
+    """What a URL returned. Nothing is stored."""
+
+    host: str
+    status: int
+    content_type: str | None = None
+    size_bytes: int
+    kind: Literal["gtfs_realtime", "gtfs_static", "unknown"]
+    recognised: bool
+    summary: str
+    realtime: RealtimeFindings | None = None
+    static: StaticFindings | None = None
+
+
+class DatasetFetch(BaseModel):
+    """`POST /api/datasets/fetch` (operator): download a static GTFS zip and register it."""
+
+    model_config = {"extra": "forbid"}
+
+    name: str = Field(pattern=DATASET_NAME_PATTERN)
+    source: str = Field(pattern=SOURCE_ID_PATTERN)
+    url: str = Field(min_length=1, max_length=2048)
+    overwrite: bool = False
