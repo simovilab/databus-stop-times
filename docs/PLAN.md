@@ -293,7 +293,7 @@ during the cutover is the worst possible time.
 | **U2 CLI polish** | Startup < 300 ms for `--help`; consistent tables; `--json` output everywhere; install hints for every optional part |
 | **U3 Diagnose** | `diagnose` report: unmatched trip_ids, missing `shape_dist_traveled`, VP gaps, stale timestamps, schedule/realtime mismatch; reused by `data inspect` |
 | **U4 Python API** | `stoptimes.core.api` (re-exported as `stoptimes`) with the same verbs as the CLI; example notebooks |
-| **U5 Docs** | mkdocs site: quickstart ("I have a GTFS zip and a realtime URL"), concepts, contracts, CLI reference, SIMOVI case study; **serving positioned per §7.2** |
+| **U5 Docs** | docs site (Zensical, reads mkdocs.yml): quickstart ("I have a GTFS zip and a realtime URL"), concepts, contracts, CLI reference, SIMOVI case study; **serving positioned per §7.2** |
 | **U6 Serving on the pipeline** | Rebuild `serve.estimator` on `serve.pipeline` (it is what databus calls today); real vehicle-position map-matching in the default `match` stage via `core.arrivals`/`core.segments`; the legacy estimator becomes a thin compatibility shim over the pipeline, not a second implementation |
 | **U7 Registry lifecycle** | Refuse (or require an explicit override) to load an artifact whose library versions have drifted — `version_mismatches` exists and nothing acts on it; a tested `models promote` / rollback workflow, documented in CONTRACTS.md along with the `models list --json` shape |
 

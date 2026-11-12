@@ -36,5 +36,5 @@ web/.nuxt-*/
 * [0-9].py
 .venv
 
-# Built documentation (mkdocs build)
+# Built documentation (zensical build)
 /site/

@@ -15,8 +15,8 @@ zip and a realtime URL"), concept explanations, per-task guides, a generated CLI
 reference, and the SIMOVI (bUCR/MBTA) case study. Build it locally with:
 
 ```bash
-uv run --with mkdocs-material --no-project mkdocs build -f mkdocs.yml
-uv run --with mkdocs-material --no-project mkdocs serve -f mkdocs.yml
+uv run --group docs zensical build --strict
+uv run --group docs zensical serve
 ```
 
 Two things get called "serving" in this project, and they're different: `stoptimes.serve`
