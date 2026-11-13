@@ -20,7 +20,7 @@ configuration.
   trying to do: record a feed, diagnose it, train a model, serve predictions, or validate any
   feed. For an end-to-end live check of the bUCR model on a local databus, see
   [Live-test the bUCR model](guides/bucr-live-test.md). To run Studio for a team behind
-  a reverse proxy, see [Host Studio](guides/host-studio.md).
+  a reverse proxy, see [Host Studio](guides/host-studio.md). For the app itself, start at [Studio](studio/index.md).
 - **Need exact flags?** The [CLI reference](reference/cli.md) is generated from the `stoptimes`
   command itself, so it can't drift from what `--help` prints.
 - **Wiring it into your own system?** [Contracts](contracts-overview.md) explains the frozen interfaces

@@ -2,7 +2,8 @@
 
 Run Studio on a server so a team can use the web UI: one container that serves the API and
 the built web app, behind a reverse proxy that terminates TLS. The design is in
-[UI_DESIGN.md](../UI_DESIGN.md) (sections 5 and 7a).
+[UI_DESIGN.md](../UI_DESIGN.md) (sections 5 and 7a). For what Studio is and how its roles
+work, see the [Studio section](../studio/index.md).
 
 ## What you run
 
@@ -75,6 +76,7 @@ reverse proxy is the only public entry. The container runs as a non-root user, e
 | `STUDIO_CORS_ORIGINS` | `http://localhost:3000` | Comma-separated. Only matters when a page on another origin calls the API; same-origin hosting does not need it. |
 | `STUDIO_MAX_HEAVY_JOBS` / `STUDIO_MAX_LIGHT_JOBS` | `1` / `2` | Concurrent job limits. |
 | `STUDIO_SPOOL_DIR` | unset | If the recorder's spool is mounted, its sizes show in the UI. |
+| `STUDIO_MAX_UPLOAD_MB` / `STUDIO_MAX_FETCH_MB` / `STUDIO_ALLOW_PRIVATE_FETCH` | `200` / `200` / unset | Upload and download limits, and whether hosted mode may fetch private addresses. See [Access and settings](../studio/access.md). |
 
 The recorder is not started by Studio. Run `stoptimes record` as its own service (systemd or
 another compose service) against the same data directory; Studio shows its status.
@@ -120,9 +122,9 @@ server {
     ssl_certificate     /etc/letsencrypt/live/studio.example.org/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/studio.example.org/privkey.pem;
 
-    # Build jobs can upload nothing large, but registration forms and configs are bigger
-    # than nginx's 1 MB default for some setups; raise if you see 413.
-    client_max_body_size 10m;
+    # Static GTFS zips can be uploaded through Studio (up to STUDIO_MAX_UPLOAD_MB, default
+    # 200); nginx's default of 1 MB would answer 413. Keep this at least that large.
+    client_max_body_size 200m;
 
     location / {
         proxy_pass http://127.0.0.1:8020;
@@ -187,7 +189,8 @@ a restore into a scratch volume before you rely on it.
 
 1. Pull the new code and rebuild: `docker build -f docker/studio/Dockerfile -t stoptimes-studio .`
 2. Back up the volume (above). Jobs that are running when the container stops are
-   interrupted; wait for them to finish or accept that they will be marked failed.
+   interrupted and come back as `lost` (see [Jobs](../studio/jobs.md)); wait for them to
+   finish or accept that.
 3. Recreate the container with the same volume and environment:
    `docker compose up -d --force-recreate studio`.
 4. Check `https://studio.example.org/api/health` and `/api/capabilities`, and reload the page

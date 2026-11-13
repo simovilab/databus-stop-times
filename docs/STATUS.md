@@ -54,6 +54,14 @@ Studio design; this page says how far each has got.
 | 4 Data | Dataset registry, builders for arrivals and frames, diagnosis, compaction | Done |
 | 5 Hosting | Docker image, hosting guide, accessibility pass | Done |
 
+After the five phases, agencies and static GTFS intake were added to the API and the web app
+(commits 4b59f4d and 9741d68): create, edit and delete agency files, check a feed URL, and
+register a static feed by path, upload or URL.
+
+The documentation site now has a Studio section (`docs/studio/`): a tour, one page per area,
+the job kinds, access and settings, and a worked example. The pages are built by the site build;
+they have not been viewed in a browser.
+
 The web app is Nuxt 4 with Nuxt UI, served as a static app by the Studio API. It has six
 palettes. The terminal UI covers the same actions, and a parity file with a strict test
 keeps the two in step.
@@ -95,7 +103,7 @@ Bugs and gaps:
 - Setting `random_state` in an experiment on a live frame likely collides with the seed.
 - Promote, rollback and training from Studio refuse an MLflow registry; they work on the
   filesystem registry only.
-- Promote and rollback write no audit line.
+- Promote and rollback have no audit log: the server only writes a log line with the caller's name.
 - Only XGBoost on a live frame reports a training curve.
 - Studio must be served at the root of its origin; there is no base-path support.
 - Datasets named `build` or `recorder` cannot be opened in the web app.
@@ -128,14 +136,11 @@ Data:
 2. Test token sign-in by hand.
 3. Decide when `feat/studio` merges into `develop`, and when `develop` is pushed.
 4. Fix the validation API's open default.
-5. Write the documentation for Studio. The site today covers the toolkit and has one
-   Studio page, the hosting guide.
+5. View the new Studio pages in a browser; they have only been built, not looked at.
 6. Publish the frozen bUCR model to MLflow.
 
 ## What could come next
 
-- **Documentation.** A Studio section: a tour, one page per area, the job kinds, token
-  administration.
 - **Speed.** Make the live frame build fast enough to use on a whole agency.
 - **Training.** Curves for the other model families; cross-validation and sweeps as
   Studio jobs; side-by-side comparison of runs.
