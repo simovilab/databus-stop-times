@@ -6,8 +6,8 @@ source against what actually happened.
 
 It is built to work for anyone with GTFS data — a transit agency, a researcher, a hobbyist
 with a feed URL. [SIMOVI](case-study/simovi.md) (bUCR and MBTA) is the first user, not the
-design target: nothing in the packages is agency-specific, and bUCR/MBTA live entirely as
-configuration.
+design target. Agency-agnostic inputs are the goal; bUCR trip inference still contains
+agency-specific code. See the [case study](case-study/simovi.md).
 
 ## Where to start
 

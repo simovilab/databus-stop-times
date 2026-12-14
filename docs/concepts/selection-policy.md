@@ -33,23 +33,12 @@ Full shape: [Contracts §7b](../CONTRACTS.md#7b-selection-which-artifact-serves-
 
 ## Two things called "serving" {#two-things-called-serving}
 
-The plan is explicit that two different things get called serving, and documentation must
-not blur them:
+The **prediction library** loads models and computes predictions; training and validation
+use its prediction core. The **standalone publisher** (`stoptimes serve`) wraps a pipeline in
+a polling and publishing loop. Further serving development is paused; see
+[Project status](../STATUS.md).
 
-- **The prediction library** — load a model, compute its inputs, produce stop time updates —
-  is load-bearing regardless of who's asking. `databus` (SIMOVI's production backend) calls
-  exactly this, and `stoptimes val` scores through the same seam. This is the part that
-  matters even if you never run the standalone publisher below.
-- **The standalone publisher** (`stoptimes serve`: poll on a timer, predict, publish a feed)
-  is what an operator who already owns a feed builder — like databus — does *not* need,
-  because they own their own feed. It exists because an agency *without* a databus would
-  otherwise be left with a trained model file and nowhere to put it, and because the loop
-  around the prediction code is thin enough that shipping it costs little. It is the
-  straightforward path for a small agency, and the way to watch your own model work end to
-  end — it is **not** a solution to the operations problem of running a public realtime feed
-  (uptime, scaling, multi-region delivery). Anyone with that infrastructure already calls the
-  library from their own publisher, the way databus does.
-
-See [Serve predictions](../guides/serve-predictions.md) for what this means in practice, and
-[the SIMOVI case study](../case-study/simovi.md) for how databus actually uses the library
-without the publisher.
+For databus, the chosen direction is a separate prediction service that writes predictions
+for databus's existing feed builder. It is a design for a future integration, not a claim
+that databus has already switched to this toolkit. The details and outstanding work are in
+the [databus integration design](../DATABUS_INTEGRATION.md).

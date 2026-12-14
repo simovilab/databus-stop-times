@@ -8,4 +8,4 @@ Quick facts:
 - Tests: `uv run --no-sync python -m pytest packages/<pkg> -q -p no:cacheprovider`.
 - Dependency direction: core ← models ← serve ← train; core ← record ← train; nothing depends on val.
 - Never edit `uv.lock` or the root `pyproject.toml` from a track.
-- `legacy/` is reference only; nothing in `packages/` may import it.
+- Refer to `docs/MIGRATION_MAP.md` for archived migration source. Workspace packages must run independently of it.

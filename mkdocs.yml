@@ -81,5 +81,7 @@ nav:
   - CLI reference: reference/cli.md
   - Contracts: contracts-overview.md
   - Case study — SIMOVI: case-study/simovi.md
-  - Project plan: PLAN.md
-  - Status: STATUS.md
+  - Project:
+      - Status: STATUS.md
+      - Implementation plan: PLAN.md
+      - Databus integration: DATABUS_INTEGRATION.md

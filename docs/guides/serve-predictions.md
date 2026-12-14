@@ -1,14 +1,9 @@
 # Guide: serve predictions
 
-Read [Selection policy: two things called "serving"](../concepts/selection-policy.md#two-things-called-serving)
-first. This guide covers the standalone publisher (`stoptimes serve`). If you already have
-your own feed builder — the way SIMOVI's `databus` does — you want the **prediction
-library** underneath it instead: call `stoptimes.serve.pipeline` (or
-`stoptimes.serve.estimator.estimate_stop_times`, the signature databus calls today) directly
-from your own polling/publishing loop, and skip this command entirely. Everything below,
-other than the `--sink`/`--interval`/`--format` publishing flags, is exactly what that
-library does under the hood — reading this page still tells you how matching, features, and
-model selection work either way.
+The standalone publisher (`stoptimes serve`) and prediction library are available for
+experimentation. Further serving development and the databus cutover are paused; see
+[Project status](../STATUS.md). For databus, a separate prediction service is the chosen
+future direction, described in the [integration design](../DATABUS_INTEGRATION.md).
 
 ## The standalone publisher
 
@@ -89,15 +84,10 @@ A registry artifact loaded this way is also subject to the version-drift refusal
 [Train a model: registry lifecycle](train-a-model.md#registry-lifecycle) — a stale artifact
 is refused, not silently deserialized, before serving ever sees it.
 
-## What this means for databus, concretely
+## What this means for databus
 
-`databus` owns its own vehicle feed and its own Redis `stop_time_updates` projection, so it
-never runs the command above. What it calls instead is the same matching/feature/predict
-logic through `stoptimes.serve.estimator.estimate_stop_times` (the pre-pipeline entry point,
-rebuilt on the pipeline internals in U6 with its public signature unchanged) or, going
-forward, a `Pipeline` with its own `ingest` (its own vehicles, no polling) and `publish`
-(write the Redis projection) stages, inheriting `match`/`features`/`predict`/`postprocess`
-from the default pipeline documented on this page — see
-[the SIMOVI case study](../case-study/simovi.md) and `docs/PLAN.md` §8 G2b. The publisher
-above and databus's integration are two different callers of the identical prediction code;
-neither is a special case of the other.
+databus owns its feed builder. The chosen O3 design puts live prediction in a separate
+service, with databus consuming its output; the service and cutover are not claimed as
+deployed on this branch. The older in-process import swap does not support the stateful live
+model. See the [integration design](../DATABUS_INTEGRATION.md) for the decision and the
+[case study](../case-study/simovi.md) for the agency context.

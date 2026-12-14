@@ -1,5 +1,7 @@
 # Migration map
 
+Paths under `legacy/` refer to the [pre-prune snapshot](https://github.com/simovilab/databus-stop-times/tree/06f8421c63e43628e0481fed875158fe4029d85b/legacy).
+
 Where everything from `gtfs-eta` and `etaval` went. History was rewritten with
 `git filter-repo`, so `git log --follow <new path>` shows the full history.
 
@@ -47,7 +49,7 @@ Sources: `gtfs-eta@feat/lstm-segment-model (c3e3dff)`, `etaval@feat/ops-console-
 | `tests/test_spatial.py` | `packages/core/tests/test_polyline.py` | |
 | `tests/` (rest) | `packages/val/tests/` | |
 | `web/` | `web/` | |
-| `plans/` | `docs/val/plans/` | |
+| `plans/` | [Historical etaval plan](history/etaval-plan.md) | Reference only |
 | `README.md` | `packages/val/README.md` | |
 | `pyproject.toml`, `.gitignore` | `legacy/etaval/` | reference only |
 

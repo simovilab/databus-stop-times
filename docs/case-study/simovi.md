@@ -7,9 +7,9 @@ configuration; nothing here describes internal infrastructure, hostnames, or cre
 
 ## Two agencies, one code path
 
-Both agencies are exactly one `Source` YAML each — `examples/agencies/bucr.yaml` and
-`examples/agencies/mbta.yaml`. Neither file, nor anything that reads it, contains an
-`if agency == "bucr"` anywhere in `packages/`.
+Example `Source` files are `examples/agencies/bucr.yaml` and
+`examples/agencies/mbta.yaml`. They capture feed configuration; bUCR also needs the
+agency-specific trip inference described below.
 
 **MBTA** — a large public agency with a standard GTFS-RT JSON feed and no agency-specific
 serving pin:
@@ -60,16 +60,11 @@ pins show that this is a per-agency choice the contract supports, not a requirem
 
 ## How databus actually uses this toolkit
 
-Per [Selection policy: two things called "serving"](../concepts/selection-policy.md#two-things-called-serving),
-databus is the proof that the prediction-library/publisher seam is in the right place:
-databus owns its own GTFS-RT feed already, so it calls the prediction library directly and
-never runs `stoptimes serve`'s standalone publisher. The cutover from databus's own
-prediction code to this toolkit's library is planned as two deploys, not one
-([`docs/PLAN.md` §8, G2](../PLAN.md#8-phase-4-generality-proof-and-simovi-cutover-sequential)):
-first a one-line import swap with the same function signature (so a rollback is a revert),
-then databus supplies its own `ingest`/`publish` pipeline overrides and inherits the rest
-from the shared pipeline. That work is paused, not in progress: serving was parked on 11
-November 2026 (see [Project status](../STATUS.md)).
+databus currently has its own prediction path and feed builder. The chosen integration
+direction is a separate prediction service that writes predictions for that builder, while
+databus continues publishing the feed. The earlier in-process swap is superseded for the
+stateful live model. This work is paused; see the
+[databus integration design](../DATABUS_INTEGRATION.md) and [project status](../STATUS.md).
 
 ## What's still agency-specific, on purpose, for now
 

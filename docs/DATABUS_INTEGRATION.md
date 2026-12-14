@@ -2,14 +2,16 @@
 
 Status: **design, direction agreed (O3)**. Refreshed 2026-11-09 against databus `main` @
 `1be2da1` and `feat/ops-dashboard` @ `39a479d`, and this repo @ `a988f73`. Audience: whoever
-wires databus to serve the bUCR live model. The cutover steps are PLAN.md §8 **G2**.
+wires databus to serve the bUCR live model. PLAN.md §8 G2 is an earlier proposal;
+this O3 decision supersedes its in-process cutover sequence. Serving work is paused.
 
 The databus-side items in §4 are written so they can be pasted into a databus issue
 unchanged.
 
 ## 1. Decision, and how we got here
 
-The model now runs in a **separate prediction-service container (O3)**:
+The chosen design runs the model in a **separate prediction-service container (O3)**.
+This is a proposed integration, not a claim that the service is deployed:
 
 - The service loads the model from MLflow (`ml.simovi.org`, `stoptimes-bucr@production`,
   shadowed by `@staging`).

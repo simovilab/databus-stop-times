@@ -6,9 +6,10 @@
 feeds, train models on them, serve GTFS-RT TripUpdates, and validate any prediction
 source against what actually happened.
 
-> **Status: under construction** (Phase 3 of [docs/PLAN.md](docs/PLAN.md)). The code
-> from SIMOVI's `gtfs-eta` and `etaval` repositories has been migrated here with its
-> full history; see [docs/MIGRATION_MAP.md](docs/MIGRATION_MAP.md).
+> **Status: under construction.** The toolkit and Studio are built; production serving
+> and the databus cutover are paused. See [project status](docs/STATUS.md) and the
+> historical [implementation plan](docs/PLAN.md). The source migrations are mapped in
+> [docs/MIGRATION_MAP.md](docs/MIGRATION_MAP.md).
 
 **Docs:** the [documentation site](docs/index.md) has a full quickstart ("I have a GTFS
 zip and a realtime URL"), concept explanations, per-task guides, a generated CLI
@@ -19,13 +20,14 @@ uv run --group docs zensical build --strict
 uv run --group docs zensical serve
 ```
 
-Two things get called "serving" in this project, and they're different: `stoptimes.serve`
-is a **prediction library** (load a model, compute its inputs, produce stop time updates)
-that any caller with its own feed builder — like SIMOVI's `databus` — calls directly, and
-`stoptimes serve` is a **standalone publisher** for an agency without one, and for watching
-your own model work end to end. Neither one is a solution to the operations problem of
-running a public realtime feed at scale. See the docs' [selection policy
-page](docs/concepts/selection-policy.md#two-things-called-serving) for the full picture.
+The prediction library supports training and validation; a standalone publisher is also
+available but its further development is paused. A separate prediction service is the chosen
+direction for databus, subject to the outstanding cutover work. See the
+[serving guide](docs/guides/serve-predictions.md) and
+[databus integration design](docs/DATABUS_INTEGRATION.md).
+
+The archived migration source and research scratchpad are available in the
+[pre-prune snapshot](https://github.com/simovilab/databus-stop-times/tree/06f8421c63e43628e0481fed875158fe4029d85b/legacy).
 
 ## Layout
 

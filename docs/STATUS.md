@@ -1,6 +1,6 @@
 # Project status
 
-Written 12 November 2026. This is a snapshot: where the project stands, what works, what
+Originally written 12 November 2026; branch information checked 13 December 2026. This is a snapshot: where the project stands, what works, what
 does not, and what could come next. `PLAN.md` holds the plan itself and `UI_DESIGN.md` the
 Studio design; this page says how far each has got.
 
@@ -8,8 +8,8 @@ Studio design; this page says how far each has got.
 
 - **Branches.** Work happens on `develop`. `main` is untouched since the scaffold and
   nothing has been merged into it. `feat/studio` is ahead of `develop` and
-  holds all of Studio. It exists only on this machine, as does the last `develop` commit
-  (the UI palettes).
+  holds Studio. Both branches have remote-tracking branches; at this checkout, `feat/studio`
+  and `develop` match their respective remote-tracking refs.
 - **The toolkit** (record, diagnose, build datasets, train, validate, registry) is built
   and tested, and has been used on real MBTA and bUCR data.
 - **Studio**, the web and terminal app over the toolkit, has all five planned phases done.
@@ -134,7 +134,7 @@ Data:
 
 1. Train on the real route 1 frame through Studio and confirm the result.
 2. Test token sign-in by hand.
-3. Decide when `feat/studio` merges into `develop`, and when `develop` is pushed.
+3. Decide when `feat/studio` merges into `develop`.
 4. Fix the validation API's open default.
 5. View the new Studio pages in a browser; they have only been built, not looked at.
 6. Publish the frozen bUCR model to MLflow.
