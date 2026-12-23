@@ -8,9 +8,11 @@ the same code serving uses.
 Flow for a set of service days:
 
 1. :func:`prepare_trip_records` - pings of one service day -> one :class:`TripRecord`
-   (trip context + final :class:`TripState`) per trip instance.  The state's arrivals are
-   the ground truth *and* the input of the segment statistics (F3 ``arrivals_from_pings``:
-   interpolated crossing time, bracketing gap <= 60 s).
+   (trip context + final :class:`TripState` + target arrivals) per trip instance.  Two
+   kinds of arrival are kept apart: the state's crossings (F3 ``arrivals_from_pings``:
+   interpolated crossing time, bracketing gap <= 60 s) feed the *features*, exactly as in
+   serving; ``TripRecord.target_arrivals`` (:func:`radius_arrivals`) are the ground truth
+   of the target and of the segment statistics.
 2. :func:`build_live_dataset` - statistics fitted out-of-fold by day for training rows
    and on all training days for the shipped asset (validation rows use the latter, as
    serving does); features on a prediction-time grid, rows = (instant x downstream stop),
@@ -58,7 +60,7 @@ __all__ = [
     "build_live_dataset",
     "build_day_frame",
     "write_live_assets",
-    "with_radius_arrivals",
+    "radius_arrivals",
     "LIVE_ASSETS_MANIFEST",
     "TARGET_COLUMN",
 ]
@@ -91,11 +93,11 @@ class LiveFrameParams:
     """Uniform random subsample of (instant x stop) rows per day; None keeps all."""
 
     arrival_radius_m: float | None = None
-    """When set, a stop also counts as reached at the first matched ping within this many
-    metres *before* it along the shape (the earlier of that and the crossing wins) - the
-    radius rule ``stoptimes val`` scores against. Needed where buses lay over just short of
-    the final stop (bUCR's Odontología: 6 m short, so the crossing only fires when the bus
-    leaves 30 min later). ``None`` keeps crossing-only arrivals."""
+    """When set, a stop's *target* arrival is the first matched ping within this many metres
+    of it along the shape, either side (:func:`radius_arrivals`) - the rule ``stoptimes
+    val`` scores against. Needed where buses lay over just short of the final stop (bUCR's
+    Odontología: 6 m short, so the crossing only fires when the bus leaves 30 min later).
+    ``None`` keeps crossing-only arrivals. Features never depend on it."""
 
     seed: int = 42
 
@@ -106,8 +108,15 @@ class TripRecord:
 
     ctx: TripContext
     state: TripState
+    """Exactly what serving would remember; its crossings feed the features."""
     vehicle_id: str | None
     n_pings: int
+    target_arrivals: tuple[StopArrival | None, ...]
+    """Ground truth per stop (target and segment statistics), see :func:`radius_arrivals`."""
+
+    def target_epochs(self) -> np.ndarray:
+        """Target arrival epoch per stop, NaN where unknown."""
+        return np.array([np.nan if a is None else a.epoch for a in self.target_arrivals], dtype=float)
 
 
 @dataclass(frozen=True)
@@ -250,22 +259,32 @@ def _record_for_instance(
         for e, la, lo in zip(group["epoch"], group["lat"], group["lon"], strict=True)
     ]
     state = arrivals_from_pings(pings, matcher, ctx.stop_progress_m, trip_key=ctx.trip_key)
-    if params.arrival_radius_m is not None:
-        state = with_radius_arrivals(state, params.arrival_radius_m)
-    return TripRecord(ctx, state, vehicle, len(pings))
+    targets = radius_arrivals(state, params.arrival_radius_m or 0.0)
+    return TripRecord(ctx, state, vehicle, len(pings), targets)
 
 
-def with_radius_arrivals(state: TripState, radius_m: float) -> TripState:
-    """``state`` with each stop's arrival moved to the first valid ping within ``radius_m``
-    before the stop along the shape, when that ping is earlier than the crossing (or the
-    crossing was never seen). Such an arrival is known at its own ping (no lag, no gap)."""
+def radius_arrivals(state: TripState, radius_m: float) -> tuple[StopArrival | None, ...]:
+    """Arrivals per stop as the live validator counts them: the first valid ping within
+    ``radius_m`` of the stop along the shape, before or after it.
+
+    A stop no ping landed near (jumped over) keeps the state's interpolated crossing, if
+    any; ``radius_m <= 0`` keeps the crossings everywhere.  Stops far behind the first ping
+    of a trip seen mid-route get nothing.  Such an arrival is known at its own ping (no
+    lag, no gap).  ``state`` is not changed: features must keep reading its crossings.
+    """
     valid = [(e, p) for e, p, ok in state.pings if ok]
-    arrivals = list(state.arrivals)
-    for i, stop_m in enumerate(state.stop_progress_m):
-        hit = next((e for e, p in valid if p >= stop_m - radius_m), None)
-        if hit is not None and (arrivals[i] is None or hit < arrivals[i].epoch):
-            arrivals[i] = StopArrival(epoch=float(hit), detect_epoch=float(hit), gap_s=0.0)
-    return replace(state, arrivals=tuple(arrivals))
+    if radius_m <= 0 or not valid:
+        return state.arrivals
+    epochs = np.array([e for e, _ in valid], dtype=float)
+    progress = np.array([p for _, p in valid], dtype=float)  # forward-only, so sorted
+    stops = np.asarray(state.stop_progress_m, dtype=float)
+    first = np.searchsorted(progress, stops - radius_m, side="left")
+    return tuple(
+        StopArrival(float(epochs[k]), float(epochs[k]), 0.0)
+        if k < progress.size and progress[k] <= stop + radius_m
+        else crossing
+        for stop, k, crossing in zip(stops, first, state.arrivals, strict=True)
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -274,10 +293,17 @@ def with_radius_arrivals(state: TripState, radius_m: float) -> TripState:
 
 
 def arrivals_table(records: Sequence[TripRecord]) -> pd.DataFrame:
-    """One row per (trip instance, stop): the input of ``segments_from_arrivals``."""
+    """One row per (trip instance, stop): the input of ``segments_from_arrivals``.
+
+    A target arrival at the trip's very first ping is left out (NaN): the bus was already
+    there when first seen (mid-route start, or waiting at its origin), so the time it got
+    there is unknown and must not become a segment travel time.
+    """
     parts = []
     for rec in records:
-        arrival, _, _ = rec.state.arrival_arrays()
+        arrival = rec.target_epochs()
+        seen_from = next((e for e, _, ok in rec.state.pings if ok), np.inf)
+        arrival = np.where(arrival <= seen_from, np.nan, arrival)
         n = rec.ctx.n_stops
         parts.append(
             pd.DataFrame(
@@ -341,8 +367,10 @@ def build_day_frame(
         feats = assemble_live_batch(rec.ctx, assets, rec.state, times, features=features)
         if feats.empty:
             continue
-        arrival, _, _ = rec.state.arrival_arrays()
+        arrival = rec.target_epochs()
         feats[TARGET_COLUMN] = arrival[feats["stop_idx"].to_numpy()] - feats["t"].to_numpy()
+        # > 0 also drops a stop still ahead by progress that the radius rule already counts
+        # as reached (and every unknown arrival, NaN): the validator no longer scores it.
         parts.append(feats[feats[TARGET_COLUMN] > 0])
     if not parts:
         return pd.DataFrame()
