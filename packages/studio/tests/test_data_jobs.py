@@ -104,6 +104,21 @@ def test_frame_argv_plain_and_live(registered: dict[str, Path], ctx: BuildContex
     ]  # fmt: skip
 
 
+def test_frame_argv_arrival_radius_omitted_or_crossing_only(
+    registered: dict[str, Path], ctx: BuildContext
+) -> None:
+    base = {"observations": "vp", "static": "gtfs", "source": "demo", "name": "frm",
+            "live": True, "train_days": "2026-09-01:2026-09-10"}  # fmt: skip
+    assert "--arrival-radius-m" not in build_data_frame(base, ctx).argv  # the CLI's 30 m
+    zero = build_data_frame({**base, "arrival_radius_m": 0}, ctx)
+    assert zero.argv[zero.argv.index("--arrival-radius-m") + 1] == "0.0"
+    assert zero.config["arrival_radius_m"] == 0.0
+    for bad in (-1, "nan", "inf"):
+        with pytest.raises(JobConfigError) as exc:
+            build_data_frame({**base, "arrival_radius_m": bad}, ctx)
+        assert ("arrival_radius_m",) in errors(exc), bad
+
+
 def test_frame_refusals(registered: dict[str, Path], ctx: BuildContext) -> None:
     base = {"observations": "vp", "static": "gtfs", "source": "demo", "name": "frm"}
     cases: list[tuple[dict[str, Any], str]] = [

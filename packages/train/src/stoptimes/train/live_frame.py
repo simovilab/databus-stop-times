@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -61,6 +62,7 @@ __all__ = [
     "build_day_frame",
     "write_live_assets",
     "radius_arrivals",
+    "DEFAULT_ARRIVAL_RADIUS_M",
     "LIVE_ASSETS_MANIFEST",
     "TARGET_COLUMN",
 ]
@@ -72,6 +74,8 @@ LIVE_ASSETS_MANIFEST = "live.json"
 SEGMENT_STATS_FILE = "segment_stats.bin"
 ROUTE_VOCABULARY_FILE = "route_vocabulary.json"
 _SECONDS_PER_DAY = 86400.0
+DEFAULT_ARRIVAL_RADIUS_M = 30.0
+"""The radius ``stoptimes val`` counts an arrival at, along the shape."""
 
 
 @dataclass(frozen=True)
@@ -92,14 +96,19 @@ class LiveFrameParams:
     rows_per_day: int | None = None
     """Uniform random subsample of (instant x stop) rows per day; None keeps all."""
 
-    arrival_radius_m: float | None = None
-    """When set, a stop's *target* arrival is the first matched ping within this many metres
+    arrival_radius_m: float = DEFAULT_ARRIVAL_RADIUS_M
+    """A stop's *target* arrival is the first matched ping within this many metres
     of it along the shape, either side (:func:`radius_arrivals`) - the rule ``stoptimes
     val`` scores against. Needed where buses lay over just short of the final stop (bUCR's
     Odontología: 6 m short, so the crossing only fires when the bus leaves 30 min later).
-    ``None`` keeps crossing-only arrivals. Features never depend on it."""
+    ``0`` keeps crossing-only arrivals. Features never depend on it."""
 
     seed: int = 42
+
+    def __post_init__(self) -> None:
+        radius = self.arrival_radius_m
+        if radius is None or not (math.isfinite(radius) and radius >= 0):
+            raise ValueError(f"arrival_radius_m must be a number >= 0 (0: crossing only), got {radius!r}")
 
 
 @dataclass(frozen=True)
@@ -113,6 +122,8 @@ class TripRecord:
     n_pings: int
     target_arrivals: tuple[StopArrival | None, ...]
     """Ground truth per stop (target and segment statistics), see :func:`radius_arrivals`."""
+    arrival_radius_m: float
+    """The radius ``target_arrivals`` were built with (0: crossing only)."""
 
     def target_epochs(self) -> np.ndarray:
         """Target arrival epoch per stop, NaN where unknown."""
@@ -130,6 +141,7 @@ class LiveDataset:
     holiday_region: str | None
     train_days: tuple[str, ...]
     val_days: tuple[str, ...]
+    params: LiveFrameParams
 
 
 # ---------------------------------------------------------------------------
@@ -259,8 +271,8 @@ def _record_for_instance(
         for e, la, lo in zip(group["epoch"], group["lat"], group["lon"], strict=True)
     ]
     state = arrivals_from_pings(pings, matcher, ctx.stop_progress_m, trip_key=ctx.trip_key)
-    targets = radius_arrivals(state, params.arrival_radius_m or 0.0)
-    return TripRecord(ctx, state, vehicle, len(pings), targets)
+    targets = radius_arrivals(state, params.arrival_radius_m)
+    return TripRecord(ctx, state, vehicle, len(pings), targets, params.arrival_radius_m)
 
 
 def radius_arrivals(state: TripState, radius_m: float) -> tuple[StopArrival | None, ...]:
@@ -386,6 +398,16 @@ def build_day_frame(
     return frame
 
 
+def _check_radius(records: Sequence[TripRecord], params: LiveFrameParams) -> None:
+    """The frame's metadata states one radius, so the records must have been built with it."""
+    other = {r.arrival_radius_m for r in records} - {params.arrival_radius_m}
+    if other:
+        raise ValueError(
+            f"records were built with arrival_radius_m {sorted(other)}, the frame asks for "
+            f"{params.arrival_radius_m}; pass the same params to prepare_trip_records"
+        )
+
+
 def build_live_dataset(
     train_days: Sequence[str],
     val_days: Sequence[str],
@@ -411,6 +433,7 @@ def build_live_dataset(
     tables, routes = [], set()
     for day in train_days:
         records = load_records(day)
+        _check_radius(records, params)
         tables.append(arrivals_table(records))
         routes.update(r.ctx.route_id for r in records)
     arrivals = pd.concat(tables, ignore_index=True) if tables else arrivals_table([])
@@ -423,14 +446,15 @@ def build_live_dataset(
     for day in (*train_days, *val_days):
         is_train = day in train_days
         stats = oof.for_day(pd.Timestamp(day).date().isoformat()) if is_train else oof.full
-        frame = build_day_frame(
-            load_records(day), LiveAssets(stats, vocabulary), params, day, "train" if is_train else "val"
-        )
-        _log.info("live frame %s (%s): %d rows", day, "train" if is_train else "val", len(frame))
+        records = load_records(day)
+        _check_radius(records, params)
+        split = "train" if is_train else "val"
+        frame = build_day_frame(records, LiveAssets(stats, vocabulary), params, day, split)
+        _log.info("live frame %s (%s): %d rows", day, split, len(frame))
         if len(frame):
             frames.append(frame)
     frame = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
-    return LiveDataset(frame, shipped, oof, tz, holiday_region, train_days, val_days)
+    return LiveDataset(frame, shipped, oof, tz, holiday_region, train_days, val_days, params)
 
 
 # ---------------------------------------------------------------------------
@@ -452,6 +476,7 @@ def write_live_assets(directory: str | Path, dataset: LiveDataset) -> dict[str, 
         "features": list(LIVE_FEATURES),
         "train_days": list(dataset.train_days),
         "val_days": list(dataset.val_days),
+        "arrival_radius_m": float(dataset.params.arrival_radius_m),
         "assets": {
             "segment_stats": {"file": SEGMENT_STATS_FILE, "sha256": stats_sha},
             "route_vocabulary": {"file": ROUTE_VOCABULARY_FILE, "sha256": sha256_hex(vocab_bytes)},

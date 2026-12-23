@@ -458,8 +458,8 @@ def data_frame(
     seed: int = typer.Option(42, "--seed", help="--live: subsampling seed."),
     arrival_radius_m: float | None = typer.Option(
         None, "--arrival-radius-m",
-        help="--live: a stop also counts as reached within this many metres before it along "
-        "the shape (buses laying over just short of the final stop; default: crossing only).",
+        help="--live: a stop's target arrival is the first ping within this many metres of it "
+        "along the shape, as `val` counts it (default: 30; 0: interpolated crossing only).",
     ),
 ) -> None:
     """Build the training frame: observations + arrivals + static GTFS -> one
@@ -578,6 +578,7 @@ def _data_frame_live(
     src, obs_frame, loader, out_path, train_days, val_days, rows_per_day, seed, register, overwrite,
     observations, static, json_output, arrival_radius_m=None,
 ) -> None:
+    """``None`` for an option means: keep the ``LiveFrameParams`` default."""
     from stoptimes.core.catalog import Catalog, DatasetEntry, DatasetExistsError, DatasetKind
     from stoptimes.train.live_frame import (
         LiveFrameParams,
@@ -594,9 +595,15 @@ def _data_frame_live(
             fg="red", err=True,
         )
         raise typer.Exit(2)
-    params = LiveFrameParams(
-        rows_per_day=rows_per_day, seed=seed, arrival_radius_m=arrival_radius_m
-    )
+    chosen = {"arrival_radius_m": arrival_radius_m}
+    try:
+        params = LiveFrameParams(
+            rows_per_day=rows_per_day, seed=seed,
+            **{name: value for name, value in chosen.items() if value is not None},
+        )
+    except ValueError as exc:
+        typer.secho(f"✗ {exc}", fg="red", err=True)
+        raise typer.Exit(2) from None
     try:
         by_day, skipped = prepare_trip_records(
             obs_frame, loader, config_timezone=src.timezone, holiday_region=src.holiday_region,
@@ -621,7 +628,10 @@ def _data_frame_live(
         entry = DatasetEntry(
             name=register, source_id=src.id, kind=DatasetKind.FRAME, location=str(out_path),
             row_count=int(len(dataset.frame)), added_at=_now_utc(),
-            extra={"live": True, "derived_from_observations": observations, "static": static},
+            extra={
+                "live": True, "derived_from_observations": observations, "static": static,
+                "arrival_radius_m": params.arrival_radius_m,
+            },
         )
         try:
             Catalog().add(entry, overwrite=overwrite)

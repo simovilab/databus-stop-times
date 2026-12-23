@@ -142,7 +142,8 @@ trains on, registered as kind `frame`. It has two modes:
   `START:END` (required) and optionally **validation days**, which must start after the
   training days end. Without validation days the frame is meant for a final fit on every
   day. You can cap the rows with *rows per day* (a random subsample, seeded by *seed*,
-  default 42) and set the *arrival radius* in metres. Do not give an arrivals dataset in
+  default 42) and set the *arrival radius* in metres (default 30, as the validator counts an
+  arrival; 0 takes the interpolated crossing only). Do not give an arrivals dataset in
   this mode, because arrivals come from the pings.
 
 A live build writes a folder `<name>.parquet.assets/` next to the parquet, which training

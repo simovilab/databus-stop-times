@@ -43,6 +43,7 @@ from stoptimes.core.features.identity import RouteVocabulary
 from stoptimes.core.features.live import LIVE_FEATURES, LiveAssets
 from stoptimes.core.features.prior import fit_out_of_fold, segments_from_arrivals
 from stoptimes.train.live_frame import (
+    DEFAULT_ARRIVAL_RADIUS_M,
     TARGET_COLUMN,
     LiveFrameParams,
     TripRecord,
@@ -512,7 +513,12 @@ def _parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     p.add_argument(
         "--all-days", action="store_true", help="keep weekends too (default: weekdays only)"
     )
-    p.add_argument("--arrival-radius-m", type=float, default=None)
+    p.add_argument(
+        "--arrival-radius-m",
+        type=float,
+        default=DEFAULT_ARRIVAL_RADIUS_M,
+        help="target arrival radius in metres; 0 = crossing only",
+    )
     p.add_argument("--rows-per-day", type=int, default=None)
     p.add_argument("--min-train-weeks", type=int, default=4, help="rolling")
     p.add_argument("--k", type=int, default=5, help="kfold")

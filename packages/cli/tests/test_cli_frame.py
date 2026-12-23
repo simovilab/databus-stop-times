@@ -352,3 +352,39 @@ def test_frame_live_without_val_days_puts_every_day_in_train(tmp_path):
     summary = json.loads(result.output)
     assert summary["train_days"] == 6 and summary["val_days"] == 0 and summary["val_rows"] == 0
     assert (out.with_suffix(".assets") / "live.json").is_file()
+
+
+def _live_build(tmp_path: Path, *extra: str):
+    static, positions = _write_live_feed_and_positions(tmp_path)
+    out = tmp_path / "data" / "live.parquet"
+    result = runner.invoke(
+        app,
+        [
+            "data", "frame", "--live", "--observations", str(positions), "--static", str(static),
+            "--source", "demo", "--sources-dir", str(_agency_file(tmp_path)), "--out", str(out),
+            "--train-days", "2026-09-01:2026-09-06", "--register", "live", "--json", *extra,
+        ],
+    )
+    return result, out
+
+
+def _recorded(out: Path) -> tuple[dict, dict]:
+    """``(live.json, catalog extra)`` of a built live frame."""
+    manifest = json.loads((out.with_suffix(".assets") / "live.json").read_text())
+    listed = json.loads(runner.invoke(app, ["data", "list", "--json"]).output)
+    return manifest, next(e for e in listed if e["name"] == "live")["extra"]
+
+
+@pytest.mark.parametrize(("extra", "radius"), [((), 30.0), (("--arrival-radius-m", "0"), 0.0)])
+def test_frame_live_arrival_radius_default_and_crossing_only(tmp_path, extra, radius):
+    result, out = _live_build(tmp_path, *extra)
+    assert result.exit_code == 0, result.output
+    manifest, entry = _recorded(out)
+    assert manifest["arrival_radius_m"] == radius and entry["arrival_radius_m"] == radius
+
+
+@pytest.mark.parametrize("bad", ["-1", "nan"])
+def test_frame_live_refuses_a_bad_arrival_radius(tmp_path, bad):
+    result, _ = _live_build(tmp_path, "--arrival-radius-m", bad)
+    assert result.exit_code == 2
+    assert "arrival_radius_m" in result.output

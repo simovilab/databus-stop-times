@@ -35,7 +35,7 @@ HINTS = {
     "val_days": "live only, START:END",
     "rows_per_day": "live only",
     "seed": "default 42",
-    "arrival_radius_m": "live only, metres",
+    "arrival_radius_m": "live only, metres; default 30, 0 = crossing only",
     "arrivals": "needed unless live",
 }
 

@@ -32,6 +32,13 @@ The frame computes arrivals from the pings, builds the features with the same co
 writes sidecar assets (segment statistics, route vocabulary) next to the model. The artifact records
 its own `timezone` / `holiday_region`; serving and validation use those, not the source's.
 
+**Target arrivals.** A stop's arrival is the first ping within 30 m of it along the shape, before or
+after, which is what `val` scores against (`--arrival-radius-m`; `0` takes the interpolated crossing
+only). A stop that no ping landed near falls back to the crossing. This changes the target and the
+segment statistics only: features such as `delay_last` always read crossings, as serving does. An
+arrival at a trip's first ping (first seen mid-route, or waiting at its origin) is not used for the
+statistics. The value used is recorded in `live.json` and in the catalog entry.
+
 ## 2. Serve
 
 ```bash

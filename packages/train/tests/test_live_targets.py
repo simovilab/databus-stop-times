@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import math
 
 import numpy as np
@@ -17,6 +18,7 @@ from stoptimes.core.features.trip_state import (
 )
 from stoptimes.core.gtfs.static import GtfsStaticLoader
 from stoptimes.core.spatial.polyline import build_polyline
+from stoptimes.train.live_cv import _parse_args
 from stoptimes.train.live_frame import (
     TARGET_COLUMN,
     LiveFrameParams,
@@ -24,6 +26,7 @@ from stoptimes.train.live_frame import (
     build_live_dataset,
     prepare_trip_records,
     radius_arrivals,
+    write_live_assets,
 )
 
 from .test_live_frame import LAT0, M_DEG, N_STOPS, STOP_SPACING_M, TZ, _lon, _write_feed
@@ -183,3 +186,40 @@ def test_rows_stop_once_the_validator_would_count_the_stop_reached(feed):
     # the layover instants still predict the stops further on
     after = data.frame[(data.frame.day == OTHER_DAY) & (data.frame.t > reached)]
     assert 3 in set(after["stop_idx"]) and 2 not in set(after["stop_idx"])
+
+
+# ---------------------------------------------------------------------------
+# The radius is on by default, 0 is crossing-only, and the value is recorded
+# ---------------------------------------------------------------------------
+
+
+def test_the_default_is_the_validators_30_m():
+    assert LiveFrameParams().arrival_radius_m == 30.0
+
+
+@pytest.mark.parametrize("bad", [-1.0, math.nan, math.inf, None])
+def test_bad_radius_is_rejected(bad):
+    with pytest.raises(ValueError, match="arrival_radius_m"):
+        LiveFrameParams(arrival_radius_m=bad)
+
+
+@pytest.mark.parametrize("radius", [0.0, 30.0])
+def test_live_json_records_the_radius(feed, tmp_path, radius):
+    data, _ = _dataset(feed, radius)
+    write_live_assets(tmp_path, data)
+    assert json.loads((tmp_path / "live.json").read_text())["arrival_radius_m"] == radius
+
+
+def test_records_built_with_another_radius_are_refused(feed):
+    by_day = _records(feed, _rows(DAY, _profile()), radius=30.0)
+    with pytest.raises(ValueError, match="arrival_radius_m"):
+        build_live_dataset(
+            [DAY], [], lambda d: by_day[d], tz=TZ, holiday_region=None,
+            params=LiveFrameParams(arrival_radius_m=0.0),
+        )
+
+
+def test_live_cv_defaults_to_the_same_radius():
+    required = "--scheme kfold --experiment e --observations o --static s --days a:b --out x"
+    assert _parse_args(required.split()).arrival_radius_m == 30.0
+    assert _parse_args([*required.split(), "--arrival-radius-m", "0"]).arrival_radius_m == 0.0

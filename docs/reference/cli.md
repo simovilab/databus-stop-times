@@ -167,10 +167,10 @@ Options:
   --rows-per-day <int>        --live: uniform random row subsample per day
                               (default: keep all).
   --seed <int>                --live: subsampling seed.  [default: 42]
-  --arrival-radius-m <float>  --live: a stop also counts as reached within
-                              this many metres before it along the shape
-                              (buses laying over just short of the final stop;
-                              default: crossing only).
+  --arrival-radius-m <float>  --live: a stop's target arrival is the first
+                              ping within this many metres of it along the
+                              shape, as `val` counts it (default: 30; 0:
+                              interpolated crossing only).
   --help                      Show this message and exit.
 ```
 
