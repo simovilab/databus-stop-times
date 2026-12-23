@@ -26,9 +26,12 @@ vocabulary index of the route.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Hashable, Sequence
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any, Protocol
+from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
@@ -226,6 +229,26 @@ def temporal_columns(t: np.ndarray | Sequence[float], tz: str, holiday_region: s
     return pd.DataFrame(small[codes], columns=list(TEMPORAL_FEATURES))
 
 
+_HOUR_CACHE_SIZE = 4096
+_HOUR_CACHE: dict[tuple[str, str | None, int, int, int, int], tuple[float, ...]] = {}
+"""Temporal features per (tz, holiday region, local date and hour).  Single dict operations
+only, so concurrent callers at worst compute the same row twice."""
+
+
+def _temporal_row(t: float, tz: str, holiday_region: str | None) -> tuple[float, ...]:
+    """:func:`temporal_columns` at one instant, computed once per local hour."""
+    # Whole seconds: fromtimestamp rounds to microseconds, which could cross an hour boundary.
+    local = datetime.fromtimestamp(math.floor(t), ZoneInfo(tz))
+    key = (tz, holiday_region, local.year, local.month, local.day, local.hour)
+    row = _HOUR_CACHE.get(key)
+    if row is None:
+        row = tuple(temporal_columns(np.array([t]), tz, holiday_region).to_numpy()[0].tolist())
+        if len(_HOUR_CACHE) >= _HOUR_CACHE_SIZE:
+            _HOUR_CACHE.clear()
+        _HOUR_CACHE[key] = row
+    return row
+
+
 def _check_features(features: Sequence[str], assets: LiveAssets) -> None:
     unknown = [f for f in features if f not in LIVE_FEATURES]
     if unknown:
@@ -286,9 +309,10 @@ def assemble_live_features(
         return _empty_frame(features)
     k = idx.size
     out: dict[str, Any] = {
-        "trip_id": ctx.trip_id,
-        "route_id": ctx.route_id,
-        "service_date": ctx.service_date,
+        # Full columns, not scalars: pandas broadcasts a string far more slowly than it reads one.
+        "trip_id": np.full(k, ctx.trip_id, dtype=object),
+        "route_id": np.full(k, ctx.route_id, dtype=object),
+        "service_date": np.full(k, ctx.service_date, dtype=object),
         "stop_id": np.asarray(ctx.stop_ids, dtype=object)[idx],
         "stop_idx": idx,
         "t": np.full(k, float(t)),
@@ -321,13 +345,11 @@ def assemble_live_features(
             idx,
         )
     if any(f in TEMPORAL_FEATURES for f in features):
-        temporal = temporal_columns(np.full(k, float(t)), ctx.tz, ctx.holiday_region)
-        for name in TEMPORAL_FEATURES:
-            cols[name] = temporal[name].to_numpy()
-    frame = pd.DataFrame(out)
-    for name in features:
-        frame[name] = cols[name]
-    return frame
+        row = _temporal_row(float(t), ctx.tz, ctx.holiday_region)
+        for name, value in zip(TEMPORAL_FEATURES, row):
+            cols[name] = np.full(k, value)
+    # One construction: adding columns to a frame one at a time costs about 1 ms each.
+    return pd.DataFrame({**out, **{name: cols[name] for name in features}})
 
 
 # ---------------------------------------------------------------------------
