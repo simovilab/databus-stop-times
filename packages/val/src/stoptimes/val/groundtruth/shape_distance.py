@@ -11,10 +11,9 @@ find the sample where ``abs(state.progress_m - stop.progress_m)`` is minimised.
 If that minimum is within *shape_threshold_m*, emit an ActualArrival whose
 ``actual_arrival_epoch`` is the epoch of that closest-approach sample.
 
-Because position history progress_m is also monotonic (the vehicle only moves
-forward along the shape), the closest-approach sample is loop-back safe: a later
-stop will always have its closest approach found at a later (or equal) point in
-time, never wrapping back to a previous segment.
+The engine hands this detector a forward-only history (``forward_track``), not the
+global projection predictors see, so progress_m is monotonic and a later stop has its
+closest approach at a later (or equal) time, never wrapping back to a previous segment.
 """
 
 from __future__ import annotations
@@ -26,9 +25,11 @@ class ShapeDistanceDetector:
     """Detect arrivals via closest-approach in shape-distance (progress_m) space."""
 
     method: str = "shape_distance"
+    requires_forward_progress: bool = True
 
     def __init__(self, shape_threshold_m: float = 30.0) -> None:
         self.shape_threshold_m = shape_threshold_m
+        self.progress_rule = "forward_only"  # recorded in run provenance
 
     def detect(
         self,

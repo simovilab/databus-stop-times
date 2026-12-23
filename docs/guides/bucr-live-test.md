@@ -343,6 +343,10 @@ comparison, but sample counts are about 3× the ping count.
 | `position_radius` | first ping within `arrival_radius_m` great-circle of the stop | `arrival_radius_m: 30`, `dwell_s: 0` |
 | `stop_status` | first `STOPPED_AT` with a matching `current_stop_sequence` (databus: ≤ 20 m) | — |
 
+The along-shape progress `shape_distance` sees is forward-only: off-shape and backward
+pings are ignored, so arrivals follow stop order (details in `packages/val/README.md`).
+The other two methods are unchanged.
+
 ### The Odontología risk (stop `bUCR_0_11`)
 
 Buses park about 6 m (along the shape) short of Odontología's progress point. In training,

@@ -671,6 +671,8 @@ def _report_run(summary: RunSummary) -> None:
                 typer.echo(f"  {predictor_id}: first cause (of {count}) -- {cause}")
     if summary.detector_errors:
         typer.echo(f"Detector errors: {summary.detector_errors}")
+    if summary.rejected_arrivals:
+        typer.echo(f"Arrivals rejected as out of stop order: {summary.rejected_arrivals}")
     if summary.provenance is not None:
         typer.echo(_format_provenance_stamp(summary.provenance))
 

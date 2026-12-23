@@ -54,6 +54,7 @@ from stoptimes.core.realtime.gtfsrt_json import (
 )
 from stoptimes.core.gtfs.static import GtfsStaticLoader
 from stoptimes.val.feeds.tracker import ActiveTripTracker
+from stoptimes.val.groundtruth.forward_track import ArrivalOrderGuard, ForwardTrack
 from stoptimes.val.predictors.gtfsrt_tripupdates import TripUpdateInput
 from stoptimes.val.provenance import LatencyRecorder, LatencyStats, RunProvenance
 from stoptimes.val.scoring.scorer import Scorer
@@ -68,6 +69,9 @@ from stoptimes.val.storage.sqlite import SqliteStorage
 
 # ── Feed-source seam ──────────────────────────────────────────────────────────
 
+
+# Slack for feeds that stamp predictions slightly after the vehicle ping.
+_HELD_GRACE_S = 60.0
 
 @dataclass(frozen=True)
 class FeedSnapshot:
@@ -231,6 +235,9 @@ class RunSummary:
     # tell "failed once" from "failed every single time" (predictor_errors[pid] ==
     # predictor_attempts[pid]).
     predictor_attempts: dict[str, int] = field(default_factory=dict)
+    # Arrivals (trip, stop) not recorded because they contradicted the stop order of
+    # ones already recorded for the trip.
+    rejected_arrivals: int = 0
     provenance: RunProvenance | None = None
     inference_latency: dict[str, LatencyStats] = field(default_factory=dict)
 
@@ -245,6 +252,7 @@ class RunSummary:
             "detector_errors": dict(self.detector_errors),
             "predictor_first_error": dict(self.predictor_first_error),
             "predictor_attempts": dict(self.predictor_attempts),
+            "rejected_arrivals": self.rejected_arrivals,
             "provenance": self.provenance.to_dict() if self.provenance is not None else None,
             "inference_latency": {
                 pid: stats.to_dict() for pid, stats in self.inference_latency.items()
@@ -271,6 +279,7 @@ class RunSummary:
             detector_errors=dict(data.get("detector_errors") or {}),
             predictor_first_error=dict(data.get("predictor_first_error") or {}),
             predictor_attempts=dict(data.get("predictor_attempts") or {}),
+            rejected_arrivals=data.get("rejected_arrivals", 0),
             provenance=provenance,
             inference_latency=inference_latency,
         )
@@ -386,6 +395,11 @@ async def run_engine(
 
     # Seen arrivals: (trip_key, stop_id, method) — dedup across ticks.
     _seen_arrivals: set[tuple[str, str, str]] = set()
+
+    # Ground truth only: forward-only tracks per tracker key, and the stop-order guard.
+    _tracks: dict[tuple[str, str], ForwardTrack] = {}
+    _order_guard = ArrivalOrderGuard()
+    _rejected: set[tuple[str, str]] = set()  # (trip_key, stop_id)
 
     # Route-id map for ValidationResult enrichment.
     _route_id_map: dict[str, str] = {}
@@ -549,10 +563,20 @@ async def run_engine(
                     key = (sample.trip_key, sample.stop_id)
                     _samples.setdefault(key, []).append(sample)
 
+            # ── Forward-only history for the detectors that need it ────────────
+            track = _tracks.get(tracker_key)
+            if track is None:
+                track = _tracks[tracker_key] = ForwardTrack(polyline)
+            if track.update(raw_history):
+                _order_guard.release(tracker_key)
+            forward_history = track.states()
+
             # ── 6. Run detectors ──────────────────────────────────────────────
             for detector in detectors:
+                forward = getattr(detector, "requires_forward_progress", False)
+                history = forward_history if forward else enriched_history
                 try:
-                    arrivals = detector.detect(trip, enriched_history, stops)
+                    arrivals = detector.detect(trip, history, stops)
                 except Exception:  # noqa: BLE001
                     detector_method = getattr(detector, "method", type(detector).__name__)
                     detector_errors[detector_method] = (
@@ -560,9 +584,17 @@ async def run_engine(
                     )
                     continue
 
-                for arrival in arrivals:
+                for arrival in sorted(arrivals, key=lambda a: a.stop_sequence):
                     dedup_key = (arrival.trip_key, arrival.stop_id, arrival.method)
                     if dedup_key in _seen_arrivals:
+                        continue
+                    if forward and not _order_guard.accept(
+                        arrival.trip_key,
+                        tracker_key,
+                        stop_sequence=arrival.stop_sequence,
+                        epoch=arrival.actual_arrival_epoch,
+                    ):
+                        _rejected.add((arrival.trip_key, arrival.stop_id))
                         continue
                     _seen_arrivals.add(dedup_key)
                     tick_arrivals.append(arrival)
@@ -571,6 +603,11 @@ async def run_engine(
                     if arrival.method == primary_method:
                         route_id = _route_id_map.get(arrival.trip_key)
                         stored = _samples.get((arrival.trip_key, arrival.stop_id), [])
+                        # An arrival held until its track was believed must not score
+                        # what was predicted after the vehicle had already got there.
+                        if forward and arrival.actual_arrival_epoch < history[-1].epoch:
+                            latest_made = arrival.actual_arrival_epoch + _HELD_GRACE_S
+                            stored = [s for s in stored if s.made_at_epoch <= latest_made]
                         new_results = scorer.score_stop(
                             trip_key=arrival.trip_key,
                             stop_id=arrival.stop_id,
@@ -595,6 +632,8 @@ async def run_engine(
 
         # ── 8. Expire stale trips (5-minute window) ───────────────────────────
         tracker.expire(now=now, max_age_s=300.0)
+        active = {(t.trip_id, t.vehicle_id) for t in tracker.active_trips()}
+        _tracks = {key: track for key, track in _tracks.items() if key in active}
 
         summary.ticks += 1
 
@@ -622,6 +661,7 @@ async def run_engine(
     summary.detector_errors = dict(detector_errors)
     summary.predictor_first_error = dict(predictor_first_error)
     summary.predictor_attempts = dict(predictor_attempts)
+    summary.rejected_arrivals = len(_rejected)
     summary.provenance = provenance
     summary.inference_latency = latency_recorder.summary()
     return summary

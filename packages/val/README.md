@@ -56,7 +56,14 @@ Three pluggable seams are the design; everything else is plumbing:
   engine dispatches on that attribute rather than inspecting the `predict`
   signature.
 - **`GroundTruthDetector`** — detects actual arrivals (`shape_distance` default,
-  `position_radius`, `stop_status`).
+  `position_radius`, `stop_status`). `shape_distance` sees a **forward-only** history
+  (`groundtruth/forward_track.py`), not the global projection predictors get: pings more
+  than 100 m off the shape or behind the vehicle are ignored; a track first seen over 300 m
+  into the shape counts only once it has moved 50 m forward; three forward-moving pings
+  behind the track replace it. An arrival that still contradicts the stop order of those
+  recorded for its trip is dropped and counted in `RunSummary.rejected_arrivals`. An arrival
+  is scored when first detected and is never retracted. Run provenance records the rule as
+  `progress_rule: forward_only`; runs without it used the global projection.
 - **`Storage`** — persists samples / arrivals / results (SQLite, Parquet export).
 
 Predictor and detector exceptions are swallowed per-tick (one flaky predictor must not
