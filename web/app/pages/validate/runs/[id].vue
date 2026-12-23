@@ -103,6 +103,18 @@ function fmtSha(sha: string | null | undefined, dirty: boolean | null | undefine
 
 const provenance = computed(() => run.value?.provenance ?? null)
 
+/** One line per predictor that failed, with its first reason. */
+const predictorFailures = computed(() => {
+  const s = run.value?.summary
+  return Object.entries(s?.predictor_errors ?? {})
+    .filter(([, failed]) => failed > 0)
+    .map(([pid, failed]) => {
+      const total = s?.predictor_attempts?.[pid]
+      const count = total ? `${failed} of ${total}` : `${failed}`
+      return `${pid}: ${count} predictions failed. ${s?.predictor_first_error?.[pid] ?? ''}`.trim()
+    })
+})
+
 // ── Significance (per test family, split into rejected vs n.s.) ────────────
 const significanceByTest = computed(() => {
   const rows = metrics.value?.significance ?? []
@@ -225,6 +237,11 @@ const isError = computed(() => displayStatus.value === 'error')
       />
       <ConsoleCounterTiles :summary="run.summary ?? EMPTY_SUMMARY" />
 
+      <UAlert v-if="predictorFailures.length > 0" color="warning" variant="subtle" title="Some predictions failed">
+        <template #description>
+          <p v-for="line in predictorFailures" :key="line" class="break-words">{{ line }}</p>
+        </template>
+      </UAlert>
       <UAlert v-if="metricsError" color="warning" variant="subtle" :title="metricsError" />
 
       <ConsoleWinnerSpotlight v-if="winner" :winner="winner" />
@@ -276,6 +293,7 @@ const isError = computed(() => displayStatus.value === 'error')
           <div class="kv-row"><span class="k">Seed</span><span class="v">{{ provenance.seed ?? '—' }}</span></div>
           <div class="kv-row"><span class="k">Config hash</span><span class="v font-mono">{{ provenance.source_config_sha256 ? provenance.source_config_sha256.slice(0, 10) : '—' }}</span></div>
           <div class="kv-row"><span class="k">Created</span><span class="v">{{ fmtDate(provenance.created_at ?? null) }}</span></div>
+          <div v-for="(sha, pid) in provenance.custom_models ?? {}" :key="pid" class="kv-row"><span class="k">{{ pid }}</span><span class="v font-mono" :title="sha">{{ sha.slice(0, 10) }}</span></div>
         </div>
       </div>
 

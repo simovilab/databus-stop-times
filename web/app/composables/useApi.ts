@@ -5,6 +5,7 @@ import type {
   RunMetrics,
   ResultRow,
   CreateRunRequest,
+  CustomModel,
   CreateRunResponse,
   ApiErrorShape,
   Capabilities,
@@ -158,6 +159,7 @@ export function useApi() {
     getHealth: () => request<unknown>('/api/health'),
     getSources: () => request<Source[]>('/api/sources'),
     getPredictors: () => request<string[]>('/api/predictors'),
+    getCustomModels: () => request<CustomModel[]>('/api/custom-models'),
     createRun: (req: CreateRunRequest) =>
       request<CreateRunResponse>('/api/runs', { method: 'POST', body: req }),
     getRuns: () => request<RunInfo[]>('/api/runs'),

@@ -494,6 +494,9 @@ async def run_engine(
                 else None
             )
 
+            # Give the API's requests and streams a turn: a tick can take many seconds.
+            await asyncio.sleep(0)
+
             # ── 5. Run predictors ─────────────────────────────────────────────
             for predictor in predictors:
                 _predict_start = time.perf_counter()

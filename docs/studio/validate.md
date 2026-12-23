@@ -42,7 +42,9 @@ offer. A viewer sees the form but cannot submit it.
 1. The built-in predictors, for example `gtfsrt` and `baseline:schedule`.
 2. One `stoptimes:<artifact_id>` for each model in the model registry. The registry is
    scanned on every request, so a model you just trained appears without a restart.
-3. The `mlflow:` ids of the MLflow server in `STOPTIMES_MLFLOW`, if one is set. This list is
+3. One `custom:<name>` for each [custom model](../guides/custom-models.md) folder on the
+   server. Selecting one shows its author, routes and training days.
+4. The `mlflow:` ids of the MLflow server in `STOPTIMES_MLFLOW`, if one is set. This list is
    cached for a minute and left out if the server does not answer in time.
 
 An unknown predictor id or source is refused with HTTP 400.
@@ -58,7 +60,8 @@ and the latest scored results. When the run ends, it loads:
 - the winner and the headline MAE with confidence intervals;
 - error by horizon bucket and a head-to-head comparison;
 - significance tests, grouped by family;
-- the run's provenance;
+- a warning with the first reason, if a predictor failed;
+- the run's provenance, with a fingerprint of each custom model;
 - a sample of raw result rows;
 - an analytics dashboard (calibration and further breakdowns).
 

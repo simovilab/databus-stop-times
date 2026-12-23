@@ -57,6 +57,7 @@ export function predictorLabel(id: string): string {
   if (id === 'baseline:constant_speed') return 'constant speed'
   if (id.startsWith('baseline:')) return id.slice('baseline:'.length)
   if (id.startsWith('stoptimes:')) return id.slice('stoptimes:'.length)
+  if (id.startsWith('custom:')) return id.slice('custom:'.length)
   return id
 }
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { RunInfo, Source } from '~/types/api'
+import type { CustomModel, RunInfo, Source } from '~/types/api'
 
 useHead({ title: 'stoptimes val:// console' })
 
@@ -9,6 +9,7 @@ const router = useRouter()
 // ── Remote data ──────────────────────────────────────────────────────────────
 const sources = ref<Source[]>([])
 const predictors = ref<string[]>([])
+const customModels = ref<CustomModel[]>([])
 const runsCount = ref<number>(0)
 const activeRunsCount = ref<number>(0)
 const loadError = ref<string | null>(null)
@@ -54,6 +55,10 @@ onMounted(async () => {
     activeRunsCount.value = runs.filter((r) => r.status === 'pending' || r.status === 'running').length
     if (srcs.length > 0) selectedSource.value = srcs[0]!.name
     selectedPredictors.value = initialPredictors(preds, runs)
+    // Only descriptions: the form works without them.
+    if (preds.some((p) => p.startsWith('custom:'))) {
+      customModels.value = await api.getCustomModels().catch(() => [])
+    }
   } catch {
     loadError.value = 'Could not reach the stoptimes val API. Is the backend running?'
   }
@@ -72,6 +77,20 @@ function togglePredictor(pred: string) {
   } else {
     selectedPredictors.value = selectedPredictors.value.filter((p) => p !== pred)
   }
+}
+
+const selectedCustomModels = computed(() =>
+  customModels.value.filter((m) => selectedPredictors.value.includes(m.predictor_id))
+)
+
+function customModelFacts(m: CustomModel): string {
+  if (m.problem) return m.problem
+  const facts = [
+    m.author,
+    m.routes.length > 0 ? `routes ${m.routes.join(', ')}` : null,
+    m.first_day && m.last_day ? `trained on ${m.first_day} to ${m.last_day}` : null
+  ]
+  return facts.filter(Boolean).join(' · ') || m.description || 'no description'
 }
 
 // ── Submit ────────────────────────────────────────────────────────────────────
@@ -151,6 +170,12 @@ async function handleSubmit() {
             <p v-if="selectedPredictors.length === 0 && predictors.length > 0" class="mt-2 text-xs text-err" role="alert">
               Select at least one predictor.
             </p>
+            <ul v-if="selectedCustomModels.length > 0" class="mt-2 space-y-0.5 text-[11px] text-dim">
+              <li v-for="m in selectedCustomModels" :key="m.name" :title="m.description ?? undefined">
+                <span class="font-mono text-main">{{ m.name }}</span>
+                <span class="ml-2" :class="{ 'text-err': m.problem }">{{ customModelFacts(m) }}</span>
+              </li>
+            </ul>
           </fieldset>
 
           <!-- Routes -->

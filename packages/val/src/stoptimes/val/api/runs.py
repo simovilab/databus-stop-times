@@ -23,6 +23,7 @@ from stoptimes.core.domain.models import ValidationResult
 from stoptimes.val.engine.assembly import LiveRunDeps, build_live_run
 from stoptimes.val.engine.runtime import RunSummary, TickEvent, run_engine
 from stoptimes.val.feeds.source_config import load_named_source
+from stoptimes.val.predictors.custom import custom_fingerprints
 from stoptimes.val.provenance import RunProvenance, build_run_provenance, write_provenance_sidecar
 from stoptimes.val.storage.sqlite import SqliteStorage
 
@@ -111,14 +112,7 @@ class RunManager:
         for run_id, meta in raw.items():
             summary_raw = meta.get("summary")
             summary = (
-                RunSummary(
-                    ticks=summary_raw.get("ticks", 0),
-                    samples_saved=summary_raw.get("samples_saved", 0),
-                    arrivals_saved=summary_raw.get("arrivals_saved", 0),
-                    results_saved=summary_raw.get("results_saved", 0),
-                    predictor_errors=summary_raw.get("predictor_errors", {}),
-                    detector_errors=summary_raw.get("detector_errors", {}),
-                )
+                RunSummary.from_dict(summary_raw)
                 if summary_raw is not None
                 else None
             )
@@ -330,6 +324,7 @@ class RunManager:
                 detectors=deps.detectors,
                 predictor_ids=predictor_ids or list(predictor_ids),
                 seed=seed,
+                custom_models=custom_fingerprints(deps.predictors),
             )
             state.provenance = provenance
             try:

@@ -29,7 +29,7 @@ features:
     tui: stoptimes.studio.tui.screens_job_create.JobCreateScreen
   - id: validate-console
     title: Validate console (start a live run)
-    api: ["GET /api/sources", "GET /api/predictors", "POST /api/runs"]
+    api: ["GET /api/sources", "GET /api/predictors", "GET /api/custom-models", "POST /api/runs"]
     web: validate/index.vue
     tui: stoptimes.val.tui.screens.ConsoleScreen
   - id: leaderboard

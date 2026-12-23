@@ -23,6 +23,22 @@ export interface RunSummary {
   samples_saved: number
   arrivals_saved: number
   results_saved: number
+  /** Failed predictions, attempts and the first reason, by predictor id. */
+  predictor_errors?: Record<string, number>
+  predictor_attempts?: Record<string, number>
+  predictor_first_error?: Record<string, string>
+}
+
+/** What a custom model's `model.yaml` says about it. */
+export interface CustomModel {
+  predictor_id: string
+  name: string
+  description: string | null
+  author: string | null
+  routes: string[]
+  first_day: string | null
+  last_day: string | null
+  problem: string | null
 }
 
 export type RunStatus = 'pending' | 'running' | 'done' | 'error'
@@ -46,6 +62,8 @@ export interface RunProvenance {
   predictor_ids?: string[]
   versions?: Record<string, string | null>
   created_at?: string | null
+  /** SHA-256 of each custom model's folder, by predictor id. */
+  custom_models?: Record<string, string>
 }
 
 export interface RunInfo {

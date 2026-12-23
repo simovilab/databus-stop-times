@@ -66,6 +66,7 @@ nav:
       - Train a model: guides/train-a-model.md
       - Serve predictions: guides/serve-predictions.md
       - Validate any feed: guides/validate-a-feed.md
+      - Validate a custom model: guides/custom-models.md
       - Live features: guides/live-features.md
       - bUCR live test: guides/bucr-live-test.md
   - Studio:

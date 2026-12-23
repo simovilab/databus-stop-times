@@ -466,3 +466,38 @@ async def test_persistence_across_restarts(tmp_data_dir: Path) -> None:
     assert state.status == "done"
     assert state.summary is not None
     assert state.summary.results_saved > 0
+
+
+# ── Custom models ──────────────────────────────────────────────────────────────
+
+
+async def test_broken_custom_model_is_reported_while_the_rest_run(
+    client: httpx.AsyncClient, run_manager: RunManager, tmp_path: Path, monkeypatch
+) -> None:
+    monkeypatch.setenv("STOPTIMES_CUSTOM_MODELS", str(tmp_path / "custom"))
+    folder = tmp_path / "custom" / "bad"
+    folder.mkdir(parents=True)
+    (folder / "predictor.py").write_text("import not_a_module\n")
+    (folder / "model.yaml").write_text("author: Ana\n")
+
+    assert "custom:bad" in (await client.get("/api/predictors")).json()
+    listed = (await client.get("/api/custom-models")).json()
+    assert [(m["predictor_id"], m["author"]) for m in listed] == [("custom:bad", "Ana")]
+
+    body = {"source": "mbta", "duration": "1m", "predictors": ["gtfsrt", "custom:bad"]}
+    run_id = (await client.post("/api/runs", json=body)).json()["run_id"]
+    run = await _wait_done(client, run_id)
+    assert run["status"] == "done"
+    assert run["summary"]["results_saved"] > 0
+    assert "not_a_module" in run["summary"]["predictor_first_error"]["custom:bad"]
+    assert run["provenance"]["custom_models"]["custom:bad"]
+
+    # The reason is still there after a restart.
+    reloaded = RunManager(data_dir=run_manager._data_dir, sources_dir=_SOURCES_DIR)
+    summary = reloaded.get_run(run_id).summary
+    assert "not_a_module" in summary.predictor_first_error["custom:bad"]
+
+
+async def test_missing_custom_model_is_refused(client: httpx.AsyncClient) -> None:
+    body = {"source": "mbta", "duration": "1m", "predictors": ["custom:nope"]}
+    assert (await client.post("/api/runs", json=body)).status_code == 400

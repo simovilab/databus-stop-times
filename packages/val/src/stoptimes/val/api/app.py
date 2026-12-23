@@ -40,6 +40,8 @@ from stoptimes.val.engine.assembly import (
     parse_duration,
 )
 from stoptimes.val.feeds.source_config import list_sources, load_named_source
+from stoptimes.val.predictors.custom import PREFIX as CUSTOM_PREFIX
+from stoptimes.val.predictors.custom import list_custom_models
 from stoptimes.val.scoring.metrics import compute_metrics
 from stoptimes.val.storage.sqlite import SqliteStorage
 
@@ -204,7 +206,8 @@ def create_app(
     async def predictors() -> list[str]:
         """Return the IDs of all registered predictors, then one `stoptimes:<artifact_id>`
         per artifact in the model registry (scanned per request, so a newly trained
-        model appears without restarting the API), then the `mlflow:` ids of the MLflow
+        model appears without restarting the API), then one `custom:<name>` per custom
+        model folder, then the `mlflow:` ids of the MLflow
         server in `$STOPTIMES_MLFLOW`, if one is set (cached for a minute; left out if
         the server doesn't answer within `MLFLOW_LIST_TIMEOUT_S`)."""
         from stoptimes.val.predictors.artifact import load_registry_candidates
@@ -214,8 +217,15 @@ def create_app(
             pid = f"stoptimes:{meta.artifact_id}"
             if pid not in ids:
                 ids.append(pid)
+        models = await asyncio.to_thread(list_custom_models)
+        ids.extend(f"{CUSTOM_PREFIX}{model.name}" for model in models)
         ids.extend(pid for pid in await _mlflow_predictor_ids() if pid not in ids)
         return ids
+
+    @app.get("/api/custom-models")
+    async def custom_models() -> list[dict]:
+        """What each custom model's `model.yaml` says about it."""
+        return [model.to_dict() for model in await asyncio.to_thread(list_custom_models)]
 
     @app.post("/api/runs")
     async def create_run(body: RunRequest) -> dict:

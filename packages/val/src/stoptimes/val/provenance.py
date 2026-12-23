@@ -18,7 +18,7 @@ from __future__ import annotations
 import importlib.metadata
 import json
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -198,6 +198,8 @@ class RunProvenance:
     predictor_ids: list[str]
     versions: dict[str, str | None]
     created_at: str
+    # SHA-256 of each custom model's folder, by predictor id.
+    custom_models: dict[str, str] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         """Plain-dict representation for persistence / API / CLI serialization."""
@@ -214,6 +216,7 @@ class RunProvenance:
             "predictor_ids": list(self.predictor_ids),
             "versions": dict(self.versions),
             "created_at": self.created_at,
+            "custom_models": dict(self.custom_models),
         }
 
     @classmethod
@@ -234,6 +237,7 @@ class RunProvenance:
             predictor_ids=list(data.get("predictor_ids") or []),
             versions=dict(data.get("versions") or {}),
             created_at=data.get("created_at", ""),
+            custom_models=dict(data.get("custom_models") or {}),
         )
 
 
@@ -245,6 +249,7 @@ def build_run_provenance(
     predictor_ids: list[str],
     seed: int | None,
     gtfs_snapshot: str | None = None,
+    custom_models: dict[str, str] | None = None,
 ) -> RunProvenance:
     """Assemble a :class:`RunProvenance` for the run about to start.
 
@@ -281,6 +286,7 @@ def build_run_provenance(
         predictor_ids=list(predictor_ids),
         versions=_versions(),
         created_at=datetime.now(tz=UTC).isoformat(),
+        custom_models=dict(custom_models or {}),
     )
 
 

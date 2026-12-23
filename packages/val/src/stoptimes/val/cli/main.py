@@ -72,6 +72,7 @@ from stoptimes.val.feeds.source_config import (
 )
 from stoptimes.core.gtfs.static import GtfsStaticLoader
 from stoptimes.val.figures import render_all_figures
+from stoptimes.val.predictors.custom import custom_fingerprints
 from stoptimes.val.provenance import RunProvenance, build_run_provenance, write_provenance_sidecar
 from stoptimes.val.scoring.metrics import compute_metrics
 from stoptimes.val.scoring.sensitivity import sensitivity_from_persisted_arrivals
@@ -287,7 +288,7 @@ def run(
         typer.echo(f"Error: unknown predictor IDs: {unknown!r}", err=True)
         typer.echo(
             f"Known predictor IDs: {sorted(PREDICTOR_REGISTRY)} "
-            "(plus any 'stoptimes:<artifact-id>' or 'pipeline:<file.py>')",
+            "(plus any 'stoptimes:<artifact-id>', 'pipeline:<file.py>' or 'custom:<folder>')",
             err=True,
         )
         raise typer.Exit(code=1)
@@ -335,6 +336,7 @@ def run(
             predictor_ids=predictor_ids,
             seed=seed,
             gtfs_snapshot=gtfs_snapshot,
+            custom_models=custom_fingerprints(deps.predictors),
         )
 
         with SqliteStorage(db_path) as storage:
@@ -435,6 +437,7 @@ def run(
         predictor_ids=predictor_ids,
         seed=seed,
         gtfs_snapshot=cfg.gtfs_static_url,
+        custom_models=custom_fingerprints(predictors),
     )
 
     with SqliteStorage(db_path) as storage:
@@ -553,7 +556,7 @@ def replay(
         typer.echo(f"Error: unknown predictor IDs: {unknown!r}", err=True)
         typer.echo(
             f"Known predictor IDs: {sorted(PREDICTOR_REGISTRY)} "
-            "(plus any 'stoptimes:<artifact-id>' or 'pipeline:<file.py>')",
+            "(plus any 'stoptimes:<artifact-id>', 'pipeline:<file.py>' or 'custom:<folder>')",
             err=True,
         )
         raise typer.Exit(code=1)
@@ -592,6 +595,7 @@ def replay(
         predictor_ids=predictor_ids,
         seed=seed,
         gtfs_snapshot=gtfs_snapshot,
+        custom_models=custom_fingerprints(deps.predictors),
     )
 
     db_path: str = str(db) if db is not None else ":memory:"
@@ -963,7 +967,7 @@ def walk_forward_cmd(
         typer.echo(f"Error: unknown predictor IDs: {unknown!r}", err=True)
         typer.echo(
             f"Known predictor IDs: {sorted(PREDICTOR_REGISTRY)} "
-            "(plus any 'stoptimes:<artifact-id>' or 'pipeline:<file.py>')",
+            "(plus any 'stoptimes:<artifact-id>', 'pipeline:<file.py>' or 'custom:<folder>')",
             err=True,
         )
         raise typer.Exit(code=1)

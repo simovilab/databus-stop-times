@@ -40,6 +40,7 @@ import numpy as np
 from stoptimes.core.domain.models import SourceConfig
 from stoptimes.val.engine.assembly import DEFAULT_PREDICTOR_IDS, build_detectors, build_replay_run
 from stoptimes.val.engine.runtime import run_engine
+from stoptimes.val.predictors.custom import installed_fingerprints
 from stoptimes.val.provenance import RunProvenance, build_run_provenance
 from stoptimes.val.stats.bootstrap import CIResult, bootstrap_ci
 from stoptimes.val.storage.sqlite import SqliteStorage
@@ -343,6 +344,7 @@ async def walk_forward(
         predictor_ids=ids,
         seed=seed,
         gtfs_snapshot=gtfs_snapshot,
+        custom_models=installed_fingerprints(ids),
     )
 
     return WalkForwardResult(

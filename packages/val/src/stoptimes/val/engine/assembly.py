@@ -39,6 +39,7 @@ from stoptimes.val.groundtruth.position_radius import PositionRadiusDetector
 from stoptimes.val.groundtruth.shape_distance import ShapeDistanceDetector
 from stoptimes.val.groundtruth.stop_status import StopStatusDetector
 from stoptimes.val.predictors.artifact import StoptimesArtifactPredictor
+from stoptimes.val.predictors import custom
 from stoptimes.val.predictors.constant_speed import ConstantSpeedPredictor
 from stoptimes.val.predictors.gtfs_eta_models import GtfsEtaModelPredictor
 from stoptimes.val.predictors.gtfsrt_tripupdates import GtfsRtTripUpdatesPredictor
@@ -64,6 +65,7 @@ from stoptimes.val.predictors.schedule_baseline import ScheduleBaselinePredictor
 # fixed dict -- see `resolve_predictor_factory` below:
 #   stoptimes:<artifact_id-or-scope>   -> StoptimesArtifactPredictor
 #   pipeline:<file.py>                 -> PipelineTripUpdatesPredictor
+#   custom:<name>                      -> CustomModelPredictor (a folder on this machine)
 
 
 def _stoptimes_alias(model_type: str) -> GtfsEtaModelPredictor:
@@ -117,10 +119,12 @@ def is_known_predictor_id(pid: str) -> bool:
     Use this (not ``pid in PREDICTOR_REGISTRY``) to validate predictor IDs
     from a CLI flag or API request body, so ``stoptimes:<any-artifact-id>``
     and ``pipeline:<any-file.py>`` are accepted without needing to be
-    enumerated in the fixed dict.
+    enumerated in the fixed dict. A ``custom:<name>`` must have its folder.
     """
     if pid in PREDICTOR_REGISTRY:
         return True
+    if pid.startswith(custom.PREFIX):
+        return custom.custom_model_folder(pid.removeprefix(custom.PREFIX)) is not None
     return any(pid.startswith(prefix) and len(pid) > len(prefix) for prefix in _DYNAMIC_PREDICTOR_PREFIXES)
 
 
@@ -145,6 +149,9 @@ def resolve_predictor_factory(pid: str) -> Any:
 
         mlflow_ref = pid[len("mlflow:") :]
         return lambda: build_mlflow_predictor(mlflow_ref)
+    if is_known_predictor_id(pid):  # only custom:<name> is left
+        name = pid.removeprefix(custom.PREFIX)
+        return lambda: custom.CustomModelPredictor(name)
     raise KeyError(pid)
 
 
