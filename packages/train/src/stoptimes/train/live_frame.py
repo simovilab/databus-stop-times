@@ -74,6 +74,8 @@ LIVE_ASSETS_MANIFEST = "live.json"
 SEGMENT_STATS_FILE = "segment_stats.bin"
 ROUTE_VOCABULARY_FILE = "route_vocabulary.json"
 _SECONDS_PER_DAY = 86400.0
+_AFTER_MIDNIGHT_HOURS = 4
+"""A ping of an unknown trip before this local hour may belong to the previous service day."""
 DEFAULT_ARRIVAL_RADIUS_M = 30.0
 """The radius ``stoptimes val`` counts an arrival at, along the shape."""
 
@@ -167,12 +169,45 @@ def _vehicle_positions(observations: pd.DataFrame) -> pd.DataFrame:
     return vp
 
 
-def _assign_service_dates(vp: pd.DataFrame, static: Any, tz: str, skipped: dict[str, int]) -> pd.DataFrame:
+def _start_dates(vp: pd.DataFrame) -> tuple[pd.Series, np.ndarray]:
+    """The feed's ``start_date`` as ``YYYYMMDD`` and the mask of usable ones."""
+    given = vp["start_date"].astype("string").str.replace("-", "", regex=False)
+    return given.fillna(""), (given.str.len() == 8).fillna(False).to_numpy(bool)
+
+
+def _count_requested(vp: pd.DataFrame, tz: str, service_dates: Sequence[str] | None) -> int:
+    """How many of these schedule-less pings could belong to ``service_dates`` (all if None).
+
+    Without a schedule the service day is known only from ``start_date``.  Lacking that it
+    is approximated by the ping's local date, or also the day before for pings earlier than
+    04:00 local (a trip running past midnight); so the count can include a few early pings
+    of a neighbouring day, and misses trips still running after 04:00.
+    """
+    if service_dates is None or vp.empty:
+        return len(vp)
+    wanted = list(service_dates)
+    given, usable = _start_dates(vp)
+    local = pd.to_datetime(vp["epoch"].to_numpy(), unit="s", utc=True).tz_convert(tz)
+    wall = local.tz_localize(None)
+    early = np.asarray(wall.hour) < _AFTER_MIDNIGHT_HOURS
+    before = (wall - pd.Timedelta(days=1)).strftime("%Y%m%d")
+    by_clock = wall.strftime("%Y%m%d").isin(wanted) | (early & before.isin(wanted))
+    return int(np.where(usable, given.isin(wanted).to_numpy(bool), by_clock).sum())
+
+
+def _assign_service_dates(
+    vp: pd.DataFrame,
+    static: Any,
+    tz: str,
+    skipped: dict[str, int],
+    service_dates: Sequence[str] | None = None,
+) -> pd.DataFrame:
     """Service day of each ping: the feed's ``start_date`` when present, else from the schedule.
 
     A trip runs within half a day of its scheduled midpoint, so the service day is the local
     date of ``ping_time - scheduled_midpoint_offset + 12 h`` (the service-day origin is local
-    midnight to within the DST hour).
+    midnight to within the DST hour).  Pings of trips without a schedule are dropped and
+    counted in ``skipped`` if they could belong to ``service_dates``.
     """
     mids: dict[str, float] = {}
     for trip_id in vp["trip_id"].unique():
@@ -183,12 +218,13 @@ def _assign_service_dates(vp: pd.DataFrame, static: Any, tz: str, skipped: dict[
             mids[trip_id] = np.nan
     mid = vp["trip_id"].map(mids)
     known = mid.notna()
-    skipped["unknown_trip_pings"] = skipped.get("unknown_trip_pings", 0) + int((~known).sum())
+    unknown = _count_requested(vp[~known], tz, service_dates)
+    skipped["unknown_trip_pings"] = skipped.get("unknown_trip_pings", 0) + unknown
     vp = vp[known].copy()
     shifted = vp["epoch"].to_numpy() - mid[known].to_numpy() + _SECONDS_PER_DAY / 2
     derived = pd.to_datetime(shifted, unit="s", utc=True).tz_convert(tz).strftime("%Y%m%d")
-    given = vp["start_date"].astype("string").str.replace("-", "", regex=False)
-    vp["service_date"] = np.where(given.notna() & (given.str.len() == 8), given.fillna(""), derived)
+    given, usable = _start_dates(vp)
+    vp["service_date"] = np.where(usable, given, derived)
     return vp
 
 
@@ -215,7 +251,7 @@ def prepare_trip_records(
     vp = _vehicle_positions(observations)
     if vp.empty:
         return {}, skipped
-    vp = _assign_service_dates(vp, static, tz, skipped)
+    vp = _assign_service_dates(vp, static, tz, skipped, service_dates)
     if service_dates is not None:
         vp = vp[vp["service_date"].isin(set(service_dates))]
     cache = geometry_cache if geometry_cache is not None else {}

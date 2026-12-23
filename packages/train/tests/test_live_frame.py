@@ -257,3 +257,49 @@ def test_assets_written_with_hashes_and_manifest(dataset, tmp_path):
 
     reloaded = SegmentStats.load(tmp_path / "frame.assets" / "segment_stats.bin")
     assert reloaded.keys == dataset.assets.segment_stats.keys
+
+
+# ---------------------------------------------------------------------------
+# skipped["unknown_trip_pings"] counts only the requested service dates
+# ---------------------------------------------------------------------------
+
+
+def _unknown(local_times: list[str], start_date: str | None = None) -> pd.DataFrame:
+    return pd.DataFrame(
+        {
+            "kind": "vehicle_position",
+            "ts": [pd.Timestamp(t, tz=TZ).tz_convert("UTC") for t in local_times],
+            "lat": LAT0,
+            "lon": LON0,
+            "trip_id": "nope",
+            "route_id": "rA",
+            "vehicle_id": "v9",
+            "start_date": start_date,
+        }
+    )
+
+
+@pytest.mark.parametrize(
+    ("pings", "start_date", "counted"),
+    [
+        (["2026-10-03 12:00", "2026-10-05 12:00", "2026-10-07 12:00"], None, 1),
+        (["2026-10-06 01:30"], None, 1),  # after midnight: may belong to the 5th
+        (["2026-10-06 05:00"], None, 0),
+        (["2026-10-04 23:30"], None, 0),
+        (["2026-10-05 12:00"], "20261004", 0),  # start_date wins over the clock
+        (["2026-10-09 12:00"], "2026-10-05", 1),
+    ],
+)
+def test_unknown_trip_pings_are_counted_for_the_requested_dates_only(feed, pings, start_date, counted):
+    _, skipped = prepare_trip_records(
+        _unknown(pings, start_date), feed, config_timezone=TZ, holiday_region=None,
+        service_dates=["20261005"],
+    )
+    assert skipped["unknown_trip_pings"] == counted
+
+
+def test_unknown_trip_pings_without_requested_dates_are_all_counted(feed):
+    _, skipped = prepare_trip_records(
+        _unknown(["2026-10-03 12:00", "2026-10-05 12:00"]), feed, config_timezone=TZ, holiday_region=None
+    )
+    assert skipped["unknown_trip_pings"] == 2
