@@ -5,16 +5,18 @@ from __future__ import annotations
 import json
 import math
 import zipfile
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
-from stoptimes.core.features.live import LIVE_FEATURES, assemble_live_features
+from stoptimes.core.features.live import LIVE_FEATURES, LiveAssets, assemble_live_features
 from stoptimes.core.features.trip_state import update_trip_state
 from stoptimes.core.gtfs.static import GtfsStaticLoader
 from stoptimes.train.live_frame import (
     LiveFrameParams,
+    build_day_frame,
     build_live_dataset,
     prepare_trip_records,
     write_live_assets,
@@ -303,3 +305,41 @@ def test_unknown_trip_pings_without_requested_dates_are_all_counted(feed):
         _unknown(["2026-10-03 12:00", "2026-10-05 12:00"]), feed, config_timezone=TZ, holiday_region=None
     )
     assert skipped["unknown_trip_pings"] == 2
+
+
+# ---------------------------------------------------------------------------
+# Allowed ping age
+# ---------------------------------------------------------------------------
+
+
+def _ages(records, max_age: float | None) -> np.ndarray:
+    """``t - ping`` of the instants of a trip whose feed goes silent for 100 s."""
+    rec = records[0]["20261001"][0]
+    pings = rec.state.pings
+    start = pings[0][0]
+    gapped = tuple(p for p in pings if not 100 < p[0] - start < 200)
+    silent = replace(rec, state=replace(rec.state, pings=gapped))
+    params = LiveFrameParams() if max_age is None else LiveFrameParams(max_ping_age_s=max_age)
+    frame = build_day_frame([silent], LiveAssets(), params, "20261001", "val", features=("delay_now",))
+    epochs = np.array([p[0] for p in gapped])
+    t = np.unique(frame["t"].to_numpy())
+    return t - epochs[np.searchsorted(epochs, t, side="right") - 1]
+
+
+def test_instants_allow_a_ping_up_to_90_s_old(records):
+    assert LiveFrameParams().max_ping_age_s == 90.0
+    default, strict = _ages(records, None), _ages(records, 30.0)
+    assert 30.0 < default.max() <= 90.0 and strict.max() <= 30.0
+    assert len(default) > len(strict)
+
+
+@pytest.mark.parametrize("bad", [0.0, -5.0, math.nan, math.inf, None])
+def test_bad_max_ping_age_is_rejected(bad):
+    with pytest.raises(ValueError, match="max_ping_age_s"):
+        LiveFrameParams(max_ping_age_s=bad)
+
+
+def test_live_json_records_the_max_ping_age_as_a_float(dataset, tmp_path):
+    write_live_assets(tmp_path, dataset)
+    value = json.loads((tmp_path / "live.json").read_text())["max_ping_age_s"]
+    assert value == 90.0 and isinstance(value, float)

@@ -388,3 +388,17 @@ def test_frame_live_refuses_a_bad_arrival_radius(tmp_path, bad):
     result, _ = _live_build(tmp_path, "--arrival-radius-m", bad)
     assert result.exit_code == 2
     assert "arrival_radius_m" in result.output
+
+
+@pytest.mark.parametrize(("extra", "age"), [((), 90.0), (("--max-ping-age-s", "45"), 45.0)])
+def test_frame_live_max_ping_age_is_recorded(tmp_path, extra, age):
+    result, out = _live_build(tmp_path, *extra)
+    assert result.exit_code == 0, result.output
+    manifest, entry = _recorded(out)
+    assert manifest["max_ping_age_s"] == age and entry["max_ping_age_s"] == age
+
+
+def test_frame_live_refuses_a_bad_max_ping_age(tmp_path):
+    result, _ = _live_build(tmp_path, "--max-ping-age-s", "0")
+    assert result.exit_code == 2
+    assert "max_ping_age_s" in result.output

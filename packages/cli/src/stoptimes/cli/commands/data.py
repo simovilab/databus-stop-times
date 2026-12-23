@@ -461,6 +461,11 @@ def data_frame(
         help="--live: a stop's target arrival is the first ping within this many metres of it "
         "along the shape, as `val` counts it (default: 30; 0: interpolated crossing only).",
     ),
+    max_ping_age_s: float | None = typer.Option(
+        None, "--max-ping-age-s",
+        help="--live: oldest latest ping, in seconds, a prediction instant may have (default: 90). "
+        "Recorded in live.json for serving.",
+    ),
 ) -> None:
     """Build the training frame: observations + arrivals + static GTFS -> one
     row per (vehicle position, upcoming stop), ready for `train run`
@@ -492,7 +497,7 @@ def data_frame(
     if live:
         _data_frame_live(
             src, obs_frame, loader, out_path, train_days, val_days, rows_per_day, seed, register,
-            overwrite, observations, static, json_output, arrival_radius_m,
+            overwrite, observations, static, json_output, arrival_radius_m, max_ping_age_s,
         )
         return
     if arrivals is None:
@@ -576,7 +581,7 @@ def _day_range(spec: str | None, flag: str) -> list[str]:
 
 def _data_frame_live(
     src, obs_frame, loader, out_path, train_days, val_days, rows_per_day, seed, register, overwrite,
-    observations, static, json_output, arrival_radius_m=None,
+    observations, static, json_output, arrival_radius_m=None, max_ping_age_s=None,
 ) -> None:
     """``None`` for an option means: keep the ``LiveFrameParams`` default."""
     from stoptimes.core.catalog import Catalog, DatasetEntry, DatasetExistsError, DatasetKind
@@ -595,7 +600,7 @@ def _data_frame_live(
             fg="red", err=True,
         )
         raise typer.Exit(2)
-    chosen = {"arrival_radius_m": arrival_radius_m}
+    chosen = {"arrival_radius_m": arrival_radius_m, "max_ping_age_s": max_ping_age_s}
     try:
         params = LiveFrameParams(
             rows_per_day=rows_per_day, seed=seed,
@@ -631,6 +636,7 @@ def _data_frame_live(
             extra={
                 "live": True, "derived_from_observations": observations, "static": static,
                 "arrival_radius_m": params.arrival_radius_m,
+                "max_ping_age_s": params.max_ping_age_s,
             },
         )
         try:

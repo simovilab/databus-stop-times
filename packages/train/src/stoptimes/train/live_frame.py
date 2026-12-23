@@ -89,8 +89,10 @@ class LiveFrameParams:
     instants would make ``sched_rem_t`` an exact function of ``delay_now`` (age 0), which
     serving ticks never are."""
 
-    max_ping_age_s: float = 30.0
-    """An instant needs a valid ping at most this old (serving's staleness guard)."""
+    max_ping_age_s: float = 90.0
+    """An instant needs a valid ping at most this old. Written to ``live.json``, from where
+    it becomes the artifact's serving staleness guard (artifacts without it stay at 30 s).
+    Older pings add instants inside feed gaps only, never after a trip's last ping."""
 
     min_pings: int = 10
     """Trip instances with fewer pings are skipped."""
@@ -111,6 +113,9 @@ class LiveFrameParams:
         radius = self.arrival_radius_m
         if radius is None or not (math.isfinite(radius) and radius >= 0):
             raise ValueError(f"arrival_radius_m must be a number >= 0 (0: crossing only), got {radius!r}")
+        age = self.max_ping_age_s
+        if age is None or not (math.isfinite(age) and age > 0):
+            raise ValueError(f"max_ping_age_s must be a number of seconds > 0, got {age!r}")
 
 
 @dataclass(frozen=True)
@@ -513,6 +518,7 @@ def write_live_assets(directory: str | Path, dataset: LiveDataset) -> dict[str, 
         "train_days": list(dataset.train_days),
         "val_days": list(dataset.val_days),
         "arrival_radius_m": float(dataset.params.arrival_radius_m),
+        "max_ping_age_s": float(dataset.params.max_ping_age_s),
         "assets": {
             "segment_stats": {"file": SEGMENT_STATS_FILE, "sha256": stats_sha},
             "route_vocabulary": {"file": ROUTE_VOCABULARY_FILE, "sha256": sha256_hex(vocab_bytes)},

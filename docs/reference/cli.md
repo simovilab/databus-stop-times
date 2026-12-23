@@ -171,6 +171,9 @@ Options:
                               ping within this many metres of it along the
                               shape, as `val` counts it (default: 30; 0:
                               interpolated crossing only).
+  --max-ping-age-s <float>    --live: oldest latest ping, in seconds, a
+                              prediction instant may have (default: 90).
+                              Recorded in live.json for serving.
   --help                      Show this message and exit.
 ```
 
