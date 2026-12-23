@@ -119,7 +119,7 @@ async function onSubmit() {
         <UFormField :ui="FIELD_UI" label="Rows per day" name="rows_per_day" :error="err('rows_per_day')" help="Optional cap">
           <UInput v-model="form.rows_per_day" size="sm" inputmode="numeric" class="w-full" />
         </UFormField>
-        <UFormField :ui="FIELD_UI" label="Arrival radius (m)" name="arrival_radius_m" :error="err('arrival_radius_m')" help="Optional">
+        <UFormField :ui="FIELD_UI" label="Arrival radius (m)" name="arrival_radius_m" :error="err('arrival_radius_m')" help="Live only. Default 30; 0 = crossing only.">
           <UInput v-model="form.arrival_radius_m" size="sm" inputmode="decimal" class="w-full" />
         </UFormField>
       </div>
