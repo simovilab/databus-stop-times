@@ -109,7 +109,10 @@ def feed(tmp_path_factory):
 
 def _records(feed, rows: pd.DataFrame, radius: float = 30.0):
     by_day, _ = prepare_trip_records(
-        rows, feed, config_timezone=TZ, holiday_region=None,
+        rows,
+        feed,
+        config_timezone=TZ,
+        holiday_region=None,
         params=LiveFrameParams(arrival_radius_m=radius),
     )
     return by_day
@@ -151,19 +154,26 @@ def test_features_equal_the_serving_path_under_the_radius_rule(feed):
     data, by_day = _dataset(feed, 30.0)
     rec = by_day[OTHER_DAY][0]
     matcher = ForwardMatcher(
-        build_polyline([(LAT0, _lon(i * 300.0)) for i in range(int(N_STOPS * STOP_SPACING_M / 300) + 2)])
+        build_polyline(
+            [(LAT0, _lon(i * 300.0)) for i in range(int(N_STOPS * STOP_SPACING_M / 300) + 2)]
+        )
     )
     pings = [
         Ping(ts.timestamp(), lat, lon)
-        for ts, lat, lon in _rows(OTHER_DAY, _profile())[["ts", "lat", "lon"]].itertuples(index=False)
+        for ts, lat, lon in _rows(OTHER_DAY, _profile())[["ts", "lat", "lon"]].itertuples(
+            index=False
+        )
     ]
     rows = data.frame[data.frame.day == OTHER_DAY]
     state, fed = None, 0
     for t in sorted(rows["t"].unique()):
         while fed < len(pings) and pings[fed].epoch <= t:
             state = update_trip_state(
-                state, pings[fed], polyline=matcher,
-                stop_progress_m=rec.ctx.stop_progress_m, trip_key=rec.ctx.trip_key,
+                state,
+                pings[fed],
+                polyline=matcher,
+                stop_progress_m=rec.ctx.stop_progress_m,
+                trip_key=rec.ctx.trip_key,
             )
             fed += 1
         live = assemble_live_features(rec.ctx, data.assets, state, t)
@@ -214,7 +224,11 @@ def test_records_built_with_another_radius_are_refused(feed):
     by_day = _records(feed, _rows(DAY, _profile()), radius=30.0)
     with pytest.raises(ValueError, match="arrival_radius_m"):
         build_live_dataset(
-            [DAY], [], lambda d: by_day[d], tz=TZ, holiday_region=None,
+            [DAY],
+            [],
+            lambda d: by_day[d],
+            tz=TZ,
+            holiday_region=None,
             params=LiveFrameParams(arrival_radius_m=0.0),
         )
 

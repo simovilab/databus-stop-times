@@ -26,7 +26,7 @@ import json
 import logging
 import math
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -112,7 +112,9 @@ class LiveFrameParams:
     def __post_init__(self) -> None:
         radius = self.arrival_radius_m
         if radius is None or not (math.isfinite(radius) and radius >= 0):
-            raise ValueError(f"arrival_radius_m must be a number >= 0 (0: crossing only), got {radius!r}")
+            raise ValueError(
+                f"arrival_radius_m must be a number >= 0 (0: crossing only), got {radius!r}"
+            )
         age = self.max_ping_age_s
         if age is None or not (math.isfinite(age) and age > 0):
             raise ValueError(f"max_ping_age_s must be a number of seconds > 0, got {age!r}")
@@ -134,7 +136,8 @@ class TripRecord:
 
     def target_epochs(self) -> np.ndarray:
         """Target arrival epoch per stop, NaN where unknown."""
-        return np.array([np.nan if a is None else a.epoch for a in self.target_arrivals], dtype=float)
+        epochs = [np.nan if a is None else a.epoch for a in self.target_arrivals]
+        return np.array(epochs, dtype=float)
 
 
 @dataclass(frozen=True)
