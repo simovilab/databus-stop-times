@@ -5,16 +5,18 @@ from __future__ import annotations
 import json
 import math
 import zipfile
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
-from stoptimes.core.features.live import LIVE_FEATURES, assemble_live_features
+from stoptimes.core.features.live import LIVE_FEATURES, LiveAssets, assemble_live_features
 from stoptimes.core.features.trip_state import update_trip_state
 from stoptimes.core.gtfs.static import GtfsStaticLoader
 from stoptimes.train.live_frame import (
     LiveFrameParams,
+    build_day_frame,
     build_live_dataset,
     prepare_trip_records,
     write_live_assets,
@@ -257,3 +259,87 @@ def test_assets_written_with_hashes_and_manifest(dataset, tmp_path):
 
     reloaded = SegmentStats.load(tmp_path / "frame.assets" / "segment_stats.bin")
     assert reloaded.keys == dataset.assets.segment_stats.keys
+
+
+# ---------------------------------------------------------------------------
+# skipped["unknown_trip_pings"] counts only the requested service dates
+# ---------------------------------------------------------------------------
+
+
+def _unknown(local_times: list[str], start_date: str | None = None) -> pd.DataFrame:
+    return pd.DataFrame(
+        {
+            "kind": "vehicle_position",
+            "ts": [pd.Timestamp(t, tz=TZ).tz_convert("UTC") for t in local_times],
+            "lat": LAT0,
+            "lon": LON0,
+            "trip_id": "nope",
+            "route_id": "rA",
+            "vehicle_id": "v9",
+            "start_date": start_date,
+        }
+    )
+
+
+@pytest.mark.parametrize(
+    ("pings", "start_date", "counted"),
+    [
+        (["2026-10-03 12:00", "2026-10-05 12:00", "2026-10-07 12:00"], None, 1),
+        (["2026-10-06 01:30"], None, 1),  # after midnight: may belong to the 5th
+        (["2026-10-06 05:00"], None, 0),
+        (["2026-10-04 23:30"], None, 0),
+        (["2026-10-05 12:00"], "20261004", 0),  # start_date wins over the clock
+        (["2026-10-09 12:00"], "2026-10-05", 1),
+    ],
+)
+def test_unknown_trip_pings_are_counted_for_the_requested_dates_only(feed, pings, start_date, counted):
+    _, skipped = prepare_trip_records(
+        _unknown(pings, start_date), feed, config_timezone=TZ, holiday_region=None,
+        service_dates=["20261005"],
+    )
+    assert skipped["unknown_trip_pings"] == counted
+
+
+def test_unknown_trip_pings_without_requested_dates_are_all_counted(feed):
+    _, skipped = prepare_trip_records(
+        _unknown(["2026-10-03 12:00", "2026-10-05 12:00"]), feed, config_timezone=TZ, holiday_region=None
+    )
+    assert skipped["unknown_trip_pings"] == 2
+
+
+# ---------------------------------------------------------------------------
+# Allowed ping age
+# ---------------------------------------------------------------------------
+
+
+def _ages(records, max_age: float | None) -> np.ndarray:
+    """``t - ping`` of the instants of a trip whose feed goes silent for 100 s."""
+    rec = records[0]["20261001"][0]
+    pings = rec.state.pings
+    start = pings[0][0]
+    gapped = tuple(p for p in pings if not 100 < p[0] - start < 200)
+    silent = replace(rec, state=replace(rec.state, pings=gapped))
+    params = LiveFrameParams() if max_age is None else LiveFrameParams(max_ping_age_s=max_age)
+    frame = build_day_frame([silent], LiveAssets(), params, "20261001", "val", features=("delay_now",))
+    epochs = np.array([p[0] for p in gapped])
+    t = np.unique(frame["t"].to_numpy())
+    return t - epochs[np.searchsorted(epochs, t, side="right") - 1]
+
+
+def test_instants_allow_a_ping_up_to_90_s_old(records):
+    assert LiveFrameParams().max_ping_age_s == 90.0
+    default, strict = _ages(records, None), _ages(records, 30.0)
+    assert 30.0 < default.max() <= 90.0 and strict.max() <= 30.0
+    assert len(default) > len(strict)
+
+
+@pytest.mark.parametrize("bad", [0.0, -5.0, math.nan, math.inf, None])
+def test_bad_max_ping_age_is_rejected(bad):
+    with pytest.raises(ValueError, match="max_ping_age_s"):
+        LiveFrameParams(max_ping_age_s=bad)
+
+
+def test_live_json_records_the_max_ping_age_as_a_float(dataset, tmp_path):
+    write_live_assets(tmp_path, dataset)
+    value = json.loads((tmp_path / "live.json").read_text())["max_ping_age_s"]
+    assert value == 90.0 and isinstance(value, float)

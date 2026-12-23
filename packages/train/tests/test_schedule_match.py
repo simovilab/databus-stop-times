@@ -5,7 +5,7 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 from stoptimes.core.features.trip_state import StopArrival, TripState
-from stoptimes.train.live_frame import with_radius_arrivals
+from stoptimes.train.live_frame import radius_arrivals
 from stoptimes.train.sources.schedule_match import (
     MATCH_COLUMNS,
     MatchParams,
@@ -144,7 +144,7 @@ def test_margin_is_small_when_two_trips_fit_equally():
 
 
 # ---------------------------------------------------------------------------
-# with_radius_arrivals (live_frame): a bus that lays over just short of the stop
+# radius_arrivals (live_frame): a bus that lays over just short of the stop
 # ---------------------------------------------------------------------------
 
 
@@ -157,17 +157,16 @@ def test_radius_arrival_replaces_a_late_crossing():
     state = _state(
         [(0.0, 0.0, True), (60.0, 94.0, True), (1790.0, 95.0, True), (1800.0, 130.0, True)], late
     )
-    out = with_radius_arrivals(state, 10.0)
-    assert out.arrivals[0] == StopArrival(epoch=60.0, detect_epoch=60.0, gap_s=0.0)
-    assert with_radius_arrivals(state, 2.0).arrivals[0] == late  # 6 m short is outside 2 m
+    assert radius_arrivals(state, 10.0)[0] == StopArrival(epoch=60.0, detect_epoch=60.0, gap_s=0.0)
+    assert radius_arrivals(state, 2.0)[0] == late  # 6 m short is outside 2 m
 
 
 def test_radius_arrival_fills_a_missing_crossing_and_ignores_invalid_pings():
     state = _state([(0.0, 0.0, True), (30.0, 99.0, False), (60.0, 96.0, True)], None)
-    assert with_radius_arrivals(state, 5.0).arrivals[0].epoch == 60.0
+    assert radius_arrivals(state, 5.0)[0].epoch == 60.0
 
 
-def test_radius_never_moves_an_arrival_later():
+def test_a_ping_far_past_the_stop_never_replaces_the_crossing():
     early = StopArrival(epoch=50.0, detect_epoch=55.0, gap_s=10.0)
-    state = _state([(0.0, 0.0, True), (55.0, 120.0, True)], early)
-    assert with_radius_arrivals(state, 30.0).arrivals[0] == early
+    state = _state([(0.0, 0.0, True), (55.0, 140.0, True)], early)
+    assert radius_arrivals(state, 30.0)[0] == early

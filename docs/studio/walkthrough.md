@@ -79,7 +79,8 @@ kind `frame` under the name you gave.
     Only 37 of the requested training days were kept (6 September to 13 October), not the whole
     range from 1 July. About 2.49 million pings belonged to trips that are not in the one static
     feed used, so they could not be placed on a trip. The job result counts them as
-    `skipped.unknown_trip_pings`. Check this number after a build. If it is large, add the
+    `skipped.unknown_trip_pings`. (That run counted the whole archive; the count now covers only
+    pings that could belong to the requested days.) Check this number after a build. If it is large, add the
     static feeds that cover the missing dates, or narrow the days to match your feed.
 
 ## 4. Save the experiment

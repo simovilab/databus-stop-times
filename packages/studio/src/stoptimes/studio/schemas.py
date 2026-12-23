@@ -678,7 +678,8 @@ class DataFrameConfig(BaseModel):
     val_days: str | None = Field(default=None, pattern=_DAY_RANGE)
     rows_per_day: int | None = Field(default=None, ge=1)
     seed: int = 42
-    arrival_radius_m: float | None = Field(default=None, gt=0)
+    # live only; None: the CLI's default (30 m), 0: interpolated crossing only
+    arrival_radius_m: float | None = Field(default=None, ge=0, allow_inf_nan=False)
 
 
 class DataDiagnoseConfig(BaseModel):

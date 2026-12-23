@@ -8,9 +8,11 @@ the same code serving uses.
 Flow for a set of service days:
 
 1. :func:`prepare_trip_records` - pings of one service day -> one :class:`TripRecord`
-   (trip context + final :class:`TripState`) per trip instance.  The state's arrivals are
-   the ground truth *and* the input of the segment statistics (F3 ``arrivals_from_pings``:
-   interpolated crossing time, bracketing gap <= 60 s).
+   (trip context + final :class:`TripState` + target arrivals) per trip instance.  Two
+   kinds of arrival are kept apart: the state's crossings (F3 ``arrivals_from_pings``:
+   interpolated crossing time, bracketing gap <= 60 s) feed the *features*, exactly as in
+   serving; ``TripRecord.target_arrivals`` (:func:`radius_arrivals`) are the ground truth
+   of the target and of the segment statistics.
 2. :func:`build_live_dataset` - statistics fitted out-of-fold by day for training rows
    and on all training days for the shipped asset (validation rows use the latter, as
    serving does); features on a prediction-time grid, rows = (instant x downstream stop),
@@ -22,8 +24,9 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -58,7 +61,8 @@ __all__ = [
     "build_live_dataset",
     "build_day_frame",
     "write_live_assets",
-    "with_radius_arrivals",
+    "radius_arrivals",
+    "DEFAULT_ARRIVAL_RADIUS_M",
     "LIVE_ASSETS_MANIFEST",
     "TARGET_COLUMN",
 ]
@@ -70,6 +74,10 @@ LIVE_ASSETS_MANIFEST = "live.json"
 SEGMENT_STATS_FILE = "segment_stats.bin"
 ROUTE_VOCABULARY_FILE = "route_vocabulary.json"
 _SECONDS_PER_DAY = 86400.0
+_AFTER_MIDNIGHT_HOURS = 4
+"""A ping of an unknown trip before this local hour may belong to the previous service day."""
+DEFAULT_ARRIVAL_RADIUS_M = 30.0
+"""The radius ``stoptimes val`` counts an arrival at, along the shape."""
 
 
 @dataclass(frozen=True)
@@ -81,8 +89,10 @@ class LiveFrameParams:
     instants would make ``sched_rem_t`` an exact function of ``delay_now`` (age 0), which
     serving ticks never are."""
 
-    max_ping_age_s: float = 30.0
-    """An instant needs a valid ping at most this old (serving's staleness guard)."""
+    max_ping_age_s: float = 90.0
+    """An instant needs a valid ping at most this old. Written to ``live.json``, from where
+    it becomes the artifact's serving staleness guard (artifacts without it stay at 30 s).
+    Older pings add instants inside feed gaps only, never after a trip's last ping."""
 
     min_pings: int = 10
     """Trip instances with fewer pings are skipped."""
@@ -90,14 +100,24 @@ class LiveFrameParams:
     rows_per_day: int | None = None
     """Uniform random subsample of (instant x stop) rows per day; None keeps all."""
 
-    arrival_radius_m: float | None = None
-    """When set, a stop also counts as reached at the first matched ping within this many
-    metres *before* it along the shape (the earlier of that and the crossing wins) - the
-    radius rule ``stoptimes val`` scores against. Needed where buses lay over just short of
-    the final stop (bUCR's Odontología: 6 m short, so the crossing only fires when the bus
-    leaves 30 min later). ``None`` keeps crossing-only arrivals."""
+    arrival_radius_m: float = DEFAULT_ARRIVAL_RADIUS_M
+    """A stop's *target* arrival is the first matched ping within this many metres
+    of it along the shape, either side (:func:`radius_arrivals`) - the rule ``stoptimes
+    val`` scores against. Needed where buses lay over just short of the final stop (bUCR's
+    Odontología: 6 m short, so the crossing only fires when the bus leaves 30 min later).
+    ``0`` keeps crossing-only arrivals. Features never depend on it."""
 
     seed: int = 42
+
+    def __post_init__(self) -> None:
+        radius = self.arrival_radius_m
+        if radius is None or not (math.isfinite(radius) and radius >= 0):
+            raise ValueError(
+                f"arrival_radius_m must be a number >= 0 (0: crossing only), got {radius!r}"
+            )
+        age = self.max_ping_age_s
+        if age is None or not (math.isfinite(age) and age > 0):
+            raise ValueError(f"max_ping_age_s must be a number of seconds > 0, got {age!r}")
 
 
 @dataclass(frozen=True)
@@ -106,8 +126,18 @@ class TripRecord:
 
     ctx: TripContext
     state: TripState
+    """Exactly what serving would remember; its crossings feed the features."""
     vehicle_id: str | None
     n_pings: int
+    target_arrivals: tuple[StopArrival | None, ...]
+    """Ground truth per stop (target and segment statistics), see :func:`radius_arrivals`."""
+    arrival_radius_m: float
+    """The radius ``target_arrivals`` were built with (0: crossing only)."""
+
+    def target_epochs(self) -> np.ndarray:
+        """Target arrival epoch per stop, NaN where unknown."""
+        epochs = [np.nan if a is None else a.epoch for a in self.target_arrivals]
+        return np.array(epochs, dtype=float)
 
 
 @dataclass(frozen=True)
@@ -121,6 +151,7 @@ class LiveDataset:
     holiday_region: str | None
     train_days: tuple[str, ...]
     val_days: tuple[str, ...]
+    params: LiveFrameParams
 
 
 # ---------------------------------------------------------------------------
@@ -146,12 +177,45 @@ def _vehicle_positions(observations: pd.DataFrame) -> pd.DataFrame:
     return vp
 
 
-def _assign_service_dates(vp: pd.DataFrame, static: Any, tz: str, skipped: dict[str, int]) -> pd.DataFrame:
+def _start_dates(vp: pd.DataFrame) -> tuple[pd.Series, np.ndarray]:
+    """The feed's ``start_date`` as ``YYYYMMDD`` and the mask of usable ones."""
+    given = vp["start_date"].astype("string").str.replace("-", "", regex=False)
+    return given.fillna(""), (given.str.len() == 8).fillna(False).to_numpy(bool)
+
+
+def _count_requested(vp: pd.DataFrame, tz: str, service_dates: Sequence[str] | None) -> int:
+    """How many of these schedule-less pings could belong to ``service_dates`` (all if None).
+
+    Without a schedule the service day is known only from ``start_date``.  Lacking that it
+    is approximated by the ping's local date, or also the day before for pings earlier than
+    04:00 local (a trip running past midnight); so the count can include a few early pings
+    of a neighbouring day, and misses trips still running after 04:00.
+    """
+    if service_dates is None or vp.empty:
+        return len(vp)
+    wanted = list(service_dates)
+    given, usable = _start_dates(vp)
+    local = pd.to_datetime(vp["epoch"].to_numpy(), unit="s", utc=True).tz_convert(tz)
+    wall = local.tz_localize(None)
+    early = np.asarray(wall.hour) < _AFTER_MIDNIGHT_HOURS
+    before = (wall - pd.Timedelta(days=1)).strftime("%Y%m%d")
+    by_clock = wall.strftime("%Y%m%d").isin(wanted) | (early & before.isin(wanted))
+    return int(np.where(usable, given.isin(wanted).to_numpy(bool), by_clock).sum())
+
+
+def _assign_service_dates(
+    vp: pd.DataFrame,
+    static: Any,
+    tz: str,
+    skipped: dict[str, int],
+    service_dates: Sequence[str] | None = None,
+) -> pd.DataFrame:
     """Service day of each ping: the feed's ``start_date`` when present, else from the schedule.
 
     A trip runs within half a day of its scheduled midpoint, so the service day is the local
     date of ``ping_time - scheduled_midpoint_offset + 12 h`` (the service-day origin is local
-    midnight to within the DST hour).
+    midnight to within the DST hour).  Pings of trips without a schedule are dropped and
+    counted in ``skipped`` if they could belong to ``service_dates``.
     """
     mids: dict[str, float] = {}
     for trip_id in vp["trip_id"].unique():
@@ -162,12 +226,13 @@ def _assign_service_dates(vp: pd.DataFrame, static: Any, tz: str, skipped: dict[
             mids[trip_id] = np.nan
     mid = vp["trip_id"].map(mids)
     known = mid.notna()
-    skipped["unknown_trip_pings"] = skipped.get("unknown_trip_pings", 0) + int((~known).sum())
+    unknown = _count_requested(vp[~known], tz, service_dates)
+    skipped["unknown_trip_pings"] = skipped.get("unknown_trip_pings", 0) + unknown
     vp = vp[known].copy()
     shifted = vp["epoch"].to_numpy() - mid[known].to_numpy() + _SECONDS_PER_DAY / 2
     derived = pd.to_datetime(shifted, unit="s", utc=True).tz_convert(tz).strftime("%Y%m%d")
-    given = vp["start_date"].astype("string").str.replace("-", "", regex=False)
-    vp["service_date"] = np.where(given.notna() & (given.str.len() == 8), given.fillna(""), derived)
+    given, usable = _start_dates(vp)
+    vp["service_date"] = np.where(usable, given, derived)
     return vp
 
 
@@ -194,7 +259,7 @@ def prepare_trip_records(
     vp = _vehicle_positions(observations)
     if vp.empty:
         return {}, skipped
-    vp = _assign_service_dates(vp, static, tz, skipped)
+    vp = _assign_service_dates(vp, static, tz, skipped, service_dates)
     if service_dates is not None:
         vp = vp[vp["service_date"].isin(set(service_dates))]
     cache = geometry_cache if geometry_cache is not None else {}
@@ -250,22 +315,32 @@ def _record_for_instance(
         for e, la, lo in zip(group["epoch"], group["lat"], group["lon"], strict=True)
     ]
     state = arrivals_from_pings(pings, matcher, ctx.stop_progress_m, trip_key=ctx.trip_key)
-    if params.arrival_radius_m is not None:
-        state = with_radius_arrivals(state, params.arrival_radius_m)
-    return TripRecord(ctx, state, vehicle, len(pings))
+    targets = radius_arrivals(state, params.arrival_radius_m)
+    return TripRecord(ctx, state, vehicle, len(pings), targets, params.arrival_radius_m)
 
 
-def with_radius_arrivals(state: TripState, radius_m: float) -> TripState:
-    """``state`` with each stop's arrival moved to the first valid ping within ``radius_m``
-    before the stop along the shape, when that ping is earlier than the crossing (or the
-    crossing was never seen). Such an arrival is known at its own ping (no lag, no gap)."""
+def radius_arrivals(state: TripState, radius_m: float) -> tuple[StopArrival | None, ...]:
+    """Arrivals per stop as the live validator counts them: the first valid ping within
+    ``radius_m`` of the stop along the shape, before or after it.
+
+    A stop no ping landed near (jumped over) keeps the state's interpolated crossing, if
+    any; ``radius_m <= 0`` keeps the crossings everywhere.  Stops far behind the first ping
+    of a trip seen mid-route get nothing.  Such an arrival is known at its own ping (no
+    lag, no gap).  ``state`` is not changed: features must keep reading its crossings.
+    """
     valid = [(e, p) for e, p, ok in state.pings if ok]
-    arrivals = list(state.arrivals)
-    for i, stop_m in enumerate(state.stop_progress_m):
-        hit = next((e for e, p in valid if p >= stop_m - radius_m), None)
-        if hit is not None and (arrivals[i] is None or hit < arrivals[i].epoch):
-            arrivals[i] = StopArrival(epoch=float(hit), detect_epoch=float(hit), gap_s=0.0)
-    return replace(state, arrivals=tuple(arrivals))
+    if radius_m <= 0 or not valid:
+        return state.arrivals
+    epochs = np.array([e for e, _ in valid], dtype=float)
+    progress = np.array([p for _, p in valid], dtype=float)  # forward-only, so sorted
+    stops = np.asarray(state.stop_progress_m, dtype=float)
+    first = np.searchsorted(progress, stops - radius_m, side="left")
+    return tuple(
+        StopArrival(float(epochs[k]), float(epochs[k]), 0.0)
+        if k < progress.size and progress[k] <= stop + radius_m
+        else crossing
+        for stop, k, crossing in zip(stops, first, state.arrivals, strict=True)
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -274,10 +349,17 @@ def with_radius_arrivals(state: TripState, radius_m: float) -> TripState:
 
 
 def arrivals_table(records: Sequence[TripRecord]) -> pd.DataFrame:
-    """One row per (trip instance, stop): the input of ``segments_from_arrivals``."""
+    """One row per (trip instance, stop): the input of ``segments_from_arrivals``.
+
+    A target arrival at the trip's very first ping is left out (NaN): the bus was already
+    there when first seen (mid-route start, or waiting at its origin), so the time it got
+    there is unknown and must not become a segment travel time.
+    """
     parts = []
     for rec in records:
-        arrival, _, _ = rec.state.arrival_arrays()
+        arrival = rec.target_epochs()
+        seen_from = next((e for e, _, ok in rec.state.pings if ok), np.inf)
+        arrival = np.where(arrival <= seen_from, np.nan, arrival)
         n = rec.ctx.n_stops
         parts.append(
             pd.DataFrame(
@@ -341,8 +423,10 @@ def build_day_frame(
         feats = assemble_live_batch(rec.ctx, assets, rec.state, times, features=features)
         if feats.empty:
             continue
-        arrival, _, _ = rec.state.arrival_arrays()
+        arrival = rec.target_epochs()
         feats[TARGET_COLUMN] = arrival[feats["stop_idx"].to_numpy()] - feats["t"].to_numpy()
+        # > 0 also drops a stop still ahead by progress that the radius rule already counts
+        # as reached (and every unknown arrival, NaN): the validator no longer scores it.
         parts.append(feats[feats[TARGET_COLUMN] > 0])
     if not parts:
         return pd.DataFrame()
@@ -356,6 +440,16 @@ def build_day_frame(
     frame["vp_ts"] = pd.to_datetime(frame["t"].to_numpy(), unit="s", utc=True)
     frame[list(features)] = frame[list(features)].astype(np.float32)
     return frame
+
+
+def _check_radius(records: Sequence[TripRecord], params: LiveFrameParams) -> None:
+    """The frame's metadata states one radius, so the records must have been built with it."""
+    other = {r.arrival_radius_m for r in records} - {params.arrival_radius_m}
+    if other:
+        raise ValueError(
+            f"records were built with arrival_radius_m {sorted(other)}, the frame asks for "
+            f"{params.arrival_radius_m}; pass the same params to prepare_trip_records"
+        )
 
 
 def build_live_dataset(
@@ -383,6 +477,7 @@ def build_live_dataset(
     tables, routes = [], set()
     for day in train_days:
         records = load_records(day)
+        _check_radius(records, params)
         tables.append(arrivals_table(records))
         routes.update(r.ctx.route_id for r in records)
     arrivals = pd.concat(tables, ignore_index=True) if tables else arrivals_table([])
@@ -395,14 +490,15 @@ def build_live_dataset(
     for day in (*train_days, *val_days):
         is_train = day in train_days
         stats = oof.for_day(pd.Timestamp(day).date().isoformat()) if is_train else oof.full
-        frame = build_day_frame(
-            load_records(day), LiveAssets(stats, vocabulary), params, day, "train" if is_train else "val"
-        )
-        _log.info("live frame %s (%s): %d rows", day, "train" if is_train else "val", len(frame))
+        records = load_records(day)
+        _check_radius(records, params)
+        split = "train" if is_train else "val"
+        frame = build_day_frame(records, LiveAssets(stats, vocabulary), params, day, split)
+        _log.info("live frame %s (%s): %d rows", day, split, len(frame))
         if len(frame):
             frames.append(frame)
     frame = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
-    return LiveDataset(frame, shipped, oof, tz, holiday_region, train_days, val_days)
+    return LiveDataset(frame, shipped, oof, tz, holiday_region, train_days, val_days, params)
 
 
 # ---------------------------------------------------------------------------
@@ -424,6 +520,8 @@ def write_live_assets(directory: str | Path, dataset: LiveDataset) -> dict[str, 
         "features": list(LIVE_FEATURES),
         "train_days": list(dataset.train_days),
         "val_days": list(dataset.val_days),
+        "arrival_radius_m": float(dataset.params.arrival_radius_m),
+        "max_ping_age_s": float(dataset.params.max_ping_age_s),
         "assets": {
             "segment_stats": {"file": SEGMENT_STATS_FILE, "sha256": stats_sha},
             "route_vocabulary": {"file": ROUTE_VOCABULARY_FILE, "sha256": sha256_hex(vocab_bytes)},

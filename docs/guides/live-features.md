@@ -32,6 +32,17 @@ The frame computes arrivals from the pings, builds the features with the same co
 writes sidecar assets (segment statistics, route vocabulary) next to the model. The artifact records
 its own `timezone` / `holiday_region`; serving and validation use those, not the source's.
 
+**Target arrivals.** A stop's arrival is the first ping within 30 m of it along the shape, before or
+after, which is what `val` scores against (`--arrival-radius-m`; `0` takes the interpolated crossing
+only). A stop that no ping landed near falls back to the crossing. This changes the target and the
+segment statistics only: features such as `delay_last` always read crossings, as serving does. An
+arrival at a trip's first ping (first seen mid-route, or waiting at its origin) is not used for the
+statistics. The value used is recorded in `live.json` and in the catalog entry.
+
+**Ping age.** A prediction instant is used for training if the trip's latest ping is at most 90 s
+old (`--max-ping-age-s`, up from 30 s, which left about 10% of MBTA predictions unanswered). The
+value goes to `live.json` and from there into the artifact, so serving applies the same bound.
+
 ## 2. Serve
 
 ```bash
@@ -42,8 +53,8 @@ stoptimes serve --source myagency --sources-dir ./agencies --registry ./registry
 `serve` builds one **live session** at start-up and keeps it for the whole run: per-vehicle ping
 history (in-memory `TripStateStore`), and a trip context per (trip, service date). Every poll it
 ingests VehiclePositions, assembles the features at the poll instant, and calls the model **once** for
-all vehicles. A vehicle whose newest valid ping is more than 30 s old (the bound used in training) is
-skipped. The artifact loads without any override variable; without a static feed or a
+all vehicles. A vehicle whose newest valid ping is older than the artifact's `max_ping_age_s` (the
+bound its frame was built with; 30 s for artifacts that do not state one) is skipped. The artifact loads without any override variable; without a static feed or a
 `vehicle_positions` feed `serve` refuses with the reason.
 
 Service date: `trip.start_date` when it is a valid `YYYYMMDD`; otherwise, of the agency-local dates

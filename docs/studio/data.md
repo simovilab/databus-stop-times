@@ -142,12 +142,15 @@ trains on, registered as kind `frame`. It has two modes:
   `START:END` (required) and optionally **validation days**, which must start after the
   training days end. Without validation days the frame is meant for a final fit on every
   day. You can cap the rows with *rows per day* (a random subsample, seeded by *seed*,
-  default 42) and set the *arrival radius* in metres. Do not give an arrivals dataset in
+  default 42) and set the *arrival radius* in metres (default 30, as the validator counts an
+  arrival; 0 takes the interpolated crossing only). Do not give an arrivals dataset in
   this mode, because arrivals come from the pings.
 
 A live build writes a folder `<name>.parquet.assets/` next to the parquet, which training
 reads. Keep the two together. Only one static feed is used. Pings of trips that are not in
 that feed are skipped, and the job result reports how many under `skipped.unknown_trip_pings`.
+Only pings that could belong to the requested days are counted: by `start_date`, or else by the
+ping's local date (also the day before for pings earlier than 04:00).
 A large share of skipped pings usually means the schedule does not cover the recording
 period. Building a live frame is slow; see [Status](../STATUS.md).
 
