@@ -11,7 +11,7 @@ const props = defineProps<{
 }>()
 
 const colorMap = computed(() => buildColorMap(props.metrics.map((m) => m.predictor_id)))
-const ranked = computed(() => [...props.metrics].sort((a, b) => a.mae - b.mae))
+const ranked = computed(() => [...props.metrics].sort((a, b) => rankingMae(a) - rankingMae(b)))
 const best = computed(() => ranked.value[0])
 
 // Shared axis: 0 … nice ceiling over the widest CI or MAE.
@@ -36,7 +36,11 @@ function fmtMs(sec: number | undefined | null): string {
 }
 
 const runnerUp = computed(() => ranked.value[1])
+// The intervals are around the overall MAE, so they only speak to the ranking
+// when nobody skipped a prediction.
+const allAnswered = computed(() => props.metrics.every((m) => (m.coverage ?? 1) === 1))
 const separated = computed(() => {
+  if (!allAnswered.value) return null
   const a = best.value?.mae_ci
   const b = runnerUp.value?.mae_ci
   return a && b ? a.hi < b.lo : null
@@ -51,13 +55,13 @@ const separated = computed(() => {
     :height="160"
   >
     <template v-if="best" #lede>
-      <b>{{ predictorLabel(best.predictor_id) }}</b> leads at <b>{{ fmtSeconds(best.mae) }}</b><template v-if="runnerUp">, {{ fmtSeconds(runnerUp.mae - best.mae) }} ahead of {{ predictorLabel(runnerUp.predictor_id) }}<template v-if="separated === true">, and the intervals don't overlap</template><template v-else-if="separated === false">, but the intervals overlap</template></template>.
+      <b>{{ predictorLabel(best.predictor_id) }}</b> leads at <b>{{ fmtSeconds(rankingMae(best)) }}</b><template v-if="!allAnswered && best.common_mae != null"> like-for-like</template><template v-if="runnerUp">, {{ fmtSeconds(rankingMae(runnerUp) - rankingMae(best)) }} ahead of {{ predictorLabel(runnerUp.predictor_id) }}<template v-if="separated === true">, and the intervals don't overlap</template><template v-else-if="separated === false">, but the intervals overlap</template></template>.
     </template>
 
     <div class="overflow-x-auto">
-      <div class="min-w-[640px]" role="table" aria-label="Mean absolute error per predictor">
+      <div class="min-w-[780px]" role="table" aria-label="Mean absolute error per predictor">
         <!-- header -->
-        <div role="row" class="grid grid-cols-[minmax(150px,1.1fr)_minmax(240px,3fr)_repeat(4,minmax(64px,0.6fr))] gap-x-4 px-2 pb-2 text-[9.5px] uppercase tracking-[0.1em] text-dim">
+        <div role="row" class="grid grid-cols-[minmax(150px,1.1fr)_minmax(240px,3fr)_repeat(6,minmax(64px,0.6fr))] gap-x-4 px-2 pb-2 text-[9.5px] uppercase tracking-[0.1em] text-dim">
           <span role="columnheader">Predictor</span>
           <span role="columnheader" aria-label="MAE with 95% interval, seconds" class="relative h-3">
             <span
@@ -67,6 +71,8 @@ const separated = computed(() => {
               :style="{ left: pct(t) }"
             >{{ t }}s</span>
           </span>
+          <span role="columnheader" class="text-right">Like-for-like</span>
+          <span role="columnheader" class="text-right">Coverage</span>
           <span role="columnheader" class="text-right">RMSE</span>
           <span role="columnheader" class="text-right">Bias</span>
           <span role="columnheader" class="text-right">P95 ms</span>
@@ -78,7 +84,7 @@ const separated = computed(() => {
           v-for="m in ranked"
           :key="m.predictor_id"
           role="row"
-          class="grid grid-cols-[minmax(150px,1.1fr)_minmax(240px,3fr)_repeat(4,minmax(64px,0.6fr))] gap-x-4 items-center px-2 py-2 border-t border-hair text-[11px]"
+          class="grid grid-cols-[minmax(150px,1.1fr)_minmax(240px,3fr)_repeat(6,minmax(64px,0.6fr))] gap-x-4 items-center px-2 py-2 border-t border-hair text-[11px]"
           :class="m.predictor_id === best?.predictor_id ? 'bg-raise' : ''"
         >
           <span role="rowheader" class="flex items-center gap-2 min-w-0">
@@ -109,6 +115,8 @@ const separated = computed(() => {
             >{{ fmt1(m.mae) }}s</span>
           </span>
 
+          <span role="cell" class="text-right tabular-nums" :class="m.predictor_id === best?.predictor_id ? 'text-bright' : 'text-main'">{{ fmt1(m.common_mae) }}</span>
+          <span role="cell" class="text-right tabular-nums text-main">{{ fmtCoverage(m.coverage) }}</span>
           <span role="cell" class="text-right tabular-nums text-main">{{ fmt1(m.rmse) }}</span>
           <span role="cell" class="text-right tabular-nums" :class="Math.abs(m.bias) > 30 ? 'text-warn' : 'text-main'">{{ m.bias > 0 ? '+' : '' }}{{ fmt1(m.bias) }}</span>
           <span role="cell" class="text-right tabular-nums text-dim">{{ fmtMs(m.latency?.p95_s) }}</span>
@@ -117,7 +125,7 @@ const separated = computed(() => {
       </div>
     </div>
     <template #foot>
-      Seconds. Bias &gt; 0 means predicted arrivals are late on average.<template v-if="!hasCi"> Confidence intervals appear once the run's statistics are computed.</template>
+      Seconds. {{ likeForLikeNote(metrics) }} Bias &gt; 0 means predicted arrivals are late on average.<template v-if="!hasCi"> Confidence intervals appear once the run's statistics are computed.</template>
     </template>
   </AnalyticsChartCard>
 </template>

@@ -234,16 +234,21 @@ class LeaderboardScreen(Screen):
             return
 
         per_predictor = metrics.get("per_predictor", [])
-        winner = min(per_predictor, key=lambda p: p.get("mae_s", float("inf")), default=None)
+        winner = min(per_predictor, key=self._ranking_mae, default=None)
         banner = f"WINNER: {winner['predictor_id']}" if winner else "No results yet"
         self.query_one("#winner-banner", Static).update(banner)
 
         pred_table = self.query_one("#predictor-metrics-table", DataTable)
         pred_table.clear(columns=True)
-        pred_table.add_columns("PREDICTOR", "MAE [lo–hi]", "N")
-        for row in per_predictor:
+        pred_table.add_columns("PREDICTOR", "MAE [lo–hi]", "LIKE-FOR-LIKE", "COVERAGE", "N")
+        for row in sorted(per_predictor, key=self._ranking_mae):
+            common, coverage = row.get("common_mae"), row.get("coverage")
             pred_table.add_row(
-                row.get("predictor_id", ""), self._mae_ci_cell(row), str(row.get("n", 0))
+                row.get("predictor_id", ""),
+                self._mae_ci_cell(row),
+                "—" if common is None else f"{common:.1f}",
+                "—" if coverage is None else f"{coverage:.0%}",
+                str(row.get("count", 0)),
             )
 
         horizon_table = self.query_one("#horizon-buckets-table", DataTable)
@@ -261,6 +266,15 @@ class LeaderboardScreen(Screen):
         self._render_provenance(run_info.get("provenance"), metrics.get("seed"))
 
         self.query_one("#run-detail").display = True
+
+    @staticmethod
+    def _ranking_mae(row: dict[str, Any]) -> float:
+        """Like-for-like MAE, or plain MAE when no prediction moment is shared."""
+        for key in ("common_mae", "mae"):
+            value = row.get(key)
+            if value is not None:
+                return float(value)
+        return float("inf")
 
     def _mae_ci_cell(self, row: dict[str, Any]) -> Text:
         """``MAE [lo–hi]`` cell — MAE plain, CI in the dim token color, or ``—`` when absent."""

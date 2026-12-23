@@ -74,7 +74,7 @@ from stoptimes.core.gtfs.static import GtfsStaticLoader
 from stoptimes.val.figures import render_all_figures
 from stoptimes.val.predictors.custom import custom_fingerprints
 from stoptimes.val.provenance import RunProvenance, build_run_provenance, write_provenance_sidecar
-from stoptimes.val.scoring.metrics import compute_metrics
+from stoptimes.val.scoring.metrics import compute_metrics, ranking_mae
 from stoptimes.val.scoring.sensitivity import sensitivity_from_persisted_arrivals
 from stoptimes.val.storage.parquet_export import export_results, load_results_parquet
 from stoptimes.val.storage.sqlite import SqliteStorage
@@ -821,6 +821,23 @@ def report(
             str(m.count),
         )
     console.print(pp_table)
+
+    shared_table = Table(title="Like-for-like Standings", show_lines=True)
+    shared_table.add_column("Predictor", overflow="fold")
+    shared_table.add_column("MAE (s)", justify="right", no_wrap=True)
+    shared_table.add_column("Coverage", justify="right", no_wrap=True)
+    for m in sorted(metrics.per_predictor, key=ranking_mae):
+        shared_table.add_row(
+            m.predictor_id,
+            "-" if m.common_mae is None else f"{m.common_mae:.1f}",
+            f"{m.coverage:.0%}",
+        )
+    console.print(shared_table)
+    console.print(
+        f"Like-for-like MAE: only the {metrics.per_predictor[0].common_count} prediction "
+        "moments every predictor answered. Coverage: share of all prediction moments this "
+        "predictor answered."
+    )
 
     # ── 2. Horizon bucket table ───────────────────────────────────────────────
     if metrics.horizon_buckets:

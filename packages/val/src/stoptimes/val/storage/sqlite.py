@@ -220,11 +220,11 @@ class SqliteStorage:
         """
         if predictor_id is not None:
             rows = self._conn.execute(
-                "SELECT * FROM prediction_samples WHERE predictor_id = ?",
+                "SELECT * FROM prediction_samples WHERE predictor_id = ? ORDER BY id",
                 (predictor_id,),
             ).fetchall()
         else:
-            rows = self._conn.execute("SELECT * FROM prediction_samples").fetchall()
+            rows = self._conn.execute("SELECT * FROM prediction_samples ORDER BY id").fetchall()
 
         return [
             PredictionSample(
@@ -272,14 +272,16 @@ class SqliteStorage:
         self, predictor_id: str | None = None, limit: int | None = None
     ) -> list[ValidationResult]:
         """Load ValidationResults, optionally filtered by predictor_id and capped at *limit*
-        rows (in insertion order), so a capped read doesn't build every row of a large run."""
+        rows, so a capped read doesn't build every row of a large run. Always in insertion
+        order: ``scoring.cases`` recovers engine ticks from it."""
         sql = "SELECT * FROM validation_results"
         params: list[object] = []
         if predictor_id is not None:
             sql += " WHERE predictor_id = ?"
             params.append(predictor_id)
+        sql += " ORDER BY id"
         if limit is not None:
-            sql += " ORDER BY rowid LIMIT ?"
+            sql += " LIMIT ?"
             params.append(limit)
         return [_to_result(row) for row in self._conn.execute(sql, params)]
 

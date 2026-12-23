@@ -116,6 +116,11 @@ export interface PerPredictorMetric {
   mape: number
   bias: number
   count: number
+  /** MAE over the prediction moments every predictor answered; null when there is none. */
+  common_mae?: number | null
+  common_count?: number
+  /** Share (0–1) of all prediction moments that this predictor answered. */
+  coverage?: number
   // Stats-layer additions (?stats=1 only) — optional/nullable, always.
   mae_ci?: MaeCi | null
   latency?: LatencyStats | null

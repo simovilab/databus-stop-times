@@ -25,7 +25,13 @@ const hasCi = computed(() => !!ci.value && isFinite(ci.value.lo) && isFinite(ci.
     <div v-if="hasCi" class="micro-label mt-0.5">
       {{ Math.round((ci!.ci ?? 0.95) * 100) }}% bootstrap CI, n={{ ci!.n_boot }}
     </div>
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-x-6 mt-3">
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-x-6 mt-3">
+      <div class="kv-row" style="border:none">
+        <span class="k">Like-for-like MAE</span><span class="v">{{ fmtNum(winner.common_mae ?? undefined) }}s</span>
+      </div>
+      <div class="kv-row" style="border:none">
+        <span class="k">Coverage</span><span class="v">{{ fmtCoverage(winner.coverage) }}</span>
+      </div>
       <div class="kv-row" style="border:none">
         <span class="k">RMSE</span><span class="v">{{ fmtNum(winner.rmse) }}s</span>
       </div>
@@ -39,5 +45,6 @@ const hasCi = computed(() => !!ci.value && isFinite(ci.value.lo) && isFinite(ci.
         <span class="k">Count</span><span class="v">{{ winner.count.toLocaleString() }}</span>
       </div>
     </div>
+    <p class="text-[11px] text-dim mt-2">{{ likeForLikeNote([winner]) }}</p>
   </div>
 </template>

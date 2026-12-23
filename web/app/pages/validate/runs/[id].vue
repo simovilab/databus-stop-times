@@ -140,10 +140,10 @@ function testLabel(test: string): string {
   return test === 'diebold_mariano' ? 'Diebold–Mariano' : 'Wilcoxon'
 }
 
-// ── Winner (lowest MAE) ────────────────────────────────────────────────────
+// ── Winner (lowest like-for-like MAE) ────────────────────────────────────────────────────
 const winner = computed(() => {
   if (!metrics.value || metrics.value.per_predictor.length === 0) return null
-  return [...metrics.value.per_predictor].sort((a, b) => a.mae - b.mae)[0] ?? null
+  return [...metrics.value.per_predictor].sort((a, b) => rankingMae(a) - rankingMae(b))[0] ?? null
 })
 
 // Display reactive status from stream if live, else from run snapshot

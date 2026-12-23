@@ -3,13 +3,23 @@
 compute_metrics(results) -> MetricsReport
 
 MetricsReport contains:
-- per_predictor: MAE, RMSE, MAPE (|error_s| / horizon_s × 100), bias, count
+- per_predictor: MAE, RMSE, MAPE (|error_s| / horizon_s × 100), bias, count,
+  and the like-for-like common_mae / common_count / coverage (see below)
 - horizon_buckets: per (predictor × bucket) MAE / bias / count
   Buckets (fixed edges in seconds): <2 min, 2–5 min, 5–10 min, >10 min
 - convergence: per (trip_key, stop_id, predictor_id) — does |error_s| decrease
   monotonically as horizon shrinks (prediction series sorted horizon high→low)?
   Also reports the settling_horizon_s: first horizon_s where |error_s| < 60 s.
 - head_to_head: for stops predicted by >1 predictor, win-rate (smallest |error_s|)
+
+Like-for-like
+-------------
+``mae`` averages whatever each predictor answered, so skipping hard cases flatters it.
+``common_mae`` / ``common_count`` cover only the cases (see ``scoring.cases``) that *every*
+predictor in the results answered; ``coverage`` is the share of all cases, answered by any
+predictor, that this one answered. A predictor with no scored result at all is not part of
+the comparison (it would empty the common set for everyone). With no shared case,
+``common_mae`` is ``None``.
 """
 
 from __future__ import annotations
@@ -23,6 +33,7 @@ import pandas as pd
 from scipy import stats as scipy_stats
 
 from stoptimes.core.domain.models import ValidationResult
+from stoptimes.val.scoring.cases import assign_cases
 
 # ── Horizon bucket edges (seconds) ────────────────────────────────────────────
 
@@ -94,6 +105,9 @@ class PerPredictorMetrics:
     within_60s: float = math.nan     # fraction of |error_s| <= 60 s
     skew: float = math.nan           # skewness of error_s; NaN when n < 3
     excess_kurtosis: float = math.nan  # excess kurtosis of error_s; NaN when n < 3
+    common_mae: float | None = None  # mae over the cases every predictor answered
+    common_count: int = 0            # number of those cases
+    coverage: float = math.nan       # share of all cases this predictor answered
 
 
 @dataclass
@@ -181,6 +195,9 @@ class MetricsReport:
                 "within_60s": m.within_60s,
                 "skew": m.skew,
                 "excess_kurtosis": m.excess_kurtosis,
+                "common_mae": m.common_mae,
+                "common_count": m.common_count,
+                "coverage": m.coverage,
             }
             for m in self.per_predictor
         ]
@@ -251,6 +268,11 @@ class MetricsReport:
         }
 
 
+def ranking_mae(m: PerPredictorMetrics) -> float:
+    """Sort key for standings: like-for-like MAE, or plain MAE when no case is shared."""
+    return m.mae if m.common_mae is None else m.common_mae
+
+
 # ── Main entry point ──────────────────────────────────────────────────────────
 
 
@@ -275,6 +297,10 @@ def compute_metrics(results: list[ValidationResult], tz: str = "UTC") -> Metrics
     df = pd.DataFrame([r.model_dump() for r in results])
     df["abs_error"] = df["error_s"].abs()
     df["bucket"] = df["horizon_s"].apply(_assign_bucket)
+    df["case"] = assign_cases(results)
+    answered_by = df.groupby("case")["predictor_id"].transform("nunique")
+    common = answered_by == df["predictor_id"].nunique()
+    n_cases = int(df["case"].nunique())
 
     # ── Per-predictor metrics ─────────────────────────────────────────────────
     per_predictor: list[PerPredictorMetrics] = []
@@ -282,6 +308,7 @@ def compute_metrics(results: list[ValidationResult], tz: str = "UTC") -> Metrics
         errors = grp["error_s"]
         abs_errors = grp["abs_error"]
         n = int(len(grp))
+        shared = abs_errors[common.loc[grp.index]]
         # MAPE: |error_s| as a fraction of the prediction horizon.
         # Use max(horizon_s, 1) to avoid division by zero for degenerate cases.
         mape_vals = abs_errors / grp["horizon_s"].clip(lower=1.0) * 100.0
@@ -318,6 +345,9 @@ def compute_metrics(results: list[ValidationResult], tz: str = "UTC") -> Metrics
                 within_60s=float((abs_errors <= 60.0).mean()),
                 skew=skew,
                 excess_kurtosis=excess_kurtosis,
+                common_mae=float(shared.mean()) if len(shared) else None,
+                common_count=int(len(shared)),
+                coverage=int(grp["case"].nunique()) / n_cases,
             )
         )
 

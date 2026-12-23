@@ -216,6 +216,8 @@ async def test_metrics_has_per_predictor_mae(client: httpx.AsyncClient) -> None:
         assert row["mae"] >= 0.0
         assert "count" in row
         assert row["count"] > 0
+        assert row["common_count"] >= 0 and 0.0 < row["coverage"] <= 1.0
+        assert "common_mae" in row
 
 
 async def test_slow_metrics_do_not_block_other_requests(

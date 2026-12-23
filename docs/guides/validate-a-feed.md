@@ -67,6 +67,22 @@ head-to-head win-rate table. `val report` takes only `--sensitivity` and `--db`;
 and `--from`/`--to` filters belong to `val replay` and `val run`. `stoptimes val figures` renders the same breakdown as 300 dpi PNGs for
 a paper or a report.
 
+### Comparing predictors fairly
+
+MAE averages whatever each predictor answered, so one that skips the hard cases looks better
+than it is. The report, the metrics API and the Studio run page therefore also give:
+
+- **Like-for-like MAE** (`common_mae`, over `common_count` cases): only the prediction moments
+  (one tick, one trip, one stop) that *every* predictor in the run answered. Standings are
+  ranked by it.
+- **Coverage** (`coverage`): the share of all prediction moments, answered by any predictor,
+  that this one answered.
+
+A predictor with no scored prediction at all is left out of the comparison. Ticks are recovered
+from the order in which results were written, so do not re-sort a results file before
+reporting on it. If a tick's last predictor comes before the next tick's first one in the run's
+predictor order (all the others skipped both), the two count as one moment.
+
 ## Score a live feed instead of a replay
 
 ```bash
