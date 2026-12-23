@@ -262,6 +262,19 @@ async def test_results_limit_caps_rows(client: httpx.AsyncClient) -> None:
     assert len((await client.get(f"/api/runs/{run_id}/results?limit=2")).json()) == 2
 
 
+async def test_results_are_compressed_when_the_client_accepts_it(client: httpx.AsyncClient) -> None:
+    resp = await client.post("/api/runs", json={"source": "mbta", "duration": "1m"})
+    run_id = resp.json()["run_id"]
+    await _wait_done(client, run_id)
+
+    url = f"/api/runs/{run_id}/results"
+    zipped = await client.get(url, headers={"Accept-Encoding": "gzip"})
+    plain = await client.get(url, headers={"Accept-Encoding": "identity"})
+    assert zipped.headers["content-encoding"] == "gzip"
+    assert "content-encoding" not in plain.headers
+    assert zipped.json() == plain.json()
+
+
 # ── Results endpoint ───────────────────────────────────────────────────────────
 
 

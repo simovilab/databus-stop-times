@@ -15,7 +15,10 @@ Usage:
 
 from __future__ import annotations
 
+import json
 import sqlite3
+import zlib
+from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
@@ -92,6 +95,23 @@ INSERT INTO validation_results
      predicted_arrival_epoch, actual_arrival_epoch, made_at_epoch)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 """
+
+
+def _to_result(row: sqlite3.Row) -> ValidationResult:
+    return ValidationResult(
+        trip_key=row["trip_key"],
+        predictor_id=row["predictor_id"],
+        stop_id=row["stop_id"],
+        stop_sequence=row["stop_sequence"],
+        route_id=row["route_id"],
+        error_s=row["error_s"],
+        horizon_s=row["horizon_s"],
+        dist_remaining_m=row["dist_remaining_m"],
+        stops_remaining=row["stops_remaining"],
+        predicted_arrival_epoch=row["predicted_arrival_epoch"],
+        actual_arrival_epoch=row["actual_arrival_epoch"],
+        made_at_epoch=row["made_at_epoch"],
+    )
 
 
 class SqliteStorage:
@@ -261,22 +281,35 @@ class SqliteStorage:
         if limit is not None:
             sql += " ORDER BY rowid LIMIT ?"
             params.append(limit)
-        rows = self._conn.execute(sql, params).fetchall()
+        return [_to_result(row) for row in self._conn.execute(sql, params)]
 
-        return [
-            ValidationResult(
-                trip_key=row["trip_key"],
-                predictor_id=row["predictor_id"],
-                stop_id=row["stop_id"],
-                stop_sequence=row["stop_sequence"],
-                route_id=row["route_id"],
-                error_s=row["error_s"],
-                horizon_s=row["horizon_s"],
-                dist_remaining_m=row["dist_remaining_m"],
-                stops_remaining=row["stops_remaining"],
-                predicted_arrival_epoch=row["predicted_arrival_epoch"],
-                actual_arrival_epoch=row["actual_arrival_epoch"],
-                made_at_epoch=row["made_at_epoch"],
-            )
-            for row in rows
-        ]
+    def load_results_sample(
+        self, limit: int, predictor_id: str | None = None
+    ) -> list[ValidationResult]:
+        """At most *limit* results spread over the whole run, in insertion order.
+
+        A live run saves short horizons first (a long prediction is scored only once its bus
+        arrives), so its first rows are not representative. This picks whole stop visits, one
+        vehicle at one stop, in an order fixed by a hash: every predictor's rows for a visit stay
+        together, so predictors remain comparable. Only the last visit picked may be cut short.
+        """
+        sql = "SELECT id, trip_key, stop_id, stop_sequence FROM validation_results"
+        params: list[object] = []
+        if predictor_id is not None:
+            sql += " WHERE predictor_id = ?"
+            params.append(predictor_id)
+        visits: defaultdict[tuple[str, str, int], list[int]] = defaultdict(list)
+        for row_id, *visit in self._conn.execute(sql + " ORDER BY id", params):
+            visits[tuple(visit)].append(row_id)
+
+        picked: list[int] = []
+        for visit in sorted(visits, key=lambda v: (zlib.crc32(repr(v).encode()), v)):
+            if len(picked) >= limit:
+                break
+            picked.extend(visits[visit][: limit - len(picked)])
+        rows = self._conn.execute(
+            "SELECT * FROM validation_results"
+            " WHERE id IN (SELECT value FROM json_each(?)) ORDER BY id",
+            (json.dumps(picked),),
+        )
+        return [_to_result(row) for row in rows]

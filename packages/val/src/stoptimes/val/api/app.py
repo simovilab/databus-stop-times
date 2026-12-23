@@ -18,14 +18,16 @@ main()
 from __future__ import annotations
 
 import asyncio
+import gzip
 import logging
 import threading
 from pathlib import Path
 from typing import Annotated, Any
 
 import uvicorn
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import TypeAdapter
 
 from stoptimes.val.api.config import get_settings
 from stoptimes.val.api.runs import RunManager, RunState
@@ -40,6 +42,8 @@ from stoptimes.val.engine.assembly import (
 from stoptimes.val.feeds.source_config import list_sources, load_named_source
 from stoptimes.val.scoring.metrics import compute_metrics
 from stoptimes.val.storage.sqlite import SqliteStorage
+
+_RESULT_ROWS = TypeAdapter(list[ResultRow])
 
 # ── Helpers ────────────────────────────────────────────────────────────────────
 
@@ -315,27 +319,37 @@ def create_app(
             seed=ext["seed"],
         )
 
-    @app.get("/api/runs/{run_id}/results")
+    @app.get("/api/runs/{run_id}/results", response_model=list[ResultRow])
     async def get_results(
+        request: Request,
         run_id: str,
         predictor: Annotated[str | None, Query()] = None,
         limit: Annotated[int, Query(ge=1, le=100_000)] = 1000,
-    ) -> list[ResultRow]:
+    ) -> Response:
         """Return raw ValidationResult rows for client-side analytics.
 
         Query params:
             predictor: filter by predictor_id
-            limit:     max rows returned (default 1000)
+            limit:     max rows returned (default 1000). A run with more is sampled evenly by
+                       stop visit, not cut to its first rows (those are all short horizons).
         """
         state = run_manager.get_run(run_id)
         if state is None:
             raise HTTPException(status_code=404, detail=f"Run {run_id!r} not found")
-        return await asyncio.to_thread(_result_rows, state.db_path, predictor, limit)
+        # A whole run is tens of MB of JSON: encode and compress it off the event loop too.
+        gzipped = "gzip" in request.headers.get("accept-encoding", "")
+        body = await asyncio.to_thread(_results_body, state.db_path, predictor, limit, gzipped)
+        headers = {"Vary": "Accept-Encoding"} | ({"Content-Encoding": "gzip"} if gzipped else {})
+        return Response(body, media_type="application/json", headers=headers)
+
+    def _results_body(db_path: str, predictor: str | None, limit: int, gzipped: bool) -> bytes:
+        body = _RESULT_ROWS.dump_json(_result_rows(db_path, predictor, limit))
+        return gzip.compress(body, compresslevel=1) if gzipped else body
 
     def _result_rows(db_path: str, predictor: str | None, limit: int) -> list[ResultRow]:
         storage = SqliteStorage(db_path)
         try:
-            results = storage.load_results(predictor_id=predictor, limit=limit)
+            results = storage.load_results_sample(limit, predictor_id=predictor)
         finally:
             storage.close()
         return [ResultRow(**r.model_dump()) for r in results]

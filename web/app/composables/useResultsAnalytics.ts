@@ -109,11 +109,15 @@ export function defaultPredictorSelection(rows: readonly ResultRow[]): string[] 
 
 // ── Main composable ────────────────────────────────────────────────────────
 
+/** The API's row cap. A run with more comes back as an even sample of its stop visits. */
+const RESULTS_LIMIT = 100_000
+
 export function useResultsAnalytics(runId: string) {
   const api = useApi()
 
   // Raw data
-  const rows = ref<ResultRow[]>([])
+  // Shallow: a whole run can be tens of thousands of rows, replaced only as a unit.
+  const rows = shallowRef<ResultRow[]>([])
   const loading = ref(false)
   const fetchError = ref<string | null>(null)
 
@@ -130,7 +134,7 @@ export function useResultsAnalytics(runId: string) {
     loading.value = true
     fetchError.value = null
     try {
-      rows.value = await api.getResults(runId)
+      rows.value = await api.getResults(runId, { limit: RESULTS_LIMIT })
       selectedPredictors.value = defaultPredictorSelection(rows.value)
     } catch (e) {
       fetchError.value = e instanceof Error ? e.message : String(e)
@@ -140,6 +144,8 @@ export function useResultsAnalytics(runId: string) {
   }
 
   // ── Metadata (from full unfiltered dataset) ──────────────────────────────
+
+  const isSample = computed(() => rows.value.length >= RESULTS_LIMIT)
 
   const predictors = computed<string[]>(() =>
     [...new Set(rows.value.map((r) => r.predictor_id))].sort()
@@ -396,6 +402,7 @@ export function useResultsAnalytics(runId: string) {
   return {
     // Raw data
     rows,
+    isSample,
     loading,
     fetchError,
     filtered,

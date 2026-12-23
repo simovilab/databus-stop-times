@@ -257,3 +257,63 @@ def test_from_sample_and_arrival_propagates_optional_fields() -> None:
 
     assert result.dist_remaining_m == pytest.approx(150.0)
     assert result.stops_remaining == 2
+
+
+# ── load_results_sample ───────────────────────────────────────────────────────
+
+
+def _save_visits(store: SqliteStorage, visits: int) -> None:
+    """Rows in the order a live run writes them: short horizons first, long ones later."""
+    store.save_results(
+        [
+            make_result(trip_key=f"trip{v}", predictor_id=pid, horizon_s=float(h))
+            for v in range(visits)
+            for pid in ("gtfsrt", "model")
+            for h in range(30, 30 + 20 * v, 60)
+        ]
+    )
+
+
+def test_sample_reaches_long_horizons_the_first_rows_miss(store: SqliteStorage) -> None:
+    _save_visits(store, 100)
+    first = store.load_results(limit=500)
+    sample = store.load_results_sample(500)
+    assert max(r.horizon_s for r in first) < 1000
+    assert max(r.horizon_s for r in sample) > 1200
+    assert len(sample) == 500
+
+
+def test_sample_keeps_stop_visits_whole_except_the_last(store: SqliteStorage) -> None:
+    _save_visits(store, 100)
+
+    def per_visit(rows: list[ValidationResult]) -> dict[str, int]:
+        return {k: sum(r.trip_key == k for r in rows) for k in {r.trip_key for r in rows}}
+
+    everything = per_visit(store.load_results())
+    sample = per_visit(store.load_results_sample(500))
+    assert sum(n != everything[k] for k, n in sample.items()) <= 1
+
+
+def test_sample_is_repeatable_and_in_saved_order(store: SqliteStorage) -> None:
+    _save_visits(store, 60)
+    sample = store.load_results_sample(300)
+    assert sample == store.load_results_sample(300)
+    everything = store.load_results()
+    positions = [everything.index(r) for r in sample]
+    assert positions == sorted(positions)
+
+
+def test_sample_returns_everything_when_it_fits(store: SqliteStorage) -> None:
+    _save_visits(store, 10)
+    assert store.load_results_sample(10_000) == store.load_results()
+
+
+def test_sample_filters_by_predictor(store: SqliteStorage) -> None:
+    _save_visits(store, 60)
+    sample = store.load_results_sample(200, predictor_id="model")
+    assert len(sample) == 200
+    assert {r.predictor_id for r in sample} == {"model"}
+
+
+def test_sample_of_empty_store(store: SqliteStorage) -> None:
+    assert store.load_results_sample(10) == []

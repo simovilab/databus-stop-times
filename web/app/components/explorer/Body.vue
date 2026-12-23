@@ -31,6 +31,7 @@ const {
   fetchError,
   filtered,
   rows,
+  isSample,
   predictors,
   activePredictors,
   routes,
@@ -151,6 +152,9 @@ function isActiveHorizon(preset: [number, number] | null): boolean {
 
         <div class="px-3 py-2">
           <UButton label="Reset" variant="ghost" size="xs" icon="i-heroicons-arrow-path" block @click="reset" />
+          <p v-if="isSample" class="mt-2 text-xs text-dim">
+            Large run: charts use an even sample of {{ rows.length.toLocaleString() }} results.
+          </p>
         </div>
       </div>
 
