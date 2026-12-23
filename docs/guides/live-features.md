@@ -53,8 +53,9 @@ stoptimes serve --source myagency --sources-dir ./agencies --registry ./registry
 `serve` builds one **live session** at start-up and keeps it for the whole run: per-vehicle ping
 history (in-memory `TripStateStore`), and a trip context per (trip, service date). Every poll it
 ingests VehiclePositions, assembles the features at the poll instant, and calls the model **once** for
-all vehicles. A vehicle whose newest valid ping is older than the artifact's `max_ping_age_s` (the
-bound its frame was built with; 30 s for artifacts that do not state one) is skipped. The artifact loads without any override variable; without a static feed or a
+all vehicles. A vehicle whose newest valid ping is older than the bound used in training is skipped:
+the artifact's `max_ping_age_s` (copied from the frame's `live.json` by `train run`), or 30 s for
+artifacts that do not record one. The artifact loads without any override variable; without a static feed or a
 `vehicle_positions` feed `serve` refuses with the reason.
 
 Service date: `trip.start_date` when it is a valid `YYYYMMDD`; otherwise, of the agency-local dates

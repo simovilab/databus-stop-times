@@ -47,8 +47,8 @@ Rolling-origin CV, pooled MAE:
 
 It is weak beyond 20 minutes (about 240 s MAE there). In `val` the live model scores
 through the same `LiveSession` that `stoptimes serve` uses. A trip whose newest ping is more
-than 30 s older than the newest ping in the feed gets no prediction (`MAX_PING_AGE_S`,
-`packages/serve/src/stoptimes/serve/live_session.py:60`).
+than 30 s older than the newest ping in the feed gets no prediction (`MAX_PING_AGE_S`, the
+limit for artifacts, like this one, that record no `max_ping_age_s`).
 
 ## 0. Prerequisites
 

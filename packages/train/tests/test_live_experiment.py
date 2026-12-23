@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import pickle
 
 import numpy as np
@@ -209,3 +210,33 @@ def test_recorder_throttles_and_always_sends_the_last_round():
     assert 5 < len(sent) < 20  # ~ one per simulated second, not one per round
     assert sent[-1][1]["curve"]["final"] and sum(len(k["curve"]["points"]) for _, k in sent) == 100
     assert curve["best_round"] == 98 and not curve["stopped_early"]
+
+
+# --- the staleness limit travels from live.json to the artifact -------------------
+
+
+def _set_manifest_limit(frame_dir, value):
+    path = frame_dir / "live.assets" / "live.json"
+    manifest = json.loads(path.read_text())
+    manifest.pop("max_ping_age_s", None)
+    if value is not None:
+        manifest["max_ping_age_s"] = value
+    path.write_text(json.dumps(manifest))
+
+
+@pytest.mark.parametrize("limit", [90.0, None])
+def test_max_ping_age_is_copied_from_the_manifest(frame_dir, tmp_path, limit):
+    _set_manifest_limit(frame_dir, limit)
+    registry = tmp_path / "registry"
+    meta = run_experiment(_experiment(), registry_dir=registry, dataset_dir=frame_dir)
+    assert read_metadata(registry / meta.artifact_id).max_ping_age_s == limit
+
+
+@pytest.mark.parametrize("bad", [0, -1.5, "soon", float("inf")])
+def test_bad_max_ping_age_fails_before_fitting(frame_dir, tmp_path, monkeypatch, bad):
+    from stoptimes.train import live_experiment
+
+    _set_manifest_limit(frame_dir, bad)
+    monkeypatch.setattr(live_experiment, "_fit", lambda *a, **k: pytest.fail("fitted anyway"))
+    with pytest.raises(ValueError, match="max_ping_age_s"):
+        run_experiment(_experiment(), registry_dir=tmp_path / "r", dataset_dir=frame_dir)

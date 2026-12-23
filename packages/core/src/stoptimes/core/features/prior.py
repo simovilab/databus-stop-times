@@ -23,11 +23,13 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
+import math
 import os
 import struct
 from dataclasses import dataclass
+from functools import lru_cache
 from types import MappingProxyType
-from typing import Any, Mapping, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
 import numpy as np
 import pandas as pd
@@ -42,8 +44,19 @@ _SEP = "\x1f"  # joins ids into a key; cannot occur in a GTFS id
 
 # ---------------------------------------------------------------------------- time helpers
 
+_DAY_CACHE_SIZE = 1024
+"""Service days (and day/zone pairs) remembered; a run lasting years stays bounded."""
+
+
+@lru_cache(maxsize=_DAY_CACHE_SIZE)
+def _parse_date(text: str) -> dt.date:
+    return pd.Timestamp(text).date()
+
+
 def _as_date(day: Any) -> dt.date:
-    return pd.Timestamp(str(day)).date()
+    text = str(day)
+    # Relative words ("today", "now") change meaning with the clock: never cached.
+    return _parse_date(text) if text[:1].isdigit() else pd.Timestamp(text).date()
 
 
 def daytype_of(service_date: Any) -> int:
@@ -54,7 +67,11 @@ def daytype_of(service_date: Any) -> int:
 
 def local_offset_s(service_date: Any, tz: str) -> float:
     """UTC offset in seconds at local noon of the service date."""
-    d = _as_date(service_date)
+    return _noon_offset_s(_as_date(service_date), tz)
+
+
+@lru_cache(maxsize=_DAY_CACHE_SIZE)
+def _noon_offset_s(d: dt.date, tz: str) -> float:
     return float(pd.Timestamp(dt.datetime(d.year, d.month, d.day, 12), tz=tz).utcoffset().total_seconds())
 
 
@@ -143,9 +160,27 @@ class SegmentStats:
             v = np.where(ok, self.table[np.where(ok, sid, 0), daytype, hour % 24], np.nan)
         else:
             v = np.full(sid.shape, np.nan)
-        speed = pd.Series(route.ravel()).map(self.route_speed).fillna(self.speed_default).to_numpy().reshape(route.shape)
+        speed = np.array([self.route_speed.get(r, np.nan) for r in route.ravel()], dtype=float)
+        speed = np.where(np.isnan(speed), self.speed_default, speed).reshape(route.shape)
         fb = np.maximum(seglen, 30.0) / speed + 15.0
         return np.where(np.isfinite(v), v, fb).astype(float)
+
+    def _path_ids(self, route_id: str, stop_ids: Sequence[str]) -> list[int]:
+        """``segment_ids`` of the consecutive pairs of one path (plain strings)."""
+        index = self._index  # type: ignore[attr-defined]
+        head = route_id + _SEP
+        return [index.get(head + a + _SEP + b, -1) for a, b in zip(stop_ids[:-1], stop_ids[1:])]
+
+    def _seconds(self, sid: int, daytype: int, hour: int, seglen_m: float, route_id: str) -> float:
+        """``lookup_ids`` for one segment, without building arrays."""
+        if sid >= 0 and self.table.shape[0]:
+            value = float(self.table[sid, daytype, hour])
+            if math.isfinite(value):
+                return value
+        speed = self.route_speed.get(route_id, math.nan)
+        if math.isnan(speed):
+            speed = self.speed_default
+        return float(np.float64(max(float(seglen_m), 30.0)) / speed + 15.0)
 
     def lookup(self, route_id: Any, from_stop_id: Any, to_stop_id: Any, daytype: Any, hour: Any, seglen_m: Any) -> np.ndarray:
         """Median arrival-to-arrival seconds; arguments broadcast.  Unseen segments use the speed fallback."""
@@ -274,6 +309,32 @@ def fit_out_of_fold(segments: pd.DataFrame, days: Sequence[Any], k: int = K_FOLD
 
 # ---------------------------------------------------------------------------- path prior
 
+def _segment_timer(
+    stats: SegmentStats, route: str, sids: list[str], seg_len: np.ndarray, daytype: int, offset_s: float
+) -> Callable[[int, float], float]:
+    """``seconds(segment k, epoch when)`` along one path.
+
+    A plain :class:`SegmentStats` is read directly.  Anything else (a subclass or a stand-in)
+    is asked through its ``segment_ids`` / ``lookup_ids``.
+    """
+    if type(stats) is not SegmentStats:
+        seg_ids = stats.segment_ids(np.full(len(sids) - 1, route), sids[:-1], sids[1:])
+
+        def ask(k: int, when: float) -> float:
+            return float(stats.lookup_ids(seg_ids[k], daytype, local_hour(when, offset_s), seg_len[k], route))
+
+        return ask
+
+    ids = stats._path_ids(route, sids)
+
+    def read(k: int, when: float) -> float:
+        x = (float(when) + offset_s) / 3600.0
+        hour = math.floor(x) % 24 if math.isfinite(x) else int(local_hour(when, offset_s))
+        return stats._seconds(ids[k], daytype, hour, seg_len[k], route)
+
+    return read
+
+
 def prior_remaining(
     stats: SegmentStats,
     route_id: str,
@@ -301,12 +362,9 @@ def prior_remaining(
         return out
     off = local_offset_s(service_date, tz)
     dtp = daytype_of(service_date)
-    seg_ids = stats.segment_ids(np.full(n - 1, str(route_id)), sids[:-1], sids[1:])
     seg_len = np.diff(sprog)
     route = str(route_id)
-
-    def seg_time(k: int, when: float) -> float:
-        return float(stats.lookup_ids(seg_ids[k], dtp, local_hour(when, off), seg_len[k], route))
+    seg_time = _segment_timer(stats, route, sids, seg_len, dtp, off)
 
     s = j0 - 1
     if s >= 0:
