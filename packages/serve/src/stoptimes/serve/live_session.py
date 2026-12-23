@@ -20,7 +20,8 @@ the concatenated rows.
 Rules that are definitions, not tuning:
 
 * *Staleness.* A vehicle is skipped at ``t`` when its latest valid ping is more than
-  ``max_ping_age_s`` (30 s, the training bound) older than ``t``.
+  ``max_ping_age_s`` older than ``t``. That is the training bound: the artifact's
+  ``max_ping_age_s``, or 30 s for artifacts that do not record one.
 * *Causality.* A prediction at ``t`` uses only pings with epoch <= ``t`` (the assembly ignores
   later ones even if they are already in the state).
 * *Service date.* From the VehiclePosition ``trip.start_date`` when it is a valid ``YYYYMMDD``;
@@ -58,7 +59,8 @@ from stoptimes.core.features.trip_state import (
 )
 
 MAX_PING_AGE_S: float = 30.0
-"""Newest valid ping may be at most this old at prediction time (training: ``LiveFrameParams.max_ping_age_s``)."""
+"""Default limit on the age of the newest valid ping at prediction time: what artifacts without
+``max_ping_age_s`` were trained with."""
 
 SERVICE_DATE_SLACK_S: float = 3 * 3600.0
 """A bound service date stays bound while the ping is within this slack of the trip's scheduled window."""
@@ -161,6 +163,8 @@ class LiveSession:
         self.holiday_region = holiday_region
         self.store: TripStateStore = store if store is not None else InMemoryTripStateStore()
         self.max_ping_age_s = float(max_ping_age_s)
+        if not (math.isfinite(self.max_ping_age_s) and self.max_ping_age_s > 0):
+            raise LiveSessionError(f"max_ping_age_s must be finite and positive, got {max_ping_age_s!r}")
         self._geometry_cache: dict[str, Any] = {}
         self._contexts: dict[tuple[str, str], tuple[TripContext, ForwardMatcher] | str] = {}
         self._schedule_cache: dict[str, Any] = {}
@@ -181,12 +185,13 @@ class LiveSession:
         fallback_timezone: str | None = None,
         fallback_holiday_region: str | None = None,
         store: TripStateStore | None = None,
-        max_ping_age_s: float = MAX_PING_AGE_S,
+        max_ping_age_s: float | None = None,
     ) -> LiveSession:
         """Session for a registry artifact: assets (hash-verified), time zone and region from ``meta``.
 
         ``meta.timezone`` / ``meta.holiday_region`` win; only when the artifact predates them are
         the fallbacks (the agency's ``agency.txt`` zone, then ``fallback_timezone``) used.
+        ``max_ping_age_s`` defaults to ``meta.max_ping_age_s``, else :data:`MAX_PING_AGE_S`.
         """
         from stoptimes.serve.model_loading import load_artifact_assets
 
@@ -194,6 +199,9 @@ class LiveSession:
         agency_tz = static.agency_timezone() if hasattr(static, "agency_timezone") else None
         tz = resolve_timezone(meta.timezone, resolve_timezone(agency_tz, fallback_timezone))
         region = meta.holiday_region if meta.holiday_region is not None else fallback_holiday_region
+        if max_ping_age_s is None:
+            trained = meta.max_ping_age_s
+            max_ping_age_s = float(MAX_PING_AGE_S if trained is None else trained)
         return cls(
             static,
             assets,

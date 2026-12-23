@@ -380,13 +380,15 @@ the full shape (`ArtifactMetadata`, `ModelFormat`, `DataWindow`,
                   target, format, features, params, data (DataWindow),
                   provenance, scope (ModelScope — see §7b), metrics,
                   scores_by_horizon, tags, legacy (C3 migration only),
-                  assets, timezone, holiday_region
+                  assets, timezone, holiday_region, max_ping_age_s
   model.<ext>     the fitted model (ext from ModelFormat)
   card.md         human-readable model card (optional)
 ```
 
 C1 added no fields. Schema version 2 later added the optional `assets`, `timezone` and
-`holiday_region`; version-1 files load unchanged.
+`holiday_region`; version-1 files load unchanged. `max_ping_age_s` (seconds, finite and positive)
+is the live models' training staleness bound: written only when set, absent means 30 s in serving.
+Toolkits older than the field refuse an `artifact.json` that has it (unknown keys are rejected).
 
 ### Loading refuses on load-critical version drift (U7)
 

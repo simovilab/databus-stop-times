@@ -189,3 +189,38 @@ def test_timezone_and_region_come_from_the_artifact(kit, tmp_path):
     s = LiveSession.from_artifact(meta, tmp_path, kit.StubStatic(), fallback_timezone="UTC", fallback_holiday_region="XX")
     assert (s.tz, s.holiday_region) == ("America/New_York", "US_MA")
     assert s.assets.segment_stats is not None and s.assets.route_vocabulary is not None
+
+
+# --- the artifact's staleness limit -----------------------------------------------
+
+
+def _from_artifact(kit, tmp_path, limit=None, **kw):
+    meta = kit.write_live_registry(tmp_path)
+    if limit is not None:
+        meta = meta.model_copy(update={"max_ping_age_s": limit})
+    return LiveSession.from_artifact(meta, tmp_path, kit.StubStatic(), **kw)
+
+
+def test_artifact_without_a_limit_keeps_30_seconds(kit, tmp_path):
+    assert _from_artifact(kit, tmp_path).max_ping_age_s == 30.0
+
+
+def test_artifact_limit_is_used_and_moves_the_staleness_cut(kit, tmp_path):
+    s = _from_artifact(kit, tmp_path, 90.0)
+    assert s.max_ping_age_s == 90.0
+    pings = kit.drive("trip1")
+    key = feed(s, "trip1", pings[:20])
+    last = pings[19].epoch
+    assert s.fresh_slot(key, last + 89.0) is not None and key in s.fresh_keys(last + 89.0)
+    assert s.fresh_slot(key, last + 91.0) is None and key not in s.fresh_keys(last + 91.0)
+
+
+@pytest.mark.parametrize("explicit", [10.0, 120.0])
+def test_explicit_limit_wins_over_the_artifact(kit, tmp_path, explicit):
+    assert _from_artifact(kit, tmp_path, 90.0, max_ping_age_s=explicit).max_ping_age_s == explicit
+
+
+@pytest.mark.parametrize("bad", [0.0, -5.0, float("inf"), float("nan")])
+def test_limit_must_be_finite_and_positive(kit, bad):
+    with pytest.raises(LiveSessionError, match="max_ping_age_s"):
+        new_session(kit, max_ping_age_s=bad)

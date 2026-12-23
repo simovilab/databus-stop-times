@@ -18,6 +18,7 @@ generic path:
 from __future__ import annotations
 
 import json
+import math
 import pickle
 from datetime import datetime, timezone
 from pathlib import Path
@@ -90,6 +91,17 @@ def _split_params(params: dict[str, Any]) -> tuple[dict[str, Any], int, int, int
     patience = int(rest.pop("early_stopping_rounds", _DEFAULT_EARLY_STOPPING))
     n_jobs = rest.pop("n_jobs", None)
     return rest, cap, patience, None if n_jobs is None else int(n_jobs)
+
+
+def _max_ping_age(manifest: dict[str, Any]) -> float | None:
+    """The staleness limit the frame was built with; ``None`` for frames that do not record it."""
+    value = manifest.get("max_ping_age_s")
+    if value is None:
+        return None
+    number = isinstance(value, (int, float)) and not isinstance(value, bool)
+    if not (number and math.isfinite(value) and value > 0):
+        raise ValueError(f"live manifest max_ping_age_s must be a positive number of seconds, got {value!r}")
+    return float(value)
 
 
 def _verified_assets(assets_dir: Path, manifest: dict[str, Any]) -> dict[str, bytes]:
@@ -169,6 +181,7 @@ def run_live_experiment(
     unknown = [f for f in features if f not in LIVE_FEATURES]
     if unknown:
         raise ValueError(f"not live features: {unknown}")
+    max_ping_age_s = _max_ping_age(manifest)
     frame = pd.read_parquet(frame_path)
     routes = [str(r) for r in experiment.data.routes or []]
     if routes:  # a route-specific model: fit and score on those routes' rows only
@@ -244,6 +257,7 @@ def run_live_experiment(
         },
         timezone=manifest["timezone"],
         holiday_region=manifest.get("holiday_region"),
+        max_ping_age_s=max_ping_age_s,
     )
     notes = _card_notes(manifest, model, params, fixed_rounds)
     from stoptimes.train.experiment import render_card

@@ -29,10 +29,18 @@ from enum import Enum
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SerializerFunctionWrapHandler,
+    model_serializer,
+    model_validator,
+)
 
 ARTIFACT_SCHEMA_VERSION = 2
-"""2 adds optional ``assets`` / ``timezone`` / ``holiday_region``; version-1 files load unchanged."""
+"""2 adds optional ``assets`` / ``timezone`` / ``holiday_region`` (later ``max_ping_age_s``, written only
+when set); version-1 files load unchanged."""
 METADATA_FILENAME = "artifact.json"
 CARD_FILENAME = "card.md"
 
@@ -208,6 +216,17 @@ class ArtifactMetadata(BaseModel):
     """Agency timezone the live features were trained with (IANA name), if the model uses live features."""
     holiday_region: str | None = None
     """Holiday-calendar region the temporal features were trained with."""
+    max_ping_age_s: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    """Oldest newest-ping, in seconds, the model was trained to predict from; live serving skips older
+    vehicles. ``None`` (artifacts that predate it) means the serving default of 30 s."""
+
+    @model_serializer(mode="wrap")
+    def _omit_unset_max_ping_age(self, handler: SerializerFunctionWrapHandler):  # no return type: keeps the schema
+        """Not written when unset, so other artifacts stay as they were (also for stricter old readers)."""
+        data = handler(self)
+        if self.max_ping_age_s is None:
+            data.pop("max_ping_age_s", None)
+        return data
 
     @property
     def model_filename(self) -> str:

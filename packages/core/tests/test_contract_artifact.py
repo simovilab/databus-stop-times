@@ -127,3 +127,37 @@ def test_read_asset_bytes_verifies_hash_and_presence(tmp_path):
     (tmp_path / "a.bin").unlink()
     with pytest.raises(FileNotFoundError, match="missing"):
         read_asset_bytes(tmp_path, "a", asset)
+
+
+# --- max_ping_age_s (optional, omitted when unset) --------------------------------
+
+
+def test_unset_max_ping_age_is_not_written(tmp_path):
+    """Files and dumps of artifacts without the limit are what they were before the field."""
+    meta = _meta()
+    assert meta.max_ping_age_s is None
+    assert "max_ping_age_s" not in meta.model_dump(mode="json")
+    assert "max_ping_age_s" not in meta.model_dump_json()
+    directory = artifact_dir(tmp_path, meta.artifact_id)
+    assert "max_ping_age_s" not in write_metadata(meta, directory).read_text()
+    assert read_metadata(directory) == meta
+
+
+def test_max_ping_age_round_trips(tmp_path):
+    meta = _meta(max_ping_age_s=90.0)
+    directory = artifact_dir(tmp_path, meta.artifact_id)
+    write_metadata(meta, directory)
+    assert read_metadata(directory).max_ping_age_s == 90.0
+    assert meta.model_dump(mode="json")["max_ping_age_s"] == 90.0
+
+
+@pytest.mark.parametrize("bad", [0.0, -1.0, float("inf"), float("nan")])
+def test_max_ping_age_must_be_finite_and_positive(bad):
+    with pytest.raises(ValidationError):
+        _meta(max_ping_age_s=bad)
+
+
+def test_serialization_schema_keeps_the_fields():
+    for mode in ("validation", "serialization"):
+        properties = ArtifactMetadata.model_json_schema(mode=mode)["properties"]
+        assert {"artifact_id", "timezone", "max_ping_age_s"} <= set(properties)

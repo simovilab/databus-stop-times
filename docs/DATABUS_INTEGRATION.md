@@ -97,8 +97,8 @@ the shared-HTTP-source dedupe (`39a479d`).
 
 - **Live inference:** `stoptimes.serve.live_session.LiveSession`. It is run-scoped: it
   holds a `TripStateStore`, is fed pings in arrival order, and skips trips whose newest
-  ping is more than 30 s older than the feed clock. The artifact's sidecar assets carry the
-  time zone and holiday region.
+  ping is older than the artifact's `max_ping_age_s` (30 s if it records none) against the feed
+  clock. The artifact also records the time zone and holiday region.
 - **`stoptimes serve`** already builds a `LiveSession` for live artifacts
   (`packages/cli/src/stoptimes/cli/commands/serve.py:18`).
   - Input: the source's VehiclePositions URL.
