@@ -1,0 +1,54 @@
+# What: StopTimes from a feed to a score.
+# Used in: home page, README, deck, video, infographic.
+# Rebuild: node <kit>/bin/media.mjs build <repo>/docs/media pipeline
+# Sources: packages/record, packages/core (arrivals), packages/train, packages/val; scores from
+#   media.yaml vars (docs/guides/live-features.md). The paths and stops are examples.
+id: pipeline
+title: From a feed to a score
+alt: Bus positions are recorded, arrival times are found where each path meets a stop, a model predicts the next arrivals and it is scored against what happened.
+layout: panels
+flow: true
+panels:
+  - id: record
+    title: Record
+    text: The feed says where each bus is. Keep every position.
+    graphic: {kind: map, dots: true, stops: [Stop A, Stop B, Stop C]}
+  - id: arrivals
+    title: Find the arrivals
+    text: Where the path meets a stop, that is a real arrival time.
+    graphic:
+      kind: time-distance
+      stops: [A, B, C, D]
+      timetable: [[0, 0], [0.28, 1], [0.54, 2], [0.8, 3]]
+      path: [[0.035, 0], [0.15, 0.29], [0.24, 0.62], [0.35, 1], [0.42, 1], [0.51, 1.46], [0.61, 2], [0.68, 2], [0.79, 2.55], [0.89, 3]]
+      arrivals: true
+      labels:
+        - {text: timetable, at: [0.35, 2.15], tone: muted, anchor: end}
+        - {text: real bus, at: [0.7, 1.35], tone: main}
+  - id: predict
+    title: Train and predict
+    text: From now on, estimate when the bus reaches each stop.
+    graphic:
+      kind: time-distance
+      stops: [A, B, C, D]
+      path: [[0.035, 0], [0.15, 0.29], [0.24, 0.62], [0.35, 1], [0.42, 1]]
+      now: 0.42
+      predicted: [[0.42, 1], [0.63, 2], [0.89, 3]]
+      labels:
+        - {text: seen so far, at: [0.05, 1.25], tone: main}
+        - {text: predicted, at: [0.73, 1.45], tone: blue}
+  - id: score
+    title: Score
+    text: Compare with what happened. Average error, lower is better.
+    graphic:
+      kind: bars
+      bars:
+        - {label: StopTimes with live features, value: "{{mae_live}}"}
+        - {label: MBTA's own predictions, value: "{{mae_agency}}", tone: muted}
+        - {label: StopTimes without them, value: "{{mae_nolive}}", tone: muted}
+note: "Paths are examples. Scores: {{study}}, {{held_days}} held-out days."
+steps:
+  - {show: [record], focus: [record]}
+  - {show: [arrivals], focus: [arrivals]}
+  - {show: [predict], focus: [predict]}
+  - {show: [score], focus: [score]}

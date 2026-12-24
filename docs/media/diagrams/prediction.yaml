@@ -1,0 +1,51 @@
+# What: how one live prediction is made, with the data at each stage.
+# Used in: guides/live-features.md.
+# Rebuild: node <kit>/bin/media.mjs build <repo>/docs/media prediction
+# Sources: packages/serve/src/stoptimes/serve/pipeline.py (ingest, match, features, predict,
+#   postprocess, publish), packages/core/src/stoptimes/core/features/live.py (feature names),
+#   docs/guides/live-features.md. Feature values are made up.
+id: prediction
+title: How a live prediction is made
+alt: A vehicle position passes through ingest, match, features, predict, postprocess and publish, and leaves as predictions.
+layout: panels
+columns: 2
+flow: true
+note: "The route and the values are examples. A position older than the model's limit gets no prediction."
+panels:
+  - id: match
+    title: Ingest and match
+    text: Read the feed, then place each bus on its route.
+    graphic:
+      kind: map
+      stops: [Stop A, Stop B, Stop C]
+      snap: {at: 0.7, raw: position, matched: on route}
+  - id: features
+    title: Features
+    text: "What the model is asked about each stop ahead. A live model has {{live_features}} features."
+    graphic:
+      kind: table
+      head: [Feature, Value]
+      mono: [1]
+      rows:
+        - [delay_now, 40 s]
+        - [delay_last, 25 s]
+        - [distance_to_stop, 420 m]
+        - [stops_ahead, "2"]
+        - [prior_rem, 180 s]
+  - id: predict
+    title: Predict
+    text: The model gives an arrival time for each stop ahead.
+    graphic:
+      kind: time-distance
+      stops: [A, B, C, D]
+      path: [[0.035, 0], [0.15, 0.29], [0.24, 0.62], [0.35, 1], [0.42, 1]]
+      now: 0.42
+      predicted: [[0.42, 1], [0.63, 2], [0.89, 3]]
+      labels:
+        - {text: predicted, at: [0.73, 1.45], tone: blue}
+  - id: publish
+    title: Postprocess and publish
+    text: Bad rows are dropped, the rest grouped by trip and handed on.
+    graphic:
+      kind: code
+      lines: ["trip_update", "  trip_id        T-101", "  stop C         08:06:30", "  stop D         08:11:05"]

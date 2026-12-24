@@ -38,3 +38,6 @@ web/.nuxt-*/
 
 # Built documentation (zensical build)
 /site/
+
+# Media kit build cache
+docs/media/.cache/

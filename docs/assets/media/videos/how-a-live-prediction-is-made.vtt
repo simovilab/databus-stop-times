@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.083
+You are at the stop.
+
+00:00:02.083 --> 00:00:05.000
+Your bus is somewhere up the road.
+
+00:00:05.000 --> 00:00:09.500
+The bus reports where it is.
+
+00:00:09.500 --> 00:00:12.731
+StopTimes finds it on its route.
+
+00:00:12.731 --> 00:00:16.500
+Now it knows which stops are ahead.
+
+00:00:16.500 --> 00:00:21.500
+It looks at the bus's recent positions too.
+
+00:00:21.500 --> 00:00:24.577
+How late is it now?
+
+00:00:24.577 --> 00:00:29.500
+How long does the road ahead usually take?
+
+00:00:29.500 --> 00:00:34.500
+The model gives a time for each stop ahead.
+
+00:00:34.500 --> 00:00:39.500
+If the last position is too old, it says nothing.
+
+00:00:39.500 --> 00:00:46.500
+Today these times are used to test models, against the real arrivals.
+
+00:00:46.500 --> 00:00:51.000
+Read the live features guide to train your own.

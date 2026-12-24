@@ -1,0 +1,54 @@
+# Makes the video "How a prediction is scored" (MP4, captions, transcript, poster).
+# Shared facts and the example times are in ../media.yaml.
+# Rebuild: node <kit>/bin/media.mjs build <repo>/docs/media how-a-prediction-is-scored
+# Sources: docs/concepts/models.md, docs/guides/validate-a-feed.md,
+# packages/core/src/stoptimes/core/domain/models.py
+id: how-a-prediction-is-scored
+title: How a prediction is scored
+scenes:
+  - {type: statement, section: The stop, text: The sign said six minutes. Was it right?, say: The sign at your stop said six minutes. Was it right?, seconds: 4.5}
+  - {type: diagram, section: Truth, id: validation, steps: [1], title: Someone predicts, say: A predictor says when the bus will arrive., seconds: 4.5}
+  - {type: diagram, section: Truth, id: validation, steps: [2], title: The bus answers, say: "The bus positions show when it really arrived.", seconds: 5}
+  - type: timeline
+    section: Error
+    title: One example
+    items:
+      - {when: "{{ex_made}}", label: Predicted, note: "Arrival at {{ex_said}}"}
+      - {when: "{{ex_real}}", label: Bus arrives, note: Real arrival}
+      - {when: "{{ex_error}}", label: Error, note: Predicted minus real}
+    say: Subtract the real time from the predicted time. That is the error, in seconds.
+    seconds: 7.5
+  - type: compare
+    section: Error
+    title: The sign matters
+    left: {title: Above zero, points: [Predicted too late, The bus can be missed]}
+    right: {title: Below zero, points: [Predicted too early, The rider waits longer]}
+    say: Above zero, the bus came sooner than predicted. Below zero, it came later.
+    seconds: 7
+  - type: timeline
+    section: Horizon
+    title: How far ahead
+    items:
+      - {when: "{{h1}}", label: Nearly there}
+      - {when: "{{h2}}", label: Close}
+      - {when: "{{h3}}", label: Farther}
+      - {when: "{{h4}}", label: Far ahead}
+    say: Guessing far ahead is harder. So errors are grouped by time left.
+    seconds: 6.5
+  - type: compare
+    section: Compare
+    title: Better than what?
+    left: {title: The timetable, points: [Already published, The least a model must beat]}
+    right: {title: "The agency's predictions", points: [What riders see today, Scored on the same arrivals]}
+    say: A number alone says little. So compare it with the timetable, and with the agency.
+    seconds: 7.5
+  - type: number
+    section: Compare
+    title: Average error, lower is better
+    figures:
+      - {value: "{{mae_live}}", label: StopTimes live model}
+      - {value: "{{mae_agency}}", label: "MBTA's TripUpdates"}
+    source: "{{study}}, {{held_days}} held-out days"
+    say: Here is one result, from a study of Boston buses.
+    seconds: 6
+  - {type: end, title: Measure before you trust, subtitle: "Guide: validate a feed", link: "{{repo}}", say: Measure before you trust a prediction., seconds: 4}

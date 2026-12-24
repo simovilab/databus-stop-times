@@ -1,0 +1,56 @@
+# What: one live prediction, made and then checked. Used by the videos.
+# Rebuild: node <kit>/bin/media.mjs build <repo>/docs/media live-check
+# Sources: packages/serve/src/stoptimes/serve/pipeline.py, packages/core/src/stoptimes/core/features/live.py,
+#   packages/val/src/stoptimes/val (artifact predictor, scoring). The values are made up.
+id: live-check
+title: A live prediction, made and checked
+alt: A bus position is matched to its route, features are computed, the model predicts arrival times, and validation checks them against the real arrivals.
+layout: panels
+columns: 2
+flow: true
+note: The route, times and values are examples.
+panels:
+  - id: match
+    title: Match
+    text: A position arrives and is placed on its route.
+    graphic:
+      kind: map
+      stops: [Stop A, Stop B, Stop C]
+      dots: true
+      snap: {at: 0.7, raw: position, matched: on route}
+  - id: features
+    title: Features
+    text: What is going on with this bus.
+    graphic:
+      kind: table
+      head: [Question, Value]
+      rows:
+        - [Late now, 40 s]
+        - [Late at last stop, 25 s]
+        - [Stops to go, "2"]
+        - [Usual time left, 180 s]
+  - id: predict
+    title: Predict
+    text: A time for each stop ahead.
+    graphic:
+      kind: time-distance
+      stops: [A, B, C, D]
+      path: [[0.035, 0], [0.15, 0.29], [0.24, 0.62], [0.35, 1], [0.42, 1]]
+      now: 0.42
+      predicted: [[0.42, 1], [0.63, 2], [0.89, 3]]
+  - id: check
+    title: Check
+    text: Later, the real arrival shows the error.
+    graphic:
+      kind: time-distance
+      stops: [A, B, C, D]
+      path: [[0.035, 0], [0.15, 0.29], [0.24, 0.62], [0.35, 1], [0.42, 1], [0.55, 2], [0.62, 2], [0.8, 3]]
+      predicted: [[0.42, 1], [0.63, 2], [0.89, 3]]
+      error: {stop: 3, predicted: 0.89, real: 0.8, label: error}
+      arrivals: true
+steps:
+  - {show: [match], focus: [match]}
+  - {show: [match-snap], focus: [match-snap]}
+  - {show: [features], focus: [features]}
+  - {show: [predict], focus: [predict]}
+  - {show: [check], focus: [check]}

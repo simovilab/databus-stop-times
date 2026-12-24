@@ -1,12 +1,10 @@
-# Guide: record a feed
+# Record a feed
 
-For the newcomer user story: "record a live feed unattended for weeks with self-compaction
-and an honest answer to 'how much data do I have.'"
+Keep a live GTFS-Realtime feed for weeks, so you have data to train and validate on.
 
-## Describe the agency once
+## 1. Write an agency file
 
-`stoptimes record` reads a [`Source`](../concepts/observations.md) YAML — the same file
-`data arrivals`, `data frame`, `serve`, and `val` all read:
+Every command that reads your feed uses this one file.
 
 ```yaml
 # agencies/myagency.yaml
@@ -21,75 +19,37 @@ dwell_s: 0.0
 shape_threshold_m: 30.0
 ```
 
-Real feed URLs and, if the feed needs one, an auth header via `auth_env` (a header name
-mapped to an *environment variable name* — never a literal secret in the file itself; see
-[Contracts §1](../CONTRACTS.md#1-source-feed-and-agency-descriptions)).
+If a feed needs a key, use `auth_env`: it maps a header name to the name of an environment
+variable. Never write the key in the file. All fields:
+[source contract](../CONTRACTS.md#1-source-feed-and-agency-descriptions).
 
-## Poll it
+## 2. Check, then record
 
 ```bash
+# poll and parse, write nothing
+stoptimes record start --source myagency --sources-dir ./agencies --duration 1 --dry-run
+
+# record until you stop it (Ctrl-C or SIGTERM)
 stoptimes record start --source myagency --sources-dir ./agencies \
-  --spool-dir ./spool --status-dir ./status --duration 3600
+  --spool-dir ./spool --status-dir ./status
 ```
 
-Runs until `--duration` seconds elapse, or indefinitely until `SIGINT`/`SIGTERM` if you omit
-it — the shape for "unattended for weeks" under something like systemd or a supervisor.
-`--feeds vp,tu` restricts which feed kinds to poll if you only want one. `--dry-run` polls
-and parses without writing anything, useful for checking a new agency file's URLs are
-reachable before committing to a real recording. `--out` overrides the source's configured
-archive destination (local path or `s3://bucket/prefix`).
+For weeks of recording, run it under systemd or another supervisor. Useful flags:
+`--duration` (seconds), `--feeds vp,tu`, and `--out` (a local path or `s3://bucket/prefix`).
 
-`stoptimes record start --source myagency --sources-dir ./agencies --duration 1 --dry-run`
-was run against the [quickstart](../quickstart.md)'s synthetic agency file while writing
-this page and printed:
-
-```json
-{"stopped_reason": "duration_elapsed", "stats": {"vehicle_positions": {"polls": 1, "written": 0, "skipped_unchanged": 0, "errors": 0}, "trip_updates": {"polls": 1, "written": 0, "skipped_unchanged": 0, "errors": 0}}}
-```
-
-(zero writes because the quickstart's feed URLs are deliberately unreachable placeholders —
-against a real feed, `written` counts real polled rows.)
-
-`--status-dir` is optional: if you omit it, the recorder resolves, in order, `--status-dir` →
-`STOPTIMES_STATUS_DIR` → `<STOPTIMES_HOME>/status` → `./artifacts/status` — always somewhere
-writable relative to your own environment, never a fixed deployment path. Pass it explicitly
-when you want status snapshots somewhere specific (e.g. next to `--spool-dir`, as above).
-
-## Ask "how much data do I have"
+## 3. See how much you have
 
 ```bash
 stoptimes record status --source myagency --sources-dir ./agencies \
   --spool-dir ./spool --status-dir ./status --json
 ```
 
-```json
-{
-  "source": "myagency",
-  "vehicle_positions_spool": {"rows": 0, "oldest_ts": null, "newest_ts": null, "bytes": 0},
-  "trip_updates_spool": null,
-  "last_status": {},
-  "archive_bytes": null
-}
-```
-
-(shape confirmed against the quickstart's empty spool; a running recorder fills in real row
-counts, timestamps, and the compacted archive's size.) This is the generic replacement for
-SIMOVI's old ops-only `simovi-status` script — no agency hostnames or paths baked into the
-command itself, everything comes from the flags you pass.
+It reports rows, time range and size of the spool, and the last poll.
 
 ## Compaction
 
-Spooled data needs to be compacted into the curated archive periodically —
-`stoptimes record compact` does this, but as shipped today it's still the legacy compaction
-tool's own argument shape (`--alias`, `--bucket`, `--endpoint`, `--feed
-{mbta_vp,bucr_navsat}`), which is visibly agency-specific (it doesn't take a generic
-`--source`, and its help text shows MBTA/bUCR feed names and a default `alias`/`bucket`
-pair). Treat this subcommand as a pass-through to the pre-migration compaction CLI rather
-than as a generalized `stoptimes record` command yet — see
-`docs/notes/p3-u5.md` for the specifics filed here, and `docs/PLAN.md` §8 G1 (bUCR/MBTA
-generality) for where this is meant to be finished.
+`stoptimes record compact` moves spooled data into daily archive files. It is not yet
+general: its options (`--alias`, `--bucket`, `--endpoint`, `--feed mbta_vp|bucr_navsat`)
+fit SIMOVI's storage only. Try it with `--dry-run` first.
 
-## Next
-
-Before training on what you've recorded, run [Diagnose a feed](diagnose-a-feed.md) to check
-it's actually usable.
+Next: [check the feed](diagnose-a-feed.md) before you train on it.

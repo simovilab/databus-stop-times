@@ -1,0 +1,25 @@
+# Makes the video "How a live prediction is made" (MP4, captions, transcript, poster).
+# Live predictions are shown as made for validation: the standalone publisher is parked.
+# Rebuild: node <kit>/bin/media.mjs build <repo>/docs/media how-a-live-prediction-is-made
+# Sources: docs/guides/live-features.md, packages/serve/src/stoptimes/serve/pipeline.py
+id: how-a-live-prediction-is-made
+title: How a live prediction is made
+scenes:
+  - {type: statement, section: The stop, text: Your bus is somewhere up the road., say: You are at the stop. Your bus is somewhere up the road., seconds: 5}
+  - {type: diagram, section: Position, id: live-check, steps: [1], title: A position arrives, say: The bus reports where it is., seconds: 4.5}
+  - {type: diagram, section: Match, id: live-check, steps: [2], title: Find it on the route, say: StopTimes finds it on its route. Now it knows which stops are ahead., seconds: 7}
+  - {type: diagram, section: Features, id: live-check, steps: [3], title: Work out what is going on, say: It looks at the bus's recent positions too., seconds: 5}
+  - type: points
+    section: Features
+    title: What it asks
+    points: [How late is the bus now?, How late was it at the last stop?, How long does this stretch usually take?]
+    say: How late is it now? How long does the road ahead usually take?
+    seconds: 8
+  - {type: diagram, section: Predict, id: live-check, steps: [4], title: Predict, say: The model gives a time for each stop ahead., seconds: 5}
+  - type: statement
+    section: Predict
+    text: No fresh position, no prediction.
+    say: If the last position is too old, it says nothing.
+    seconds: 5
+  - {type: diagram, section: Check, id: live-check, steps: [5], title: Check, say: "Today these times are used to test models, against the real arrivals.", seconds: 7}
+  - {type: end, title: Follow the bus, subtitle: "Guide: live features", link: "{{repo}}", say: Read the live features guide to train your own., seconds: 4.5}

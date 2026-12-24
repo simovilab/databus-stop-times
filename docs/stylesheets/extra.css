@@ -1,0 +1,32 @@
+/* Brand green #6cc067. Text and links use darker shades for 4.5:1 contrast. */
+:root,
+[data-md-color-primary=custom][data-md-color-accent=custom] {
+  --md-primary-fg-color: #2e7030;
+  --md-primary-fg-color--light: #6cc067;
+  --md-primary-fg-color--dark: #235725;
+  --md-primary-bg-color: #ffffff;
+  --md-accent-fg-color: #235725;
+  --md-accent-fg-color--transparent: #6cc06726;
+}
+
+[data-md-color-scheme=default] {
+  --md-typeset-a-color: #2e7030;
+}
+
+[data-md-color-scheme=slate][data-md-color-primary=custom] {
+  --md-typeset-a-color: #6cc067;
+  --md-accent-fg-color: #8fd48b;
+}
+
+.md-typeset {
+  line-height: 1.65;
+}
+
+.md-grid {
+  max-width: 70rem;
+}
+
+/* Diagrams have a natural width; centre the narrow ones. */
+.md-typeset p:has(> img[src*="assets/media/diagrams/"]) {
+  text-align: center;
+}

@@ -47,7 +47,7 @@ Sources: `gtfs-eta@feat/lstm-segment-model (c3e3dff)`, `etaval@feat/ops-console-
 | `tests/test_spatial.py` | `packages/core/tests/test_polyline.py` | |
 | `tests/` (rest) | `packages/val/tests/` | |
 | `web/` | `web/` | |
-| `plans/` | `docs/val/plans/` | |
+| `plans/` | [Historical etaval plan](history/etaval-plan.md) | Reference only |
 | `README.md` | `packages/val/README.md` | |
 | `pyproject.toml`, `.gitignore` | `legacy/etaval/` | reference only |
 

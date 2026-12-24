@@ -1,0 +1,35 @@
+# Settings and shared facts for the StopTimes diagrams, infographics, deck and videos.
+# Rebuild with simovi-media-kit (see README.md in this folder):
+#   node <kit>/bin/media.mjs build <repo>/docs/media
+name: StopTimes
+out: ../assets/media
+voice: none
+vars:
+  # docs/guides/live-features.md (accuracy results: study, date, held-out days)
+  study: November 2026 MBTA study
+  held_days: 14
+  mae_live: 95.5 s
+  mae_agency: 118.1 s
+  mae_nolive: 211.8 s
+  live_features: 19
+  # docs/guides/live-features.md ("7 days already beat MBTA")
+  enough_days: 7
+  # packages/train (--arrival-radius-m default), docs/guides/live-features.md
+  radius: 30 m
+  # packages/val/src/stoptimes/val/scoring/metrics.py (horizon buckets of val report)
+  h1: under 2 min
+  h2: 2 to 5 min
+  h3: 5 to 10 min
+  h4: over 10 min
+  # made-up example of one scored prediction; the sign is from
+  # packages/core/src/stoptimes/core/domain/models.py (error = predicted - real)
+  ex_made: "8:00:00"
+  ex_said: "8:06:30"
+  ex_real: "8:05:45"
+  ex_error: "+45 s"
+  ex_ahead: 5 min 45 s
+  # mkdocs.yml (repo_url)
+  repo: github.com/simovilab/databus-stop-times
+theme:
+  light: {line: "#3a8f3f"}
+  dark: {line: "#6cc067"}

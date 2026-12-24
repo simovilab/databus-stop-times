@@ -1,32 +1,30 @@
-# Guide: validate a custom model
+# Score your own model
 
-The validator can score any Python model next to the toolkit's models and the agency's own
-predictions. The model does not need to be a StopTimes artifact: it is one folder on the
-machine that runs the validator.
+Put any Python model in a folder, and the validator scores it next to the toolkit's models
+and the agency's predictions.
 
 !!! warning "Only add models you trust"
-    The model's code runs inside the validator, or inside Studio when Studio is hosted, with
-    the same rights. There is no sandbox. Studio has no upload for custom models: someone with
-    access to the server puts the folder there.
+    The model's code runs inside the validator, or inside a hosted Studio, with the same
+    rights. There is no sandbox. Studio has no upload: someone with server access adds the
+    folder.
 
-## The folder
+## 1. Make the folder
 
 ```text
 $STOPTIMES_HOME/custom-models/
   my-model/
     predictor.py      required
     model.yaml        optional description
-    weights.ubj       anything else the model needs
+    weights.ubj       any other files the model needs
 ```
 
-The folder name becomes the predictor id, here `custom:my-model`. Names use letters, digits,
-`.`, `_` and `-`, up to 64 characters. Set `STOPTIMES_CUSTOM_MODELS` to keep the folders
-somewhere else. Without that or `STOPTIMES_HOME`, they are read from
-`./artifacts/custom-models`.
+The folder name gives the predictor ID, here `custom:my-model` (letters, digits, `.`, `_`
+and `-`, up to 64 characters). `STOPTIMES_CUSTOM_MODELS` sets another location. Without it
+or `STOPTIMES_HOME`, folders are read from `./artifacts/custom-models`.
 
-## `predictor.py`
+## 2. Write `predictor.py`
 
-It defines `build()`, which returns an object with `predict`:
+It must define `build()`, returning an object with `predict`:
 
 ```python
 from pathlib import Path
@@ -59,16 +57,14 @@ def build():
     return MyModel()
 ```
 
-- `trip_updates` is always `None`. The agency's predictions are the baseline to beat, so a
-  custom model never sees them.
-- Read the model's own files relative to `__file__`.
-- The model can import other `.py` files in its folder. Import them at the top of the file or
-  inside `build()`, not inside `predict`: they are importable only while the model loads, so
-  that two models can both have a `features.py`.
-- Packages must already be installed where the validator runs. The Studio image has the
-  toolkit's own dependencies, such as numpy, pandas, scikit-learn and xgboost.
+- `trip_updates` is always `None`: a model never sees the predictions it competes with.
+- Open the model's files relative to `__file__`.
+- Import your other `.py` files at the top of the file or in `build()`, not in `predict`.
+- Packages must already be installed where the validator runs.
 
-## `model.yaml`
+## 3. Describe it (optional)
+
+`model.yaml` only informs readers. Nothing in it is checked or enforced.
 
 ```yaml
 description: Segment medians corrected by XGBoost
@@ -79,28 +75,16 @@ training_data:
   last_day: 2026-12-15
 ```
 
-All of it is optional and only informs people. It is not checked: `routes` does not filter
-anything, and a run on days inside the training range is not blocked.
-
-## Run it
-
-In Studio, open **Validate**: every folder is listed as `custom:<name>`. The list is read on
-each request, so a new folder needs no restart. From the CLI:
+## 4. Run it
 
 ```bash
 stoptimes val run --source mbta --route 1 --duration 30m \
   --predictor custom:my-model --predictor gtfsrt
 ```
 
-`val replay`, `val backtest` and Studio's `val.replay` job accept the same id.
+`val replay` and `val walk-forward` take the same ID. In Studio, **Validate** lists every
+folder; new ones appear without a restart.
 
-## What a run records
-
-- **Failures.** A model that cannot load, or that fails while predicting, does not stop the
-  run. The other predictors are scored as usual, and the run page says how many predictions
-  failed and the first reason.
-- **Fingerprint.** The run's provenance keeps a SHA-256 of the folder, so you can tell
-  whether two runs used the same files.
-
-The model is loaded again for every run, and stays in memory for that run. Leave room for it:
-a model with 60 to 80 MB of files can take 200 MB or more.
+If the model fails to load or predict, the run continues and reports how many predictions
+failed and why. Each run stores a SHA-256 of the folder, so you can tell whether two runs
+used the same files. The model is loaded once per run and stays in memory.

@@ -1,0 +1,33 @@
+# Makes the infographic "How StopTimes works" (PDF and PNG): from recorded positions
+# to a scored prediction. Shared facts are in ../media.yaml.
+# Rebuild: node <kit>/bin/media.mjs build <repo>/docs/media how-stoptimes-works
+# Sources: docs/index.md, docs/concepts/data.md, docs/concepts/models.md,
+# docs/guides/live-features.md
+id: how-stoptimes-works
+title: How StopTimes works
+subtitle: From recorded bus positions to a scored arrival prediction
+alt: StopTimes records bus positions, works out real arrivals, trains a model on them and scores its predictions against what happened.
+blocks:
+  - {type: statement, text: A rider at the stop wants to know when the bus will come.}
+  - {type: diagram, id: pipeline, steps: []}
+  - type: steps
+    title: Five steps
+    items:
+      - {title: Record, text: "Poll the GTFS-Realtime feed and keep every vehicle position."}
+      - {title: Find the arrivals, text: "Match positions to the schedule to see when each bus really reached each stop."}
+      - {title: Build the frame, text: "Make a training table with one row per position and upcoming stop."}
+      - {title: Train, text: "Fit a model. The result is an artifact that carries its scores."}
+      - {title: Score, text: "Compare predictions with real arrivals, on days the model did not train on."}
+  - type: facts
+    title: What you need
+    items:
+      - {label: Schedule, value: A GTFS zip with shapes}
+      - {label: Positions, value: VehiclePositions with matching trip IDs}
+      - {label: TripUpdates, value: "Optional, only for comparison"}
+  - type: number
+    title: Average error on held-out days
+    figures:
+      - {value: "{{mae_live}}", label: StopTimes model with live features}
+      - {value: "{{mae_agency}}", label: "MBTA's own predictions"}
+      - {value: "{{mae_nolive}}", label: best model without live features}
+    source: "{{study}}, {{held_days}} held-out days. Lower is better."

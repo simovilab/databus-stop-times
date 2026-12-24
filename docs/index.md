@@ -1,54 +1,56 @@
-# stoptimes
+# StopTimes
 
-**stoptimes** is a toolkit for arrival-time prediction on GTFS data: record GTFS-Realtime
-feeds, train models on them, serve GTFS-RT TripUpdates, and validate any prediction
-source against what actually happened.
+StopTimes predicts when buses arrive, using GTFS data: it records feeds, trains models, and
+checks any prediction source against what really happened.
 
-It is built to work for anyone with GTFS data — a transit agency, a researcher, a hobbyist
-with a feed URL. [SIMOVI](case-study/simovi.md) (bUCR and MBTA) is the first user, not the
-design target: nothing in the packages is agency-specific, and bUCR/MBTA live entirely as
-configuration.
+You need a GTFS zip and a GTFS-Realtime VehiclePositions feed with trip IDs that match it.
 
-## Where to start
+New here? [Watch and share](watch.md) has short videos, two infographics and a slide deck.
 
-- **New here?** [Quickstart](quickstart.md) takes a GTFS zip and a realtime feed to a scored
-  prediction using only copy-pasteable commands, end to end.
-- **Want the mental model first?** [Concepts](concepts/observations.md) explains the handful
-  of ideas (observations, arrivals, the training frame, artifacts, selection, horizons,
-  baselines) that everything else is built from.
-- **Have a specific job?** The [guides](guides/record-a-feed.md) are organized by what you're
-  trying to do: record a feed, diagnose it, train a model, serve predictions, or validate any
-  feed. For an end-to-end live check of the bUCR model on a local databus, see
-  [Live-test the bUCR model](guides/bucr-live-test.md). To run Studio for a team behind
-  a reverse proxy, see [Host Studio](guides/host-studio.md). For the app itself, start at [Studio](studio/index.md).
-- **Need exact flags?** The [CLI reference](reference/cli.md) is generated from the `stoptimes`
-  command itself, so it can't drift from what `--help` prints.
-- **Wiring it into your own system?** [Contracts](contracts-overview.md) explains the frozen interfaces
-  (`stoptimes.core.contracts`) that let you plug in a model, a pipeline stage, or a data
-  source without forking anything, and links to the full spec.
+## How it works
 
-## The parts
+![Bus positions are recorded, arrival times are found where each path meets a stop, a model predicts the next arrivals and it is scored against what happened.](assets/media/diagrams/pipeline-light.svg#only-light)
+![Bus positions are recorded, arrival times are found where each path meets a stop, a model predicts the next arrivals and it is scored against what happened.](assets/media/diagrams/pipeline-dark.svg#only-dark)
 
-| Part | What it gets you | Package |
-|---|---|---|
-| Data | Load GTFS static + realtime data in common forms; inspect coverage | `stoptimes-core` |
-| Record | Archive a live GTFS-RT feed, compacted, local or S3 | `stoptimes-record` |
-| Diagnose | A feed-quality report before you invest in training | `stoptimes-core` |
-| Train | Describe an experiment in one file; get a versioned artifact + model card | `stoptimes-train`, `stoptimes-models` |
-| Serve | A prediction library, plus a standalone publisher for agencies without one — see [What "serving" means](concepts/selection-policy.md#two-things-called-serving) | `stoptimes-serve` |
-| Validate | Score any TripUpdates source against what actually happened | `stoptimes-val` |
-| Studio | A web and terminal app over all of the above: data, training, models, validation, jobs | `stoptimes-studio` |
+1. **Record.** Poll the feed and keep every vehicle position.
+2. **Derive arrivals.** Match positions to the schedule to find when each bus really reached
+   each stop.
+3. **Train.** Build a training table (the *frame*) and fit a model. The result is an
+   *artifact* with its scores.
+4. **Validate.** Score any predictor against the real arrivals: your model, a baseline, or
+   the agency's own TripUpdates.
 
-`stoptimes` isn't on PyPI yet (that's Phase 5) — for now, install it from a clone with
-[uv](https://docs.astral.sh/uv/): `uv pip install './packages/cli[core,record,train,serve,val]'`.
-Install only what you need: `'./packages/cli[serve]'` never pulls training dependencies. See
-the [quickstart's install section](quickstart.md#install) for the full recipe. One command
-ties it together: `stoptimes {data,record,train,models,serve,val,diagnose,studio}`.
+[Studio](studio/index.md) is a web and terminal app over the same steps.
+
+## Start here
+
+| You want to | Go to |
+|---|---|
+| Try it on your laptop, without a real feed | [Quickstart](quickstart.md) |
+| Understand the terms | [From feed to frame](concepts/data.md), [Models and scores](concepts/models.md) |
+| Keep a feed | [Record a feed](guides/record-a-feed.md), [Check a feed](guides/diagnose-a-feed.md) |
+| Train a model | [Train a model](guides/train-a-model.md), [Live features](guides/live-features.md) |
+| Measure accuracy | [Validate a feed](guides/validate-a-feed.md), [Score your own model](guides/custom-models.md) |
+| Use a web app | [Studio](studio/index.md) |
+| Look up a flag | [CLI reference](reference/cli.md) |
+| Plug in your own code | [Contracts](contracts-overview.md) |
+
+## Packages
+
+| Package | What it does |
+|---|---|
+| `stoptimes-core` | Reads GTFS and GTFS-Realtime, derives arrivals, checks feeds, defines the contracts |
+| `stoptimes-record` | Archives a live feed to local disk or S3 |
+| `stoptimes-models` | Model families and the model registry |
+| `stoptimes-train` | Builds frames, trains and scores models |
+| `stoptimes-serve` | Loads a model and makes predictions |
+| `stoptimes-val` | Scores predictors against real arrivals |
+| `stoptimes-studio` | Studio's API and terminal UI |
+| `stoptimes` | The command that ties them together |
 
 ## Status
 
-The toolkit (record, diagnose, build datasets, train, validate, registry) is built, and
-Studio has all five planned phases. Serving is parked: the prediction core stays because
-training and validation use it, and the standalone publisher is frozen. See
-[Project status](STATUS.md) for the details. The [CLI reference](reference/cli.md) is
-generated from the commands' own help text.
+Recording, training, validation and Studio are built. **Serving is parked:** training and
+validation use its prediction code, but the standalone publisher and the databus
+integration are not being developed. StopTimes is not on PyPI; install it from a clone.
+See [Project status](STATUS.md).

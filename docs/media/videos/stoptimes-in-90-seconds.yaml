@@ -1,0 +1,46 @@
+# Makes the video "StopTimes in 90 seconds" (MP4, captions, transcript, poster):
+# the whole system. Narration is the captions; shared facts are in ../media.yaml.
+# Rebuild: node <kit>/bin/media.mjs build <repo>/docs/media stoptimes-in-90-seconds
+# Sources: docs/index.md, docs/concepts, docs/guides/live-features.md, docs/studio/index.md
+id: stoptimes-in-90-seconds
+title: StopTimes in 90 seconds
+scenes:
+  - {type: statement, section: The stop, text: When will my bus get here?, say: You are waiting at the stop. When will your bus get here?, seconds: 5}
+  - type: compare
+    section: The stop
+    title: Plan and street
+    left: {title: Timetable, points: ["Written in advance", "Cannot see today"]}
+    right: {title: The bus now, points: ["May be running late", "Reports where it is"]}
+    say: The timetable is only a plan. The bus may be late.
+    seconds: 6
+  - {type: title, title: StopTimes, subtitle: Arrival times from GTFS data, say: "StopTimes predicts arrival times, and checks them.", seconds: 4.5}
+  - {type: diagram, section: Record, id: pipeline, steps: [1], title: Record, say: Buses report where they are. StopTimes keeps every report., seconds: 6}
+  - {type: diagram, section: Arrivals, id: pipeline, steps: [2], title: Find the arrivals, say: With the schedule it works out when each bus really reached each stop., seconds: 7}
+  - {type: diagram, section: Train, id: pipeline, steps: [3], title: Train a model, say: Those past arrivals become a table. A model learns from it., seconds: 7}
+  - type: points
+    section: Train
+    title: What a live model sees
+    points: [How late the bus is now, "How late it was at its last stop", Usual times for the road ahead]
+    say: It can see how late the bus is now, and how long the road ahead usually takes.
+    seconds: 8
+  - {type: diagram, section: Score, id: pipeline, steps: [4], title: Check it, say: Then it is tested on days it has not seen., seconds: 5}
+  - type: timeline
+    section: Score
+    title: One prediction, as an example
+    items:
+      - {when: "{{ex_made}}", label: Predicted, note: "Arrival at {{ex_said}}"}
+      - {when: "{{ex_real}}", label: Bus arrives, note: Real arrival}
+      - {when: "{{ex_error}}", label: Error, note: Predicted minus real}
+    say: A prediction is compared with the real arrival. The gap in seconds is the error.
+    seconds: 8
+  - type: number
+    section: Results
+    title: Average error, lower is better
+    figures:
+      - {value: "{{mae_live}}", label: StopTimes live model}
+      - {value: "{{mae_agency}}", label: "MBTA's own predictions"}
+    source: "{{study}}, {{held_days}} held-out days"
+    say: In a study of Boston buses, the live model beat the agency.
+    seconds: 9
+  - {type: diagram, section: Studio, id: studio, steps: [], title: Studio, say: "Studio puts these steps in a web app and a terminal app.", seconds: 7}
+  - {type: end, title: Measure it on your own feed, subtitle: Read the quickstart, link: "{{repo}}", say: Try it on your own feed. Start with the quickstart., seconds: 6}

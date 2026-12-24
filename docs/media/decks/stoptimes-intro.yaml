@@ -1,0 +1,94 @@
+# Makes the slide deck "StopTimes in brief" (HTML and PDF), with speaker notes,
+# for a new student or a transit agency. Shared facts are in ../media.yaml.
+# Rebuild: node <kit>/bin/media.mjs build <repo>/docs/media stoptimes-intro
+# Sources: docs/index.md, docs/concepts, docs/guides/live-features.md,
+# docs/guides/validate-a-feed.md, docs/studio/index.md, docs/quickstart.md
+id: stoptimes-intro
+title: StopTimes in brief
+slides:
+  - type: title
+    title: When will the bus come?
+    subtitle: StopTimes predicts arrival times from GTFS data, and checks them
+    notes: Start with the rider. Ask who has waited at a stop without knowing how long it would take.
+  - type: compare
+    section: Problem
+    title: The timetable is a plan
+    left: {title: The timetable says, points: ["The bus is due at a fixed time.", "It was written before today."]}
+    right: {title: The street says, points: ["The bus may be six minutes late.", "Only its position shows that."]}
+    notes: The gap between the plan and the street is the problem. A prediction has to follow the bus.
+  - type: points
+    section: Problem
+    title: What StopTimes does
+    points:
+      - Records a live feed of bus positions.
+      - Trains models that predict arrival times.
+      - Scores any prediction source against what really happened.
+    notes: "It works from standard GTFS. You need a GTFS zip and a VehiclePositions feed whose trip IDs match it."
+  - type: diagram
+    section: Pipeline
+    title: From a feed to a score
+    id: pipeline
+    notes: Reveal one step at a time. Record, then arrivals, then training, then validation.
+  - type: points
+    section: Truth
+    title: Where the truth comes from
+    points:
+      - An arrival is worked out from the recorded positions and the schedule.
+      - The same arrivals teach the model and judge it.
+      - A published TripUpdate is a prediction, never the truth.
+    notes: "This matters for trust. If we used the agency's predictions as truth, we could only copy them."
+  - type: compare
+    section: Model
+    title: What a model knows
+    left: {title: Without live features, points: [Distance to the stop, Stops ahead, Time of day]}
+    right: {title: With live features, points: ["How late the bus is now", "How late it was at the last stop it passed", "Usual times for the road ahead"]}
+    notes: "The full live model in the study has {{live_features}} features. It never takes the agency's TripUpdates as input."
+  - type: timeline
+    section: Score
+    title: One prediction, scored
+    items:
+      - {when: "{{ex_made}}", label: Predicted, note: "Arrival at {{ex_said}}"}
+      - {when: "{{ex_real}}", label: Bus arrives, note: Seen in the positions}
+      - {when: "{{ex_error}}", label: Error, note: Predicted minus real}
+    notes: "These times are a made-up example. The report averages many errors, and groups them by how far ahead the prediction was made."
+  - type: number
+    section: Score
+    title: Average error, lower is better
+    figures:
+      - {value: "{{mae_live}}", label: StopTimes live model}
+      - {value: "{{mae_agency}}", label: "MBTA's TripUpdates"}
+      - {value: "{{mae_nolive}}", label: without live features}
+    source: "{{study}}, {{held_days}} held-out days"
+    notes: "These are results for one agency in one study. Another agency needs its own measurement. In the study, {{enough_days}} days of recordings already beat MBTA."
+  - type: diagram
+    section: Studio
+    title: Studio, the same steps on screen
+    id: studio
+    steps: []
+    notes: "Studio is a web app and a terminal app. You manage data, train, compare models and validate. Long actions are ordinary stoptimes commands, so you can repeat them by hand."
+  - type: code
+    section: Try it
+    title: Start Studio from a clone
+    code: |
+      git clone https://github.com/simovilab/databus-stop-times stoptimes
+      cd stoptimes
+      uv sync --group dev
+      uv run --no-sync stoptimes studio api
+      # second terminal
+      cd web && pnpm install && pnpm dev
+    highlight: [4]
+    notes: "The newest code may not be on main yet; the project status page names the branch. The quickstart builds a model from a tiny made-up feed, with no network."
+  - type: points
+    section: Read more
+    title: Where to read more
+    points:
+      - "Quickstart: a model and a score on your laptop."
+      - "Concepts: from feed to frame, and models and scores."
+      - "Guides: record, train, use live features and validate."
+      - "Project status: what works and what does not."
+    notes: "Say that the standalone publishing service is parked. Live predictions are made today to validate models."
+  - type: end
+    title: Measure before you trust
+    subtitle: The code and documentation
+    link: "{{repo}}"
+    notes: Close with the question of which agency feed the listener would like to measure.

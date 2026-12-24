@@ -1,0 +1,56 @@
+# What: how one prediction is scored.
+# Used in: guides/validate-a-feed.md, infographic how-we-score, video how-a-prediction-is-scored.
+# Rebuild: node <kit>/bin/media.mjs build <repo>/docs/media validation
+# Sources: packages/val/src/stoptimes/val (predictors, groundtruth, scoring/metrics.py horizons),
+#   error = predicted - real: packages/core/src/stoptimes/core/domain/models.py.
+#   Times are the made-up example in media.yaml.
+id: validation
+title: How a prediction is scored
+alt: Predictions and detected arrivals are compared, and the error in seconds goes into the report.
+layout: panels
+columns: 2
+flow: true
+note: "The example: predicted {{ex_said}}, arrived {{ex_real}}, so the error is {{ex_error}}. The report bars are example numbers."
+panels:
+  - id: predicted
+    title: A predictor says when
+    text: "At {{ex_made}} it says the bus arrives at {{ex_said}}."
+    graphic:
+      kind: time-distance
+      stops: [A, B, C, D]
+      path: [[0.035, 0], [0.15, 0.29], [0.24, 0.62], [0.35, 1], [0.42, 1]]
+      now: 0.42
+      predicted: [[0.42, 1], [0.66, 2], [0.9, 3]]
+  - id: real
+    title: The bus answers
+    text: Its positions show when it really arrived.
+    graphic:
+      kind: time-distance
+      stops: [A, B, C, D]
+      path: [[0.035, 0], [0.15, 0.29], [0.24, 0.62], [0.35, 1], [0.42, 1], [0.55, 2], [0.62, 2], [0.8, 3]]
+      arrivals: true
+  - id: compare
+    title: Compare
+    text: Predicted minus real, in seconds.
+    graphic:
+      kind: time-distance
+      stops: [A, B, C, D]
+      path: [[0.035, 0], [0.15, 0.29], [0.24, 0.62], [0.35, 1], [0.42, 1], [0.55, 2], [0.62, 2], [0.8, 3]]
+      predicted: [[0.42, 1], [0.66, 2], [0.9, 3]]
+      error: {stop: 3, predicted: 0.9, real: 0.8, label: "{{ex_error}}"}
+      arrivals: true
+  - id: report
+    title: Report
+    text: Mean absolute error for each range of how far ahead. Bias is reported too.
+    graphic:
+      kind: bars
+      unit: s
+      bars:
+        - {label: "{{h1}}", value: 30}
+        - {label: "{{h2}}", value: 65}
+        - {label: "{{h3}}", value: 110}
+        - {label: "{{h4}}", value: 190}
+steps:
+  - {show: [predicted], focus: [predicted]}
+  - {show: [real], focus: [real]}
+  - {show: [compare, report], focus: [compare]}

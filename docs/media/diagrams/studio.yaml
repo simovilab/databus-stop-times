@@ -1,0 +1,25 @@
+# What: Studio and its jobs.
+# Used in: studio/index.md, deck, video.
+# Rebuild: node <kit>/bin/media.mjs build <repo>/docs/media studio
+# Sources: packages/studio/src/stoptimes/studio, docs/studio/jobs.md
+id: studio
+title: Studio and its jobs
+alt: The web app and terminal UI call the Studio API, which runs long actions as stoptimes jobs.
+layout: system
+items:
+  - {id: web, at: [0, 0], wide: [0, 0], icon: globe, title: Web app, tech: in the browser,
+     lines: ["Data, training, validation"]}
+  - {id: tui, at: [2, 0], wide: [0, 1], icon: terminal, title: Terminal UI, tech: in a terminal,
+     lines: [The same actions]}
+  - {id: api, at: [1, 1], wide: [1, 0], icon: grid, title: Studio API, tech: local or hosted,
+     lines: [Both apps talk only to it]}
+  - {id: job, at: [0, 2], wide: [2, 0], icon: cpu, title: Job, tech: a stoptimes command,
+     code: [stoptimes train, stoptimes val run]}
+  - {id: files, at: [2, 2], wide: [3, 0], icon: db, tone: blue, title: Files, tech: on the server,
+     lines: [Recordings and frames, Models]}
+links:
+  - {from: web, to: api, style: main, route: hv, wide_route: h}
+  - {from: tui, to: api, route: hv}
+  - {from: api, to: job, label: starts, style: main, route: hv, wide_route: h}
+  - {from: job, to: files, style: main, wide_route: h}
+  - {from: api, to: files, label: reads, route: hv, wide_route: below}
