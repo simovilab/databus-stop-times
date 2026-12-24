@@ -2,7 +2,7 @@
 
 Stoptimes Studio: one API behind the web app (`web/`) and the terminal UI, over data,
 training, models, validation and jobs. Design: [docs/UI_DESIGN.md](../../docs/UI_DESIGN.md);
-progress: [docs/STATUS.md](../../docs/STATUS.md). Nothing may depend on this package. It
+progress: [project status](../../docs/content/7.project/1.status.md). Nothing may depend on this package. It
 composes the others, like `stoptimes` (the CLI).
 
 ## Modules

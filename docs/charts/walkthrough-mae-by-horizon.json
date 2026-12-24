@@ -1,0 +1,17 @@
+{
+  "title": "Error by time to arrival",
+  "description": "MAE of the walkthrough's model on its 7 validation days, by time to arrival.",
+  "unit": "s",
+  "category": "Time to arrival (min)",
+  "series": [{ "key": "mae", "label": "MAE" }],
+  "rows": [
+    { "label": "0-2", "mae": 29 },
+    { "label": "2-5", "mae": 49 },
+    { "label": "5-10", "mae": 73 },
+    { "label": "10-20", "mae": 113 },
+    { "label": "20-30", "mae": 171 },
+    { "label": "30+", "mae": 309 }
+  ],
+  "note": "Time to arrival in minutes.",
+  "source": { "label": "Studio walkthrough", "href": "/studio/walkthrough" }
+}

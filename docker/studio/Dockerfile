@@ -1,7 +1,7 @@
 # Studio: the API and the built web app in one image (docs/UI_DESIGN.md §7a, phase 5).
 # Build from the repository root:
 #   docker build -f docker/studio/Dockerfile -t stoptimes-studio .
-# Notes: docs/guides/host-studio.md
+# Notes: docs/content/5.studio/9.host-studio.md
 
 # ── 1. web app: nuxt generate -> static files ────────────────────────────────
 FROM node:22-slim AS web

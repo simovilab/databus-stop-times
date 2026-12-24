@@ -1,0 +1,15 @@
+{
+  "title": "Reference error by horizon",
+  "description": "bUCR cross-validation: model and timetable error grow with the horizon.",
+  "unit": "s",
+  "category": "Horizon",
+  "series": [{ "key": "model", "label": "Model" }, { "key": "timetable", "label": "Timetable" }],
+  "rows": [
+    { "label": "< 2 min", "model": 19, "modelText": "~19 s", "timetable": 44, "timetableText": "~44 s" },
+    { "label": "2-5 min", "model": 37, "modelText": "~37 s", "timetable": 78, "timetableText": "~78 s" },
+    { "label": "5-10 min", "model": 56, "modelText": "~56 s", "timetable": 116, "timetableText": "~116 s" },
+    { "label": "10-20 min", "model": 83, "modelText": "~83 s", "timetable": 130, "timetableText": "~130 s" }
+  ],
+  "note": "Values are approximate. At 20+ minutes, not drawn, the model is at about 200-{{ bucr_over20 }} and the timetable at about 300 s.",
+  "source": { "label": "bUCR live test", "href": "/guides/bucr-live-test" }
+}

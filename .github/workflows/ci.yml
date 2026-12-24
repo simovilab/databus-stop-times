@@ -91,3 +91,34 @@ jobs:
 
       - name: Bundle budget
         run: pnpm check:bundle
+
+  docs:
+    name: docs (typecheck, generate, check)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: docs
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: docs/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: docs/pnpm-lock.yaml
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Generate static site
+        run: pnpm generate
+
+      - name: Check links, old URLs and shared facts
+        run: pnpm check

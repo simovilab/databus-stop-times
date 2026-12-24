@@ -1,0 +1,43 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.273
+The sign at your stop said six minutes.
+
+00:00:03.273 --> 00:00:04.500
+Was it right?
+
+00:00:04.500 --> 00:00:09.000
+A predictor says when the bus will arrive.
+
+00:00:09.000 --> 00:00:14.000
+The bus positions show when it really arrived.
+
+00:00:14.000 --> 00:00:18.286
+Subtract the real time from the predicted time.
+
+00:00:18.286 --> 00:00:21.500
+That is the error, in seconds.
+
+00:00:21.500 --> 00:00:25.808
+Above zero, the bus came sooner than predicted.
+
+00:00:25.808 --> 00:00:28.500
+Below zero, it came later.
+
+00:00:28.500 --> 00:00:31.208
+Guessing far ahead is harder.
+
+00:00:31.208 --> 00:00:35.000
+So errors are grouped by time left.
+
+00:00:35.000 --> 00:00:37.500
+A number alone says little.
+
+00:00:37.500 --> 00:00:42.500
+So compare it with the timetable, and with the agency.
+
+00:00:42.500 --> 00:00:48.500
+Here is one result, from a study of Boston buses.
+
+00:00:48.500 --> 00:00:52.500
+Measure before you trust a prediction.

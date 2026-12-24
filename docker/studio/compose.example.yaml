@@ -1,4 +1,4 @@
-# Example: Studio behind a reverse proxy (docs/guides/host-studio.md).
+# Example: Studio behind a reverse proxy (docs/content/5.studio/9.host-studio.md).
 # Copy next to a tokens file, then: docker compose -f compose.example.yaml up -d
 services:
   studio:

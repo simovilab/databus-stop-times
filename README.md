@@ -1,58 +1,69 @@
 <img width="250" alt="databus" src="https://github.com/user-attachments/assets/b2ad45ac-83e5-44cf-a93e-898868763530" />
 
-# Stop Times
+# StopTimes
 
-**stoptimes** is a toolkit for arrival-time prediction on GTFS data: record GTFS-Realtime
-feeds, train models on them, serve GTFS-RT TripUpdates, and validate any prediction
-source against what actually happened.
+StopTimes predicts when buses arrive, using GTFS data: it records feeds, trains models, and
+checks any prediction source against what really happened.
 
-> **Status: under construction** (Phase 3 of [docs/PLAN.md](docs/PLAN.md)). The code
-> from SIMOVI's `gtfs-eta` and `etaval` repositories has been migrated here with its
-> full history; see [docs/MIGRATION_MAP.md](docs/MIGRATION_MAP.md).
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/public/media/diagrams/pipeline-dark.svg">
+  <img alt="A realtime feed is recorded, arrivals are derived, a model is trained and validation scores it against the arrivals." src="docs/public/media/diagrams/pipeline-light.svg">
+</picture>
 
-**Docs:** the [documentation site](docs/index.md) has a full quickstart ("I have a GTFS
-zip and a realtime URL"), concept explanations, per-task guides, a generated CLI
-reference, and the SIMOVI (bUCR/MBTA) case study. Build it locally with:
+Recording, training, validation and Studio (a web and terminal app) are built. **Serving is
+parked.** See [project status](docs/content/7.project/1.status.md).
+
+## Install and run
+
+You need [uv](https://docs.astral.sh/uv/). StopTimes is not on PyPI.
 
 ```bash
-uv run --group docs zensical build --strict
-uv run --group docs zensical serve
+git clone https://github.com/simovilab/databus-stop-times stoptimes && cd stoptimes
+uv venv --python 3.12 .venv
+source .venv/bin/activate
+uv pip install './packages/cli[core,record,train,serve,val]'
+stoptimes --help
 ```
 
-Two things get called "serving" in this project, and they're different: `stoptimes.serve`
-is a **prediction library** (load a model, compute its inputs, produce stop time updates)
-that any caller with its own feed builder — like SIMOVI's `databus` — calls directly, and
-`stoptimes serve` is a **standalone publisher** for an agency without one, and for watching
-your own model work end to end. Neither one is a solution to the operations problem of
-running a public realtime feed at scale. See the docs' [selection policy
-page](docs/concepts/selection-policy.md#two-things-called-serving) for the full picture.
+Then follow the [quickstart](docs/content/1.quickstart.md): a test feed to a scored prediction, with
+no network.
 
-## Layout
-
-| Package | What it does |
-|---|---|
-| `packages/core` | GTFS static + realtime readers, domain models, map-matching, features, contracts |
-| `packages/models` | Model families and the model registry |
-| `packages/train` | Datasets, feature engineering, training, offline evaluation |
-| `packages/serve` | Inference and TripUpdates publishing |
-| `packages/record` | Archiving live GTFS-RT feeds |
-| `packages/val` | Validation (formerly etaval): API, TUI, scoring and statistics |
-| `packages/studio` | Studio: one API and terminal UI over data, training, models and validation |
-| `packages/cli` | The `stoptimes` command |
-| `web/` | The Studio web app (Nuxt 4), including the validation pages |
-
-## Studio
-
-Studio is the web and terminal app over the toolkit: Overview, Data, Train, Models,
-Validate and Jobs. Start the API, then the web app (see [web/README.md](web/README.md)):
+Studio, from a development checkout (see [web/README.md](web/README.md)):
 
 ```bash
+uv sync --group dev
 uv run --no-sync stoptimes studio api      # http://127.0.0.1:8020
 cd web && pnpm install && pnpm dev         # http://localhost:3000
 uv run --no-sync stoptimes studio tui      # or the terminal UI
 ```
 
-Where the project stands: [docs/STATUS.md](docs/STATUS.md).
+## Documentation
+
+- [Home](docs/content/index.md) and [quickstart](docs/content/1.quickstart.md)
+- [From feed to frame](docs/content/3.concepts/1.data.md) and [models and scores](docs/content/3.concepts/2.models.md)
+- [Studio](docs/content/5.studio/1.index.md)
+- [CLI reference](docs/content/6.reference/1.cli.md) and [contracts](docs/content/6.reference/2.contracts.md)
+- [databus integration design](docs/DATABUS_INTEGRATION.md) and [project papers](docs/content/7.project/3.papers.md)
+
+Build the site (see [docs/README.md](docs/README.md)):
+
+```bash
+cd docs && pnpm install && pnpm generate && pnpm check
+```
+
+## Layout
+
+| Path | What it holds |
+|---|---|
+| `packages/core` | GTFS readers, arrivals, features, contracts |
+| `packages/models` | Model families and registry |
+| `packages/train` | Frames, training, evaluation |
+| `packages/serve` | Predictions and TripUpdates publishing |
+| `packages/record` | Feed archiving |
+| `packages/val` | Validation |
+| `packages/studio` | Studio API and terminal UI |
+| `packages/cli` | The `stoptimes` command |
+| `web/` | Studio web app (Nuxt 4) |
 
 ## Development
 
@@ -62,12 +73,10 @@ uv run stoptimes --help
 uv run --no-sync python -m pytest packages/<pkg> -q
 ```
 
-Python 3.12 is pinned for development (`.python-version`) because the LSTM's torch 2.2
-has no newer wheels.
+Python 3.12 is pinned (`.python-version`) because the LSTM's torch 2.2 has no newer wheels.
 
 **Checkout under iCloud (`~/Desktop`, `~/Documents`)?** Keep the virtualenv outside it.
-iCloud marks files hidden, Python skips hidden `.pth` files, and editable workspace
-installs then stop importing at random. One-time setup:
+iCloud hides files, Python skips hidden `.pth` files, and imports fail at random.
 
 ```bash
 uv venv --python 3.12 ~/.venvs/databus-stop-times

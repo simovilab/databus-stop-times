@@ -25,7 +25,7 @@ uv run --no-sync stoptimes data frame --live ...           # build a live-featur
 ```
 
 Also `stoptimes train ui`, `legacy-all` and `seed-baseline`; see the
-[CLI reference](../../docs/reference/cli.md).
+[CLI reference](../../docs/content/6.reference/1.cli.md).
 
 ## Tests
 

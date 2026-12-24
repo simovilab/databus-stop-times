@@ -36,5 +36,12 @@ web/.nuxt-*/
 * [0-9].py
 .venv
 
-# Built documentation (zensical build)
-/site/
+# Documentation site (docs/)
+docs/node_modules/
+docs/.nuxt/
+docs/.output/
+docs/dist
+docs/.data/
+
+# Media kit build cache
+docs/media/.cache/

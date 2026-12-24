@@ -1,0 +1,44 @@
+# Makes the infographic "How we score a prediction" (PDF and PNG).
+# Shared facts and the example times are in ../media.yaml.
+# Rebuild: node <kit>/bin/media.mjs build <repo>/docs/media how-we-score
+# Sources: docs/concepts/data.md, docs/concepts/models.md, docs/guides/validate-a-feed.md,
+# packages/core/src/stoptimes/core/domain/models.py (sign of the error, horizon)
+id: how-we-score
+title: How we score a prediction
+subtitle: What really happened is the only judge
+alt: A predicted time is compared with the real arrival; the error in seconds is grouped by how far ahead the prediction was made and compared with other predictors.
+blocks:
+  - type: timeline
+    title: One prediction, as an example
+    items:
+      - {when: "{{ex_made}}", label: Predicted, note: "Arrival at {{ex_said}}"}
+      - {when: "{{ex_real}}", label: Bus arrives, note: Seen in the positions}
+      - {when: "{{ex_error}}", label: Error, note: Predicted minus real}
+  - type: points
+    title: What counts as an arrival
+    points:
+      - It is worked out from where the bus actually was.
+      - A published TripUpdate is only a prediction, so it is never the truth.
+      - A loop can visit a stop twice, so arrivals are counted by stop order.
+  - type: compare
+    title: What the error says
+    left: {title: Above zero, points: ["The prediction was too late.", "The bus came first and a rider could miss it."]}
+    right: {title: Below zero, points: ["The prediction was too early.", "The rider waits longer than promised."]}
+  - type: facts
+    title: The numbers in a report
+    items:
+      - {label: MAE, value: "Average size of the error, in seconds"}
+      - {label: Bias, value: "Average error with its sign"}
+      - {label: Coverage, value: "Share of the moments a predictor answered"}
+  - type: points
+    title: Why it depends on how far ahead
+    points:
+      - Predicting 30 seconds ahead is much easier than 20 minutes ahead.
+      - So the report groups errors by the time left before the arrival.
+      - "The groups are {{h1}}, {{h2}}, {{h3}} and {{h4}}."
+  - type: compare
+    title: What every model is compared with
+    left: {title: The timetable, points: ["Free and already published.", "A model that cannot beat it is not worth using."]}
+    right: {title: "The agency's predictions", points: ["What riders see today.", "Scored from the recorded TripUpdates."]}
+  - {type: diagram, id: validation, steps: []}
+  - {type: statement, text: Rankings use only the moments that every predictor answered.}

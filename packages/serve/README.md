@@ -3,7 +3,7 @@
 The prediction core of the toolkit: load a model, compute its inputs from live data and
 produce stop time updates. Training and validation both use it. It also holds a standalone
 GTFS-RT publisher (`stoptimes serve`), which is **not under active development**: serving
-is parked (see [docs/STATUS.md](../../docs/STATUS.md)).
+is parked (see [project status](../../docs/content/7.project/1.status.md)).
 
 ## Modules
 

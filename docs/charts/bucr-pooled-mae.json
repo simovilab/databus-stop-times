@@ -1,0 +1,15 @@
+{
+  "title": "Cross-validation, pooled MAE",
+  "description": "bUCR: the live-feature model against the timetable and segment history; lower is better.",
+  "unit": "s",
+  "highlight": "Model",
+  "orientation": "horizontal",
+  "category": "Predictor",
+  "series": [{ "key": "mae", "label": "MAE" }],
+  "rows": [
+    { "label": "Model", "mae": "var:bucr_mae_live" },
+    { "label": "Segment history", "mae": "var:bucr_mae_history" },
+    { "label": "Timetable", "mae": "var:bucr_mae_timetable" }
+  ],
+  "source": { "label": "bUCR live test", "href": "/guides/bucr-live-test" }
+}

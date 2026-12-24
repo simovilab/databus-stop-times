@@ -1,0 +1,17 @@
+# What: the packages and what each builds on. A block rests on what it uses.
+# Used in: contracts-overview.md.
+# Rebuild: node <kit>/bin/media.mjs build <repo>/docs/media packages
+# Sources: packages/*/pyproject.toml (dependencies). serve is an optional dependency of val.
+id: packages
+title: How the packages depend on each other
+alt: Every package builds on core; record, models and val sit on it, serve on models, train on serve and record, and Studio on val and models.
+layout: stack
+note: "Read it from the bottom up: each package rests on the ones it uses."
+items:
+  - {id: train, at: [0, 0], span: [2, 1], icon: chart, title: train, tech: stoptimes train, lines: [Builds the frame and trains]}
+  - {id: serve, at: [1, 1], icon: pulse, title: serve, tech: live predictions, lines: [Six stages]}
+  - {id: studio, at: [2, 1], span: [2, 1], icon: screen, title: studio, tech: web and terminal, lines: [Runs it all as jobs]}
+  - {id: record, at: [0, 1], span: [1, 2], icon: pin, title: record, tech: stoptimes record, lines: [Keeps positions]}
+  - {id: models, at: [1, 2], span: [2, 1], icon: cpu, title: models, tech: estimators, lines: [Saved model files]}
+  - {id: val, at: [3, 2], icon: check, title: val, tech: stoptimes val, lines: [serve optional]}
+  - {id: core, at: [0, 3], span: [4, 1], icon: box, title: core, tech: under every package, lines: ["GTFS and feed models, features"]}

@@ -1,10 +1,11 @@
 # stoptimes — implementation plan
 
-Status: **Phase 3 tracks merged; the clean-machine gate has been run and its findings fixed (2026-09-19)** —
-1526 passed, 20 skipped · next: Phase 4 (§7.4's serving feature-contract gap is closed)
-(note G4 now precedes G2a — see §8) ·
-branch `feat/stoptimes-scaffold`, not pushed (the account has read-only access to the remote) · last updated 2026-11-06
-(§8.1 F1–F4 merged: live features served and validated; gate passed, 95.6 s vs MBTA 118.1 s; next F5 generality)
+Status: **historical implementation plan, with later amendments**. Phase 3 and the F1–F4
+live-feature work were completed; Studio's five phases were subsequently built. Serving and
+the databus cutover are paused. See [STATUS.md](STATUS.md) for the current snapshot and
+[DATABUS_INTEGRATION.md](DATABUS_INTEGRATION.md) for the later O3 integration decision.
+The phase descriptions and gate results below record decisions and evidence at the time;
+they are not a current deployment checklist.
 
 This is the working plan for turning SIMOVI's ETA research code (`gtfs-eta`) and its
 validation tool (`etaval`) into **stoptimes**: a general toolkit that lets anyone with
@@ -518,6 +519,10 @@ cutover is G2.
 ---
 
 ## 8. Phase 4 — Generality proof and SIMOVI cutover (sequential)
+
+> Historical proposal: the G2 sequence below predates the O3 decision. The current chosen
+> direction is a separate prediction service, described in [DATABUS_INTEGRATION.md](DATABUS_INTEGRATION.md);
+> serving and cutover work are paused. Do not treat G2a–G2d as an approved deployment plan.
 
 Each step touching production needs the user's explicit go.
 

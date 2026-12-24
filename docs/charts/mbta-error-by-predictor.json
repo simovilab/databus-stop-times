@@ -1,0 +1,16 @@
+{
+  "title": "Error by predictor, MBTA",
+  "description": "Mean absolute error on {{ held_days }} held-out days of the {{ study }}; lower is better.",
+  "unit": "s",
+  "highlight": "xgb-live",
+  "orientation": "horizontal",
+  "category": "Predictor",
+  "series": [{ "key": "mae", "label": "MAE" }],
+  "rows": [
+    { "label": "xgb-live", "mae": "var:mae_live" },
+    { "label": "MBTA TripUpdates", "mae": "var:mae_agency" },
+    { "label": "No live features", "mae": "var:mae_nolive" }
+  ],
+  "note": "xgb-live has {{ live_features }} features; \"No live features\" is the best model without them.",
+  "source": { "label": "Live features", "href": "/guides/live-features" }
+}

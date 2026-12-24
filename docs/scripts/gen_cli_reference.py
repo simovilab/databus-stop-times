@@ -1,4 +1,4 @@
-"""Generate docs/reference/cli.md from the live Typer app.
+"""Generate docs/content/6.reference/1.cli.md from the live Typer app.
 
 This walks `stoptimes.cli.main.app`'s command tree with Click's own help
 formatter, so the reference always matches what `--help` actually prints —
@@ -8,8 +8,7 @@ Regenerate after any CLI change:
 
     uv run --no-sync python docs/scripts/gen_cli_reference.py
 
-Requires nothing beyond the project's own dev environment (no mkdocs
-dependency) so any track can run it.
+Requires nothing beyond the project's own dev environment, so any track can run it.
 """
 
 from __future__ import annotations
@@ -22,9 +21,14 @@ import typer
 
 from stoptimes.cli.main import app
 
-OUT = Path(__file__).resolve().parent.parent / "reference" / "cli.md"
+OUT = Path(__file__).resolve().parent.parent / "content" / "6.reference" / "1.cli.md"
 
-HEADER = """# CLI reference
+HEADER = """---
+title: "CLI reference"
+description: ""
+navigation:
+  title: "CLI"
+---
 
 Generated from the `stoptimes` Typer app's own `--help` output by
 `docs/scripts/gen_cli_reference.py` — run that script after any CLI change;

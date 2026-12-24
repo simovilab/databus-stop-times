@@ -1,0 +1,55 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.500
+You are waiting at the stop.
+
+00:00:02.500 --> 00:00:05.000
+When will your bus get here?
+
+00:00:05.000 --> 00:00:08.273
+The timetable is only a plan.
+
+00:00:08.273 --> 00:00:11.000
+The bus may be late.
+
+00:00:11.000 --> 00:00:15.500
+StopTimes predicts arrival times, and checks them.
+
+00:00:15.500 --> 00:00:18.833
+Buses report where they are.
+
+00:00:18.833 --> 00:00:21.500
+StopTimes keeps every report.
+
+00:00:21.500 --> 00:00:28.500
+With the schedule it works out when each bus really reached each stop.
+
+00:00:28.500 --> 00:00:32.318
+Those past arrivals become a table.
+
+00:00:32.318 --> 00:00:35.500
+A model learns from it.
+
+00:00:35.500 --> 00:00:43.500
+It can see how late the bus is now, and how long the road ahead usually takes.
+
+00:00:43.500 --> 00:00:48.500
+Then it is tested on days it has not seen.
+
+00:00:48.500 --> 00:00:52.767
+A prediction is compared with the real arrival.
+
+00:00:52.767 --> 00:00:56.500
+The gap in seconds is the error.
+
+00:00:56.500 --> 00:01:05.500
+In a study of Boston buses, the live model beat the agency.
+
+00:01:05.500 --> 00:01:12.500
+Studio puts these steps in a web app and a terminal app.
+
+00:01:12.500 --> 00:01:16.100
+Try it on your own feed.
+
+00:01:16.100 --> 00:01:18.500
+Start with the quickstart.
